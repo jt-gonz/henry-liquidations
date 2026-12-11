@@ -2,6 +2,7 @@ import { json, text } from '@sveltejs/kit';
 import Stripe from 'stripe';
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$env/static/private';
 import { supabaseAdmin } from '$lib/server/supabase.js';
+import { setupOrderItemsFromMetadata } from '$lib/server/setupQuote.js';
 
 const stripe = new Stripe(STRIPE_SECRET_KEY);
 
@@ -121,6 +122,19 @@ export async function POST({ request }) {
 			};
 		});
 
+		// Setup add-ons (chosen in the cart, delivery orders only) are recorded
+		// as extra rows in the existing `items` JSON, so staff see exactly what
+		// was bought and the admin order total (items + shipping_fee) matches
+		// what Stripe charged. No database migration is needed. These rows
+		// have product_id "setup:<id>" and are NOT used for stock decrements
+		// (that loop reads cartItems, not orderItems).
+		orderItems.push(
+			...setupOrderItemsFromMetadata(
+				metadata,
+				new Map((products ?? []).map((/** @type {any} */ p) => [p.id, p.name]))
+			)
+		);
+
 		console.log(
 			'[webhook] inserting order with',
 			orderItems.length,
@@ -218,7 +232,7 @@ export async function POST({ request }) {
 					.select('id, stock_quantity')
 					.in('id', allComponentIds);
 				const stockById = new Map(
-					(/** @type {any[]} */ (componentRows) ?? []).map((c) => [c.id, c.stock_quantity])
+					/** @type {any[]} */ ((componentRows) ?? []).map((c) => [c.id, c.stock_quantity])
 				);
 
 				for (const bundle of affectedBundles) {
@@ -241,7 +255,10 @@ export async function POST({ request }) {
 				.delete()
 				.eq('session_id', session.id);
 			if (cleanupError) {
-				console.error('[webhook] Failed to clean up pending_checkout_items row:', cleanupError.message);
+				console.error(
+					'[webhook] Failed to clean up pending_checkout_items row:',
+					cleanupError.message
+				);
 			}
 		}
 	}

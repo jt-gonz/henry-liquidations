@@ -68,6 +68,12 @@
 		</button>
 	</div>
 
+	<p class="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+		Delivery fees are no longer read from this table. Checkout, the cart quote, the policy page and
+		the /delivery estimator all use the price table in the code (distance from the store). Changes
+		made here do not affect what customers are charged.
+	</p>
+
 	{#if form?.error}
 		<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
 			{form.error}

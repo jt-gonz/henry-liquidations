@@ -18,6 +18,8 @@
 	 *   created_at?: string | null;
 	 *   colors?: string[] | null;
 	 *   priority?: boolean;
+	 *   condition?: string | null;
+	 *   note?: string | null;
 	 *   productSet?: { slug: string, name: string, member_count: number, min_price?: number | null } | null;
 	 * }}
 	 */
@@ -34,6 +36,8 @@
 		created_at = null,
 		colors = null,
 		priority = false,
+		condition = null,
+		note = null,
 		productSet = null
 	} = $props();
 
@@ -182,35 +186,52 @@
 				<Badge tone="new" class="absolute top-2 right-2">New</Badge>
 			{/if}
 		</div>
-		<div class="p-4 {in_stock ? 'pb-14' : ''}">
+		<div class="p-4 {in_stock ? 'pb-[4.5rem]' : ''}">
 			<h3 class="text-sm font-bold text-brand-dark transition-colors group-hover:text-brand-brown">
 				{name}
 			</h3>
-			<div class="mt-1 flex items-baseline gap-2">
+			{#if condition || note}
+				<!-- Condition / policy line. Wording lives in $lib/constants/policy.js (owner to confirm). -->
+				<p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-brand-mid-text">
+					{#if condition}
+						<span
+							class="rounded-[var(--radius-sm)] bg-brand-light/60 px-1.5 py-0.5 font-semibold text-brand-dark"
+							>{condition}</span
+						>
+					{/if}
+					{#if note}<span>{note}</span>{/if}
+				</p>
+			{/if}
+			<div class="mt-1 flex flex-wrap items-baseline gap-x-2">
 				{#if isGrouped}
-					<p class="text-lg font-medium text-brand-brown">From ${displayPrice.toFixed(2)}</p>
+					<p class="text-lg font-medium text-brand-brown-text">From ${displayPrice.toFixed(2)}</p>
 				{:else}
-					<p class="text-lg font-medium text-brand-brown">${displayPrice.toFixed(2)}</p>
+					<p class="text-lg font-medium text-brand-brown-text">${displayPrice.toFixed(2)}</p>
 					{#if onSale}
-						<p class="text-sm text-brand-mid line-through">${(compare_at_price ?? 0).toFixed(2)}</p>
+						<p class="text-sm text-brand-mid-text line-through">${(compare_at_price ?? 0).toFixed(2)}</p>
 					{/if}
 				{/if}
 				{#if showCount && !lowStock && !isGrouped}
-					<p class="text-xs text-brand-mid">{available_quantity} in stock</p>
+					<p class="text-xs text-brand-mid-text">{available_quantity} in stock</p>
 				{/if}
 			</div>
 		</div>
 	</a>
 
 	{#if isGrouped}
-		<Button href={href} size="sm" variant="outline" class="absolute right-3 bottom-3 left-3 !bg-white">
+		<Button
+			href={href}
+			size="sm"
+			variant="outline"
+			class="absolute right-3 bottom-3 left-3 min-h-11 !bg-white !text-sm"
+		>
 			View Options
 		</Button>
 	{:else if in_stock}
 		<Button
 			onclick={handleAddToCart}
 			size="sm"
-			class="absolute right-3 bottom-3 left-3 {added ? '!bg-green-600 hover:!bg-green-600' : ''}"
+			class="absolute right-3 bottom-3 left-3 min-h-11 !text-sm {added ? '!bg-green-600 hover:!bg-green-600' : ''}"
 		>
 			{added ? 'Added ✓' : 'Add to Cart'}
 		</Button>

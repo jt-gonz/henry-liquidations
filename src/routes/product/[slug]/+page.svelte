@@ -1,6 +1,7 @@
 <!-- Product Detail Page — also serves as a set's grouped page when
      data.members has more than one entry (see +page.server.js) -->
 <script>
+	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { addToCart } from '$lib/stores/cart.js';
 	import { fade, scale } from 'svelte/transition';
 	import { getColorName } from '$lib/constants/colors.js';
@@ -104,9 +105,9 @@
 				availability: product.in_stock
 					? 'https://schema.org/InStock'
 					: 'https://schema.org/OutOfStock',
-				// Liquidation/overstock inventory, not secondhand — NewCondition is
-				// the accurate schema.org value for these items.
-				itemCondition: 'https://schema.org/NewCondition',
+				// Owner rule: appliances are used, furniture is new. Derived from
+				// category; omitted (undefined) when the category is unrecognised.
+				itemCondition: conditionForCategory(product.category)?.schema,
 				url: canonicalUrl || undefined
 			}
 		})
@@ -642,6 +643,12 @@
 					</button>
 				{/if}
 			</div>
+
+			<p class="mt-4 text-sm text-gray-600">
+				<a href="/delivery" class="font-semibold text-brand-brown-text underline"
+					>Delivery &amp; setup prices</a
+				>
+			</p>
 
 			<section aria-labelledby="details-heading" class="mt-12 border-t border-brand-light pt-10">
 				<h2 id="details-heading" class="text-sm font-bold text-brand-dark">Additional Details</h2>

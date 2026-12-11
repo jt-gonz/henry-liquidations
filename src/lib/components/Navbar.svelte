@@ -31,7 +31,11 @@
 	<div
 		class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4 lg:px-8"
 	>
-		<a href="/" class="flex min-w-0 items-center gap-2 sm:gap-3">
+		<a
+			href="/"
+			aria-label="Henry's Liquidation Store home"
+			class="flex min-h-11 min-w-0 items-center gap-2 sm:gap-3"
+		>
 			<Logo class="h-8 w-auto shrink-0 text-white sm:h-10" />
 			<span
 				class="hidden truncate text-xl font-bold tracking-tight text-white sm:block sm:text-2xl"
@@ -101,7 +105,7 @@
 						type="button"
 						onclick={() => (searchOpen = true)}
 						aria-label="Search"
-						class="rounded-full p-2.5 text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+						class="flex min-h-11 min-w-11 items-center justify-center rounded-full p-2.5 text-white/90 transition-colors hover:bg-white/10 hover:text-white sm:min-h-0 sm:min-w-0"
 					>
 						<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
 							<path
@@ -114,7 +118,7 @@
 
 					<a
 						href="/"
-						class="rounded-full px-2.5 py-2 text-sm font-medium text-white/90 transition-colors hover:text-white sm:px-3 sm:text-base {isActive(
+						class="inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-sm font-medium sm:min-h-0 text-white/90 transition-colors hover:text-white sm:px-3 sm:text-base {isActive(
 							'/'
 						)
 							? 'bg-white/10 text-white'
@@ -128,7 +132,7 @@
 						variant="primary"
 						pill
 						size="sm"
-						class="sm:px-5 sm:py-2 sm:text-base {isActive('/shop')
+						class="min-h-11 px-4 text-sm sm:min-h-0 sm:px-5 sm:py-2 sm:text-base {isActive('/shop')
 							? 'ring-2 ring-white ring-offset-2 ring-offset-brand-dark'
 							: ''}"
 					>
@@ -141,7 +145,7 @@
 						pill
 						size="sm"
 						aria-label="Cart"
-						class="group relative !bg-white !text-brand-dark hover:scale-105 hover:!bg-gray-100 hover:shadow-lg sm:px-4 {isActive(
+						class="group relative min-h-11 min-w-11 !bg-white !text-brand-dark hover:scale-105 hover:!bg-gray-100 hover:shadow-lg sm:min-h-0 sm:min-w-0 sm:px-4 {isActive(
 							'/cart'
 						)
 							? 'ring-2 ring-white ring-offset-2 ring-offset-brand-dark'

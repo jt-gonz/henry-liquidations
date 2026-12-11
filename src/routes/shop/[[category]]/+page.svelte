@@ -369,7 +369,7 @@
 					placeholder="Search products..."
 					bind:value={searchQuery}
 					oninput={applyFiltersDebounced}
-					class="block w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2.5 pr-9 pl-9 text-sm text-brand-dark placeholder-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+					class="block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2.5 pr-9 pl-9 text-sm text-brand-dark placeholder-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 				/>
 				{#if searchQuery}
 					<button
@@ -396,7 +396,7 @@
 						variant="outline"
 						size="md"
 						onclick={() => (moreFiltersOpen = !moreFiltersOpen)}
-						class="!bg-white"
+						class="min-h-11 !bg-white"
 					>
 						<svg class="h-4 w-4 text-brand-mid" viewBox="0 0 20 20" fill="currentColor">
 							<path
@@ -493,7 +493,7 @@
 					id="sort-by"
 					bind:value={sortBy}
 					onchange={handleSortChange}
-					class="rounded-[var(--radius-md)] border border-brand-light bg-white px-3 py-2.5 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+					class="min-h-11 rounded-[var(--radius-md)] border border-brand-light bg-white px-3 py-2.5 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 				>
 					<option value="newest">Newest</option>
 					<option value="price_asc">Price: Low to High</option>

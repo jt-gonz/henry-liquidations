@@ -1,11 +1,14 @@
 <!-- Shipping & Delivery Policy -->
 <script>
 	import { page } from '$app/stores';
+	import { resolve } from '$app/paths';
+	import { DELIVERY_TIERS, DELIVERY_LIMIT_MILES, formatUsd } from '$lib/constants/delivery.js';
+	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 
 	const pageTitle = "Shipping & Delivery Policy | Henry's Liquidation Store";
 	const pageDescription =
-		'Read our shipping and delivery policy, including processing times and delivery options.';
+		'Read our delivery policy, including processing times, delivery prices by distance, setup and in-store pickup.';
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
 </script>
 
@@ -28,11 +31,18 @@
 	<h1 class="text-4xl font-bold tracking-tight text-brand-dark sm:text-5xl">
 		Shipping &amp; Delivery Policy
 	</h1>
-	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> February 2026</p>
+	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> December 2026</p>
 	<p class="mt-4 text-base leading-7 text-gray-600">
 		Thank you for visiting and shopping at <strong class="text-brand-dark"
 			>Henry's Liquidation Store</strong
-		>. Following are the terms and conditions that constitute our Shipping Policy.
+		>. Following are the terms and conditions that constitute our Shipping &amp; Delivery Policy.
+	</p>
+
+	<p class="mt-4 text-base leading-7 text-gray-600">
+		Looking for delivery and setup prices or a ZIP code estimate? See
+		<a href={resolve('/delivery')} class="font-semibold text-brand-brown-text underline"
+			>Delivery &amp; Setup Prices</a
+		>.
 	</p>
 
 	<div class="mt-10 space-y-10">
@@ -42,41 +52,51 @@
 			<div class="mt-3 space-y-3 text-base leading-7 text-gray-600">
 				<p>
 					All orders are processed within <strong class="text-brand-dark">2–3 business days</strong
-					>. Orders are not shipped or delivered on weekends or holidays.
+					>. Orders are not delivered on weekends or holidays.
 				</p>
+				<!-- TODO(owner): the 2-3 business days processing time and the weekend/holiday sentence are
+				     carried over unchanged from the original policy; confirm they match how the store
+				     really works (the store is open Sundays). -->
 				<p>
-					If we are experiencing a high volume of orders, shipments may be delayed by a few days.
-					Please allow additional days in transit for delivery. If there will be a significant delay
-					in shipment of your order, we will contact you via email or telephone.
+					If we are experiencing a high volume of orders, delivery may be delayed by a few days. If
+					there will be a significant delay with your order, we will contact you via email or
+					telephone.
 				</p>
 			</div>
 		</section>
 
 		<!-- 2 -->
 		<section>
-			<h2 class="text-xl font-bold text-brand-dark">2. Shipping Rates &amp; Delivery Estimates</h2>
+			<h2 class="text-xl font-bold text-brand-dark">2. Delivery Prices &amp; Estimates</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				Shipping charges for your order will be calculated and displayed at checkout based on the
-				weight, dimensions, and destination of the furniture items.
+				The delivery charge for your order is calculated and displayed at checkout based on the
+				distance from our store to your ZIP code, using the delivery prices below.
 			</p>
 			<div class="mt-4 overflow-hidden rounded-lg ring-1 ring-brand-light">
 				<table class="min-w-full divide-y divide-brand-light text-sm">
 					<thead class="bg-brand-bg">
 						<tr>
-							<th class="py-3 pr-3 pl-4 text-left font-semibold text-brand-dark">Shipping Method</th
+							<th class="py-3 pr-3 pl-4 text-left font-semibold text-brand-dark">Delivery Method</th
 							>
 							<th class="px-3 py-3 text-left font-semibold text-brand-dark">Estimated Delivery</th>
 							<th class="px-3 py-3 text-left font-semibold text-brand-dark">Cost</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-brand-light bg-white">
-						<tr>
-							<td class="py-3 pr-3 pl-4 text-gray-700"
-								><strong>Local Delivery</strong> (Within 20 miles)</td
-							>
-							<td class="px-3 py-3 text-gray-600">1–3 Business Days</td>
-							<td class="px-3 py-3 font-semibold text-brand-mid">Free</td>
-						</tr>
+						<!-- Delivery prices come from $lib/constants/delivery.js (single source of truth).
+						     The 1–3 Business Days estimate was only ever stated for the old 20-mile local zone,
+						     so it is kept for tiers up to 20 miles and not extended to farther tiers. -->
+						{#each DELIVERY_TIERS as tier (tier.label)}
+							<tr>
+								<td class="py-3 pr-3 pl-4 text-gray-700"
+									><strong>Delivery</strong> ({tier.label})</td
+								>
+								<td class="px-3 py-3 text-gray-600"
+									>{tier.maxMiles <= 20 ? '1–3 Business Days' : 'Confirmed by the store'}</td
+								>
+								<td class="px-3 py-3 font-semibold text-brand-dark">{formatUsd(tier.price)}</td>
+							</tr>
+						{/each}
 						<tr>
 							<td class="py-3 pr-3 pl-4 text-gray-700"><strong>In-Store Pickup</strong></td>
 							<td class="px-3 py-3 text-gray-600">Ready in 24 hours</td>
@@ -86,41 +106,31 @@
 				</table>
 			</div>
 			<p class="mt-3 text-sm text-gray-500 italic">Delivery delays can occasionally occur.</p>
-
-			<h3 class="mt-6 text-base font-semibold text-brand-dark">Freight Shipping (Large Items)</h3>
-			<p class="mt-2 text-base leading-7 text-gray-600">
-				Due to the size and weight of our furniture inventory, most items are shipped via freight
-				carriers.
-			</p>
-			<ul class="mt-3 list-outside list-disc space-y-2 pl-5 text-base leading-7 text-gray-600">
-				<li>
-					<strong class="text-brand-dark">Curbside Delivery:</strong> Standard shipping is
-					"Curbside," meaning the carrier will drop the item off at the curb or end of your
-					driveway. They will
-					<strong class="text-brand-dark">not</strong> bring the item inside your home or assemble it.
-				</li>
-				<li>
-					<strong class="text-brand-dark">Scheduling:</strong> The carrier will typically call you 24
-					hours in advance to schedule a delivery window. Someone must be present to sign for the delivery.
-				</li>
-			</ul>
 		</section>
 
 		<!-- 3 -->
 		<section>
 			<h2 class="text-xl font-bold text-brand-dark">3. Local Delivery</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				We offer local delivery for customers located within a <strong class="text-brand-dark"
-					>20 mile radius</strong
-				>
-				of our warehouse in <strong class="text-brand-dark">Lafayette, Indiana</strong>.
+				We deliver from our store in
+				<strong class="text-brand-dark">Lafayette, Indiana</strong>. Delivery prices depend on the
+				distance from our store, as shown in the table above. We deliver up to {DELIVERY_LIMIT_MILES}
+				miles from our store; beyond that, please call us. Optional setup (delivery orders only) can be
+				added in your cart for items that qualify. For setup prices and a ZIP code estimate, see
+				<a href={resolve('/delivery')} class="font-semibold text-brand-brown-text underline"
+					>Delivery &amp; Setup Prices</a
+				>. The store confirms the final delivery price.
 			</p>
 			<ul class="mt-3 list-outside list-disc space-y-2 pl-5 text-base leading-7 text-gray-600">
 				<li>
-					Local delivery options will appear at checkout if your zip code is within our service
-					area.
+					Delivery to your ZIP code is priced at checkout from the delivery prices above. If we
+					can't price your ZIP code online, please call us.
 				</li>
 				<li>Our local team will contact you to schedule a drop-off time.</li>
+				<li>
+					Setup is optional, is available on delivery orders only, and is chosen in your cart. Items
+					that do not qualify for online setup show "Call to add setup".
+				</li>
 			</ul>
 		</section>
 
@@ -129,7 +139,7 @@
 			<h2 class="text-xl font-bold text-brand-dark">4. In-Store Pickup</h2>
 			<div class="mt-3 space-y-3 text-base leading-7 text-gray-600">
 				<p>
-					You can skip the shipping fees with free local pickup at
+					You can skip the delivery fee with free local pickup at
 					<strong class="text-brand-dark">1355 Sagamore Pkwy N, Lafayette, IN 47904</strong>. After
 					placing your order and selecting local pickup at checkout, your order will be prepared and
 					ready for pick up within <strong class="text-brand-dark">1 to 2 business days</strong>. We
@@ -137,8 +147,9 @@
 				</p>
 				<p><strong class="text-brand-dark">Pickup Hours:</strong></p>
 				<ul class="list-outside list-disc space-y-1 pl-5">
-					<li>Monday – Friday: 10 AM – 7 PM</li>
-					<li>Saturday – Sunday: 10 AM – 6 PM</li>
+					{#each STORE_HOURS as h (h.label)}
+						<li>{h.label}: {h.display}</li>
+					{/each}
 				</ul>
 				<p class="text-sm text-gray-500 italic">
 					Please bring your order confirmation email and a valid photo ID.
@@ -148,63 +159,43 @@
 
 		<!-- 5 -->
 		<section>
-			<h2 class="text-xl font-bold text-brand-dark">
-				5. Shipment to P.O. Boxes or APO/FPO Addresses
-			</h2>
+			<h2 class="text-xl font-bold text-brand-dark">5. P.O. Boxes and APO/FPO Addresses</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				Henry's Liquidation Store <strong class="text-brand-dark">cannot</strong> ship furniture to P.O.
-				boxes or APO/FPO addresses due to carrier restrictions on large items. Please provide a physical
-				street address for delivery.
+				A physical street address is required for delivery. We
+				<strong class="text-brand-dark">cannot</strong> deliver to P.O. boxes or APO/FPO addresses.
 			</p>
 		</section>
 
 		<!-- 6 -->
 		<section>
-			<h2 class="text-xl font-bold text-brand-dark">
-				6. Shipment Confirmation &amp; Order Tracking
-			</h2>
+			<h2 class="text-xl font-bold text-brand-dark">6. Damages</h2>
+			<!-- TODO(owner/legal): reworded from carrier-claim language (original: not liable for products
+			     damaged or lost during shipping; contact the carrier to file a claim; inspect freight and
+			     note DAMAGED on the bill of lading). The store delivers with its own team, so the carrier
+			     steps no longer apply. The no-liability meaning is kept; who handles a damage report is a
+			     question for the owner and legal review. -->
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				You will receive a Shipment Confirmation email once your order has shipped containing your
-				tracking number(s). The tracking number will be active within 24 hours.
-			</p>
-		</section>
-
-		<!-- 7 -->
-		<section>
-			<h2 class="text-xl font-bold text-brand-dark">7. Customs, Duties and Taxes</h2>
-			<p class="mt-3 text-base leading-7 text-gray-600">
-				Henry's Liquidation Store is not responsible for any customs and taxes applied to your
-				order. All fees imposed during or after shipping are the responsibility of the customer
-				(tariffs, taxes, etc.).
-			</p>
-		</section>
-
-		<!-- 8 -->
-		<section>
-			<h2 class="text-xl font-bold text-brand-dark">8. Damages</h2>
-			<p class="mt-3 text-base leading-7 text-gray-600">
-				Henry's Liquidation Store is not liable for any products damaged or lost during shipping. If
-				you received your order damaged, please contact the shipment carrier to file a claim.
+				Henry's Liquidation Store is not liable for any products damaged or lost during delivery. If
+				you received your order damaged, please contact us.
 			</p>
 			<ul class="mt-3 list-outside list-disc space-y-2 pl-5 text-base leading-7 text-gray-600">
 				<li>
 					<strong class="text-brand-dark">Important:</strong> Please save all packaging materials and
-					damaged goods before filing a claim.
+					damaged goods.
 				</li>
 				<li>
-					<strong class="text-brand-dark">Inspection:</strong> We highly recommend inspecting all
-					freight shipments <strong class="text-brand-dark">upon delivery</strong> before signing the
-					bill of lading. If there is visible damage to the box, please note "DAMAGED" on the paperwork
-					or refuse the shipment.
+					<strong class="text-brand-dark">Inspection:</strong> We highly recommend inspecting your
+					items <strong class="text-brand-dark">upon delivery</strong> and pointing out any visible damage
+					to our delivery team.
 				</li>
 			</ul>
 		</section>
 
-		<!-- 9 -->
+		<!-- 7 -->
 		<section>
-			<h2 class="text-xl font-bold text-brand-dark">9. International Shipping Policy</h2>
+			<h2 class="text-xl font-bold text-brand-dark">7. International Delivery</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				We currently do not ship outside the United States.
+				We currently do not deliver or ship outside the United States.
 			</p>
 		</section>
 

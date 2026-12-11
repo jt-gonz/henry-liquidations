@@ -4,6 +4,7 @@
 	import Footer from '$lib/components/Footer.svelte';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
+	import { OPENING_HOURS_SPEC } from '$lib/constants/hours.js';
 	import { PUBLIC_SUPABASE_URL, PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
 
 	injectAnalytics();
@@ -44,26 +45,7 @@
 				postalCode: '47904',
 				addressCountry: 'US'
 			},
-			openingHoursSpecification: [
-				{
-					'@type': 'OpeningHoursSpecification',
-					dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-					opens: '10:00',
-					closes: '19:00'
-				},
-				{
-					'@type': 'OpeningHoursSpecification',
-					dayOfWeek: ['Friday', 'Saturday'],
-					opens: '10:00',
-					closes: '20:00'
-				},
-				{
-					'@type': 'OpeningHoursSpecification',
-					dayOfWeek: 'Sunday',
-					opens: '10:00',
-					closes: '20:00'
-				}
-			]
+			openingHoursSpecification: OPENING_HOURS_SPEC
 		})
 	);
 </script>
@@ -73,7 +55,7 @@
 	<title>Henry's Liquidation Store | Furniture &amp; Appliances at Liquidation Prices</title>
 	<meta
 		name="description"
-		content="Shop overstock and liquidation furniture and appliances at up to 70% off retail in Lafayette, IN."
+		content="Shop furniture and appliances at liquidation prices in Lafayette, IN."
 	/>
 	<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4" />
 	<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4" />

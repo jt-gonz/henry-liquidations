@@ -1,9 +1,12 @@
 <!-- Home Page: Landing / welcome page -->
 <script>
-	import { fade } from 'svelte/transition';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
+	import { SALES_FINAL_LABEL, EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
+	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { STORE_HOURS } from '$lib/constants/hours.js';
+	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { page } from '$app/stores';
 
 	let { data } = $props();
@@ -12,7 +15,9 @@
 	// Hero collage pulls real inventory photos instead of stock photography —
 	// only arrivals that actually have an image are eligible.
 	let heroProducts = $derived(newArrivals.filter((p) => p.image_url?.[0]).slice(0, 3));
-	let washerDryerProducts = $derived(/** @type {any[]} */ (data.washerDryerProducts) ?? []);
+	let categories = $derived(
+		/** @type {{ slug: string, label: string }[]} */ (data.categories) ?? []
+	);
 	let canonicalUrl = $derived(/** @type {any} */ (data).canonicalUrl ?? '');
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
 
@@ -32,27 +37,11 @@
 		})
 	);
 	let currentSlide = $state(0);
-	let showScrollHint = $state(true);
-
-	$effect(() => {
-		function handleScroll() {
-			showScrollHint = window.scrollY < 80;
-		}
-		handleScroll();
-		window.addEventListener('scroll', handleScroll, { passive: true });
-		return () => window.removeEventListener('scroll', handleScroll);
-	});
-
-	function scrollToNextSection() {
-		window.scrollTo({ top: window.innerHeight * 0.8, behavior: 'smooth' });
-	}
-
+	// TODO(owner): the "up to 70% off" claim is parked (removed everywhere) until
+	// the owner verifies pricing.
 	const pageTitle = "Henry's Liquidation Store | Furniture & Appliances at Liquidation Prices";
 	const pageDescription =
-		'Shop overstock and liquidation furniture and appliances, including washers and dryers, at up to 70% off retail. New arrivals daily in Lafayette, IN.';
-
-	/** @type {ReturnType<typeof setInterval> | undefined} */
-	let autoPlay;
+		'Shop furniture and appliances, including washers and dryers, at liquidation prices in Lafayette, IN. New arrivals daily.';
 
 	function nextSlide() {
 		if (quotes.length === 0) return;
@@ -64,10 +53,25 @@
 		currentSlide = (currentSlide - 1 + quotes.length) % quotes.length;
 	}
 
+	// Auto-advance only when the visitor has not asked for reduced motion and
+	// has not paused it, hovered or focused the carousel (WCAG 2.2.2).
+	let userPaused = $state(false);
+	let interacting = $state(false);
+	let reducedMotion = $state(false);
+	let autoPlaying = $derived(quotes.length > 1 && !userPaused && !interacting && !reducedMotion);
+
 	$effect(() => {
-		if (quotes.length <= 1) return;
-		autoPlay = setInterval(nextSlide, 5000);
-		return () => clearInterval(autoPlay);
+		const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+		reducedMotion = mq.matches;
+		const onChange = (/** @type {MediaQueryListEvent} */ e) => (reducedMotion = e.matches);
+		mq.addEventListener('change', onChange);
+		return () => mq.removeEventListener('change', onChange);
+	});
+
+	$effect(() => {
+		if (!autoPlaying) return;
+		const id = setInterval(nextSlide, 5000);
+		return () => clearInterval(id);
 	});
 </script>
 
@@ -93,50 +97,46 @@
 
 <div class="relative isolate overflow-hidden">
 	<!-- Hero Section -->
-	<div class="mx-auto max-w-7xl px-6 pt-2 pb-24 sm:pb-28 lg:flex lg:px-8 lg:py-20">
+	<div class="mx-auto max-w-7xl px-6 pt-2 pb-16 sm:pb-28 lg:flex lg:px-8 lg:py-20">
 		<div class="mx-auto max-w-2xl lg:mx-0 lg:max-w-xl lg:flex-shrink-0 lg:pt-8">
-			<div class="mt-24 sm:mt-28 lg:mt-16">
+			<div class="mt-4 sm:mt-16 lg:mt-16">
 				<a
 					href="#visit-us"
-					class="text-md inline-flex items-center gap-1.5 rounded-full bg-brand-mid/10 px-3 py-1 leading-6 font-semibold text-brand-mid ring-1 ring-brand-mid/10 ring-inset"
+					class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-mid/10 px-3 py-1 text-sm leading-6 font-semibold whitespace-nowrap text-brand-mid-text ring-1 ring-brand-mid/10 ring-inset sm:px-4 sm:text-base"
 				>
-					<span>Visit us</span>
-					<svg
-						class="h-4 w-4 text-brand-mid"
-						viewBox="0 0 20 20"
-						fill="currentColor"
-						aria-hidden="true"
-					>
+					<svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 						<path
 							fill-rule="evenodd"
 							d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.387 1.445-.966 2.274-1.765C15.302 15.088 17 12.843 17 10a7 7 0 10-14 0c0 2.843 1.698 5.088 3.354 6.585a13.731 13.731 0 002.274 1.765 11.842 11.842 0 00.757.433 5.741 5.741 0 00.281.14l.018.008.006.003zM10 11.25a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5z"
 							clip-rule="evenodd"
 						/>
 					</svg>
+					<span>Lafayette, IN · Visit our store</span>
 				</a>
 			</div>
-			<h1 class="mt-5 text-4xl font-bold tracking-tight text-brand-dark sm:text-6xl">
-				Liquidation Prices.<br />Premium Quality.
+			<h1 class="mt-3 text-4xl font-bold tracking-tight text-brand-dark sm:mt-5 sm:text-6xl">
+				Furniture &amp; Appliances.<br />Liquidation Prices.
 			</h1>
-			<p class="mt-6 text-lg leading-8 text-gray-600">
-				Discover incredible deals on high-end furniture. We source overstock and liquidation items
-				to bring you luxury for less.
+			<p class="mt-4 text-lg leading-8 text-gray-600 sm:mt-6">
+				New furniture and used appliances, sourced from liquidation so you pay less. Shop online or
+				stop by our Lafayette showroom.
 			</p>
-			<div class="mt-10 flex items-center gap-x-8">
-				<Button href="/shop" pill size="lg">Shop Collection</Button>
-				<a
-					href="#features"
-					class="group text-base leading-6 font-bold text-brand-dark transition-all duration-200 hover:text-brand-mid"
-					>Learn more <span
-						aria-hidden="true"
-						class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span
-					></a
+			<div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mt-10 sm:gap-x-6 sm:gap-y-4">
+				<Button href="/shop" pill size="lg" class="min-h-11 !px-4 !text-sm sm:!px-5 sm:!text-base"
+					>Shop Collection</Button
+				>
+				<Button
+					href="tel:+17659772492"
+					pill
+					size="lg"
+					variant="outline"
+					class="min-h-11 !px-4 !text-sm sm:!px-5 sm:!text-base">Call (765) 977-2492</Button
 				>
 			</div>
 		</div>
 		{#if heroProducts.length > 0}
 			<div
-				class="relative mx-auto mt-16 w-full max-w-md sm:mt-24 lg:mt-0 lg:ml-10 lg:max-w-lg xl:ml-20"
+				class="relative mx-auto mt-10 w-full max-w-md sm:mt-24 lg:mt-0 lg:ml-10 lg:max-w-lg xl:ml-20"
 			>
 				<!-- Real inventory, not stock photography — a small catalog-style collage of current new arrivals -->
 				<a
@@ -159,7 +159,7 @@
 				{#if heroProducts[1]}
 					<a
 						href="/product/{heroProducts[1].slug}"
-						class="group absolute -bottom-8 -left-6 block aspect-square w-28 overflow-hidden rounded-[var(--radius-lg)] bg-brand-dark/5 shadow-card-hover ring-4 ring-brand-bg sm:w-36"
+						class="group absolute -bottom-8 -left-2 block aspect-square w-28 overflow-hidden rounded-[var(--radius-lg)] bg-brand-dark/5 shadow-card-hover ring-4 ring-brand-bg sm:-left-6 sm:w-36"
 					>
 						<img
 							src={heroProducts[1].image_url?.[0]}
@@ -190,19 +190,20 @@
 		<section class="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
 			<div class="flex items-end justify-between gap-4">
 				<div>
-					<h2 class="text-base leading-7 font-semibold text-brand-brown">Fresh Stock</h2>
-					<p class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
+					<p class="text-base leading-7 font-semibold text-brand-brown-text">Fresh Stock</p>
+					<h2 class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
 						New Arrivals
-					</p>
+					</h2>
 				</div>
 				<a
 					href="/shop"
-					class="hidden shrink-0 text-sm font-bold text-brand-brown transition-colors hover:text-brand-dark sm:block"
+					class="hidden shrink-0 py-2 text-sm font-bold text-brand-brown-text transition-colors hover:text-brand-dark sm:block"
 					>Shop All →</a
 				>
 			</div>
 			<div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
 				{#each newArrivals as product, i (product.id)}
+					<!-- Condition chip only when it adds information (Used). New furniture already gets the card's "New" arrival badge; NewCondition stays in product JSON-LD. -->
 					<ProductCard
 						id={product.id}
 						name={product.name}
@@ -218,61 +219,60 @@
 						created_at={product.created_at}
 						colors={product.colors}
 						priority={i < 4}
+						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
 					/>
 				{/each}
 			</div>
 			<a
 				href="/shop"
-				class="mt-6 block text-center text-sm font-bold text-brand-brown transition-colors hover:text-brand-dark sm:hidden"
+				class="mt-6 block py-3 text-center text-sm font-bold text-brand-brown-text transition-colors hover:text-brand-dark sm:hidden"
 				>Shop All →</a
 			>
 		</section>
 	{/if}
 
-	<!-- Washers & Dryers Spotlight -->
-	{#if washerDryerProducts.length > 0}
-		<section class="bg-brand-accent/10 py-20">
-			<div class="mx-auto max-w-7xl px-6 lg:px-8">
-				<div class="flex items-end justify-between gap-4">
-					<div>
-						<h2 class="text-base leading-7 font-semibold text-brand-brown">Big Savings</h2>
-						<p class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
-							Washers &amp; Dryers
-						</p>
-						<p class="mt-2 text-base text-gray-600">
-							Quality laundry appliances at liquidation prices — while they last.
-						</p>
-					</div>
-					<div class="hidden shrink-0 sm:block">
-						<Button href="/shop/washers-dryers" pill>Shop Washers &amp; Dryers</Button>
-					</div>
-				</div>
-				<div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-					{#each washerDryerProducts as product (product.id)}
-						<ProductCard
-							id={product.id}
-							name={product.name}
-							slug={product.slug}
-							price={Number(product.price)}
-							compare_at_price={product.compare_at_price != null
-								? Number(product.compare_at_price)
-								: null}
-							image_url={product.image_url}
-							category={product.categoryLabel || product.category}
-							in_stock={product.in_stock}
-							created_at={product.created_at}
-							colors={product.colors}
-							productSet={product.product_sets}
-						/>
-					{/each}
-				</div>
-				<Button href="/shop/washers-dryers" pill class="mt-6 w-full sm:hidden">
-					Shop Washers &amp; Dryers
-				</Button>
-			</div>
-		</section>
-	{/if}
+	<!-- Shop by category: replaces the old Washers & Dryers grid, which repeated the New Arrivals items -->
+	<section class="bg-brand-accent/10 py-20" aria-labelledby="categories-heading">
+		<div class="mx-auto max-w-7xl px-6 lg:px-8">
+			<p class="text-base leading-7 font-semibold text-brand-brown-text">Browse the store</p>
+			<h2
+				id="categories-heading"
+				class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl"
+			>
+				Shop by Category
+			</h2>
+			<ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+				{#each categories as category (category.slug)}
+					<li>
+						<a
+							href="/shop/{category.slug}"
+							class="group flex min-h-24 items-end justify-between gap-1 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+						>
+							<span
+								class="min-w-0 text-sm font-bold text-brand-dark sm:text-base group-hover:text-brand-brown-text"
+								>{category.label}</span
+							>
+							<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+						</a>
+					</li>
+				{/each}
+				<li>
+					<a
+						href="/shop/{WASHER_DRYER_SLUG}"
+						class="group flex min-h-24 items-end justify-between gap-1 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+					>
+						<span
+							class="min-w-0 text-sm font-bold text-brand-dark sm:text-base group-hover:text-brand-brown-text"
+							>Washers &amp; Dryers</span
+						>
+						<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+					</a>
+				</li>
+			</ul>
+		</div>
+	</section>
 
 	<!-- Value Propositions -->
 	<section id="features" class="mx-auto mt-12 max-w-7xl px-6 pb-20 lg:px-8">
@@ -281,27 +281,29 @@
 		>
 			<div class="flex flex-col justify-center gap-3 p-10 lg:col-span-2 lg:p-14">
 				<p class="text-sm leading-6 font-semibold text-brand-light/70">Why shop liquidation</p>
-				<p class="text-5xl font-bold tracking-tight text-white sm:text-6xl">
-					Up to <span class="text-brand-brown">70%</span> off
-				</p>
+				<h2 class="text-4xl font-bold tracking-tight text-white sm:text-5xl">
+					Big savings on <span class="text-brand-brown">liquidation</span> stock
+				</h2>
+				<!-- TODO(owner): numeric discount claim removed; parked until pricing is verified. -->
 				<p class="mt-2 text-base leading-7 text-brand-light/80">
-					No showroom, no middleman markup — just a warehouse full of overstock, passed on to
-					you at liquidation prices.
+					Overstock and liquidation stock, passed on to you at liquidation prices.
 				</p>
 			</div>
 			<dl
-				class="divide-y divide-brand-light bg-brand-bg lg:col-span-3 lg:grid lg:grid-cols-3 lg:divide-y-0 lg:divide-x"
+				class="divide-y divide-brand-light bg-brand-bg lg:col-span-3 lg:grid lg:grid-cols-3 lg:divide-x lg:divide-y-0"
 			>
 				<div class="flex flex-col gap-2 p-8">
-					<dt class="text-sm font-semibold text-brand-dark">Quality guaranteed</dt>
+					<dt class="text-sm font-semibold text-brand-dark">New furniture, used appliances</dt>
 					<dd class="text-sm leading-6 text-gray-600">
-						Every piece is hand-inspected by our team before it reaches the floor.
+						Furniture is sold new and appliances are sold used. Check each listing for details.
 					</dd>
 				</div>
 				<div class="flex flex-col gap-2 p-8">
-					<dt class="text-sm font-semibold text-brand-dark">Instant availability</dt>
+					<dt class="text-sm font-semibold text-brand-dark">Sales policy</dt>
+					<!-- TODO(owner): confirm the exchange/warranty wording (see $lib/constants/policy.js)
+					     and link to a real policy page once one exists. No warranty is promised. -->
 					<dd class="text-sm leading-6 text-gray-600">
-						If it's on the site, it's in our warehouse — no weeks-long delivery wait.
+						{EXCHANGE_ONLY_LABEL}.
 					</dd>
 				</div>
 				<div class="flex flex-col gap-2 p-8">
@@ -317,12 +319,12 @@
 	<!-- Visit Us / Contact Section -->
 	<section id="visit-us" class="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
 		<div class="mx-auto max-w-2xl lg:text-center">
-			<h2 class="text-base leading-7 font-semibold text-brand-mid">Find Us</h2>
-			<p class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
+			<p class="text-base leading-7 font-semibold text-brand-mid-text">Find Us</p>
+			<h2 class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
 				Visit Our Showroom
-			</p>
+			</h2>
 			<p class="mt-6 text-lg leading-8 text-gray-600">
-				Come see our furniture in person. We're open and ready to help you find the perfect piece.
+				Come see our furniture and appliances in person.
 			</p>
 		</div>
 
@@ -341,9 +343,23 @@
 					<p class="mt-1 text-xs text-brand-light">Tap to call</p>
 				</div>
 
+				<!-- Hours (confirmed from the Google listing; see $lib/constants/hours.js) -->
+				<div class="rounded-2xl bg-brand-bg px-6 py-5 ring-1 ring-brand-light">
+					<p class="text-xs font-semibold tracking-widest text-brand-mid-text uppercase">Hours</p>
+					<ul class="mt-2 space-y-1 text-sm leading-6 text-gray-600">
+						{#each STORE_HOURS as h (h.label)}
+							<li class="flex flex-wrap justify-between gap-x-3">
+								<span>{h.label}</span><span class="ml-auto font-semibold whitespace-nowrap text-brand-dark"
+									>{h.display}</span
+								>
+							</li>
+						{/each}
+					</ul>
+				</div>
+
 				<!-- Address -->
 				<div class="rounded-2xl bg-brand-bg px-6 py-5 ring-1 ring-brand-light">
-					<p class="text-xs font-semibold tracking-widest text-brand-mid uppercase">Address</p>
+					<p class="text-xs font-semibold tracking-widest text-brand-mid-text uppercase">Address</p>
 					<address class="mt-2 not-italic">
 						<p class="text-base font-semibold text-brand-dark">Henry's Liquidation Store</p>
 						<p class="mt-1 text-sm leading-6 text-gray-600">
@@ -355,7 +371,7 @@
 						href="https://maps.google.com/?q=1355+Sagamore+Pkwy+N,+Lafayette,+IN+47904"
 						target="_blank"
 						rel="noopener noreferrer"
-						class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-mid transition-colors hover:text-brand-dark"
+						class="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-mid-text transition-colors hover:text-brand-dark"
 					>
 						Get directions
 						<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -394,21 +410,39 @@
 
 	<!-- Customer Quotes / Testimonials Slider -->
 	{#if quotes.length > 0}
-		<section class="mx-auto max-w-7xl px-6 pb-24 lg:px-8">
+		<section
+			class="mx-auto max-w-7xl px-6 pb-24 lg:px-8"
+			aria-roledescription="carousel"
+			aria-label="Customer reviews"
+		>
 			<div class="mx-auto max-w-2xl lg:text-center">
-				<h2 class="text-base leading-7 font-semibold text-brand-mid">Testimonials</h2>
-				<p class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
+				<p class="text-base leading-7 font-semibold text-brand-mid-text">Testimonials</p>
+				<h2 class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
 					What Our Customers Say
-				</p>
+				</h2>
 			</div>
-			<div class="relative mx-auto mt-16 max-w-2xl">
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="relative mx-auto mt-16 max-w-2xl"
+				onmouseenter={() => (interacting = true)}
+				onmouseleave={() => (interacting = false)}
+				onfocusin={() => (interacting = true)}
+				onfocusout={() => (interacting = false)}
+			>
 				<!-- Slide Container -->
 				<div
-					class="flex h-[400px] flex-col justify-center overflow-hidden rounded-2xl bg-brand-bg p-8 ring-1 ring-brand-light sm:h-[320px] sm:p-12"
+					class="flex min-h-[320px] flex-col justify-center overflow-hidden rounded-2xl bg-brand-bg px-6 py-8 ring-1 ring-brand-light sm:px-16 sm:py-12"
+					aria-live={autoPlaying ? 'off' : 'polite'}
+					aria-atomic="true"
 				>
 					{#each quotes as q, i (q.id)}
 						{#if i === currentSlide}
-							<div class="animate-fade-in flex flex-col items-center">
+							<div
+								class="animate-fade-in flex flex-col items-center"
+								role="group"
+								aria-roledescription="slide"
+								aria-label="{i + 1} of {quotes.length}"
+							>
 								<div class="mb-4 text-4xl leading-none font-bold text-brand-dark">"</div>
 								<blockquote class="text-center">
 									<p class="text-lg leading-8 text-gray-600 italic">"{q.quote}"</p>
@@ -430,7 +464,7 @@
 				{#if quotes.length > 1}
 					<button
 						onclick={prevSlide}
-						class="absolute top-1/2 left-0 flex h-9 w-9 -translate-x-4 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mid shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark"
+						class="absolute top-1/2 left-1 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mid-text shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark sm:flex"
 						aria-label="Previous quote"
 					>
 						<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"
@@ -443,7 +477,7 @@
 					</button>
 					<button
 						onclick={nextSlide}
-						class="absolute top-1/2 right-0 flex h-9 w-9 translate-x-4 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mid shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark"
+						class="absolute top-1/2 right-1 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-mid-text shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark sm:flex"
 						aria-label="Next quote"
 					>
 						<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"
@@ -456,40 +490,71 @@
 					</button>
 				{/if}
 
-				<!-- Dots -->
+				<!-- Dots + pause control: 44px hit areas around small visual dots -->
 				{#if quotes.length > 1}
-					<div class="mt-6 flex justify-center gap-2">
+					<div class="mt-4 flex flex-wrap items-center justify-center gap-1">
+						<!-- Below sm the arrows sit in this row so they do not squeeze the quote -->
+						<button
+							type="button"
+							onclick={prevSlide}
+							class="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-mid-text shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark sm:hidden"
+							aria-label="Previous quote"
+						>
+							<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"
+								><path
+									fill-rule="evenodd"
+									d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
+									clip-rule="evenodd"
+								/></svg
+							>
+						</button>
 						{#each quotes as _, i}
 							<button
+								type="button"
 								onclick={() => {
 									currentSlide = i;
 								}}
-								class="h-2 w-2 rounded-full transition-all {i === currentSlide
-									? 'w-6 bg-brand-dark'
-									: 'bg-brand-light hover:bg-brand-mid'}"
+								class="group flex h-11 w-11 items-center justify-center"
 								aria-label="Go to quote {i + 1}"
-							></button>
+								aria-current={i === currentSlide ? 'true' : undefined}
+							>
+								<span
+									class="h-2 rounded-full transition-all {i === currentSlide
+										? 'w-6 bg-brand-dark'
+										: 'w-2 bg-brand-mid group-hover:bg-brand-dark'}"
+								></span>
+							</button>
 						{/each}
+						<button
+							type="button"
+							onclick={nextSlide}
+							class="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-mid-text shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark sm:hidden"
+							aria-label="Next quote"
+						>
+							<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"
+								><path
+									fill-rule="evenodd"
+									d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+									clip-rule="evenodd"
+								/></svg
+							>
+						</button>
+						{#if !reducedMotion}
+							<button
+								type="button"
+								onclick={() => (userPaused = !userPaused)}
+								class="ml-2 flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-xs font-semibold text-brand-mid-text hover:text-brand-dark"
+							>
+								{userPaused ? 'Play' : 'Pause'}
+								<span class="sr-only"> automatic quote rotation</span>
+							</button>
+						{/if}
 					</div>
 				{/if}
 			</div>
 		</section>
 	{/if}
 </div>
-
-{#if showScrollHint}
-	<button
-		type="button"
-		onclick={scrollToNextSection}
-		transition:fade={{ duration: 250 }}
-		aria-label="Scroll down"
-		class="fixed bottom-6 left-1/2 z-30 flex h-10 w-10 -translate-x-1/2 animate-bounce items-center justify-center rounded-full bg-white text-brand-brown shadow-md ring-1 ring-brand-light transition-colors hover:text-brand-dark"
-	>
-		<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-			<path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-		</svg>
-	</button>
-{/if}
 
 <style>
 	@keyframes fade-in {
@@ -504,5 +569,10 @@
 	}
 	.animate-fade-in {
 		animation: fade-in 0.3s ease-out;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.animate-fade-in {
+			animation: none;
+		}
 	}
 </style>

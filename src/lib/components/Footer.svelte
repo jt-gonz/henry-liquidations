@@ -1,16 +1,17 @@
 <script>
 	import Logo from '$lib/components/Logo.svelte';
+	import { resolve } from '$app/paths';
 </script>
 
 <footer class="mt-auto border-t border-brand-light bg-brand-dark">
 	<div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 		<Logo variant="stacked" class="mb-10 text-brand-bg" />
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+		<div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
 			<div>
 				<h3 class="text-sm font-semibold tracking-wider text-brand-bg uppercase">About Us</h3>
 				<p class="mt-4 text-base text-brand-light">
-					Henry's Liquidation Store offers the best deals on premium furniture. Quality items at
-					unbeatably low prices.
+					Henry's Liquidation Store sells furniture and appliances at liquidation prices in
+					Lafayette, IN.
 				</p>
 			</div>
 			<div>
@@ -20,6 +21,11 @@
 				<ul class="mt-4 space-y-4">
 					<li><a href="/shop" class="text-base text-brand-light hover:text-white">Shop All</a></li>
 					<li><a href="/cart" class="text-base text-brand-light hover:text-white">My Cart</a></li>
+					<li>
+						<a href={resolve('/delivery')} class="text-base text-brand-light hover:text-white"
+							>Delivery &amp; Setup Prices</a
+						>
+					</li>
 					<li>
 						<a href="/shipping-policy" class="text-base text-brand-light hover:text-white"
 							>Shipping Policy</a

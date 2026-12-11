@@ -30,6 +30,7 @@ export async function GET({ url }) {
 		urlEntry(`${origin}/`, newestProductDate),
 		urlEntry(`${origin}/shop`, newestProductDate),
 		urlEntry(`${origin}/shipping-policy`),
+		urlEntry(`${origin}/delivery`),
 		urlEntry(`${origin}/privacy-policy`)
 	];
 

@@ -1,7 +1,7 @@
 {
 	"name": "Henry's Liquidation Store",
 	"short_name": "Henry's Liquidation",
-	"description": "Shop overstock and liquidation furniture and appliances at up to 70% off retail in Lafayette, IN.",
+	"description": "Shop furniture and appliances at liquidation prices in Lafayette, IN.",
 	"start_url": "/",
 	"display": "standalone",
 	"theme_color": "#2B2420",

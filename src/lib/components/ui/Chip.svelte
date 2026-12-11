@@ -36,7 +36,7 @@
 {#if href}
 	<a
 		{href}
-		class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 {toneClasses} {className}"
+		class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border min-h-11 px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 {toneClasses} {className}"
 	>
 		{@render children?.()}
 		<span>{label}</span>
@@ -45,7 +45,7 @@
 	<button
 		type="button"
 		onclick={onClick}
-		class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 {toneClasses} {className}"
+		class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border min-h-11 px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 {toneClasses} {className}"
 	>
 		{@render children?.()}
 		<span>{label}</span>

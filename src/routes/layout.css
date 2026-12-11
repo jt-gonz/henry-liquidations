@@ -12,6 +12,12 @@
 	--color-brand-accent: #5f6b52; /* deep sage — badges/icon rings only, never text-on-bg */
 	--color-brand-white: #ffffff;
 
+	/* Text-safe variants (WCAG AA >= 4.5:1 on brand-bg #faf6ef). The base
+	   brown (4.2:1) and mid (3.9:1) tokens stay for fills, borders and large
+	   text; use these for small text on light backgrounds. */
+	--color-brand-brown-text: #a84a26; /* 5.3:1 on bg */
+	--color-brand-mid-text: #6b6157; /* 5.6:1 on bg */
+
 	/* Legacy aliases for compatibility */
 	--color-primary: #2b2420;
 	--color-secondary: #bf5730;
@@ -29,4 +35,23 @@
 	--shadow-popover: 0 16px 40px -12px rgb(43 36 32 / 0.22);
 
 	--font-sans: 'Inter', sans-serif;
+}
+
+/* Visible keyboard focus for plain links and non-Button controls. */
+a:focus-visible,
+button:focus-visible {
+	outline: 2px solid var(--color-brand-brown);
+	outline-offset: 2px;
+}
+
+/* Respect the OS "reduce motion" setting (bounce, pulse, fades, smooth scroll). */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

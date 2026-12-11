@@ -4,7 +4,9 @@ import { STRIPE_SECRET_KEY } from '$env/static/private';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { getColorName } from '$lib/constants/colors.js';
 import { withComputedStock } from '$lib/server/stock.js';
-import { getShippingFeeForZip } from '$lib/server/shippingRates.js';
+import { getFulfillmentShipping } from '$lib/server/deliveryQuote.js';
+import { validateCartItems } from '$lib/server/cartValidation.js';
+import { computeSetup, setupStripeLines, setupMetadata } from '$lib/server/setupQuote.js';
 
 const stripe = new Stripe(STRIPE_SECRET_KEY);
 
@@ -15,7 +17,9 @@ const stripe = new Stripe(STRIPE_SECRET_KEY);
  * database (never trust client-side prices), and creates a Stripe
  * Checkout Session. Returns the session URL for redirect.
  *
- * Expected body: { items: [{ id: string, quantity: number }] }
+ * Expected body: { items: [{ id, quantity, color?, setup? }], fulfillmentMethod,
+ * zip?, floor? }. The client never sends prices, fees or totals; delivery and
+ * setup charges are recomputed here from the code tables.
  *
  * @type {import('./$types').RequestHandler}
  */
@@ -27,10 +31,11 @@ export async function POST({ request, url }) {
 		return json({ error: 'Invalid request body.' }, { status: 400 });
 	}
 
-	const cartItems = body?.items;
-	if (!Array.isArray(cartItems) || cartItems.length === 0) {
-		return json({ error: 'Cart is empty.' }, { status: 400 });
+	const checkedItems = validateCartItems(body?.items);
+	if (!checkedItems.ok) {
+		return json({ error: checkedItems.error }, { status: 400 });
 	}
+	const cartItems = checkedItems.items;
 
 	const fulfillmentMethod = body?.fulfillmentMethod === 'ship' ? 'ship' : 'pickup';
 	const zip = body?.zip;
@@ -44,7 +49,9 @@ export async function POST({ request, url }) {
 
 	const { data: rawProducts, error: dbError } = await supabase
 		.from('products')
-		.select('id, name, price, in_stock, image_url, stock_quantity, bundle_component_ids')
+		.select(
+			'id, name, price, in_stock, image_url, stock_quantity, bundle_component_ids, description, category, piece_type'
+		)
 		.in('id', productIds);
 
 	if (dbError || !rawProducts) {
@@ -108,15 +115,21 @@ export async function POST({ request, url }) {
 	// ── 2b. Compute the shipping fee server-side (never trust the
 	// client's earlier /api/shipping-quote response — same defensive
 	// posture as the product prices above) ───────────────────────
+	// Delivery fee comes ONLY from the shared code table via getDeliveryQuote
+	// (distance from the store to the ZIP). Nothing the client sends about a
+	// fee or total is read. An invalid, unknown or too-far ZIP fails closed
+	// with a message; it is never charged $0 or a guessed tier.
 	let shippingFee = null;
 	let shippingLabel = null;
-	if (fulfillmentMethod === 'ship') {
-		const shippingResult = await getShippingFeeForZip(supabaseAdmin, zip);
-		if ('error' in shippingResult) {
-			return json({ error: shippingResult.error }, { status: 400 });
-		}
-		shippingFee = shippingResult.fee;
-		shippingLabel = shippingResult.label;
+	let shippingZip = null;
+	const fulfillmentShipping = await getFulfillmentShipping(fulfillmentMethod, zip);
+	if (!fulfillmentShipping.ok) {
+		return json({ error: fulfillmentShipping.error }, { status: 400 });
+	}
+	if (fulfillmentShipping.shipping) {
+		shippingFee = fulfillmentShipping.shipping.fee;
+		shippingLabel = fulfillmentShipping.shipping.label;
+		shippingZip = fulfillmentShipping.shipping.zip; // normalized 5 digits (ZIP+4 reduced)
 
 		lineItems.push({
 			price_data: {
@@ -125,6 +138,29 @@ export async function POST({ request, url }) {
 				unit_amount: Math.round(shippingFee * 100)
 			},
 			quantity: 1
+		});
+	}
+
+	// ── 2c. Setup (optional, delivery orders only). The client only says which
+	// lines opted in and the floor; eligibility, prices and piece counts come
+	// from the product data and the code table. Fails closed with a 400.
+	const setupResult = computeSetup({
+		fulfillmentMethod,
+		cartItems,
+		productMap,
+		floor: body?.floor
+	});
+	if (!setupResult.ok) {
+		return json({ error: setupResult.error }, { status: 400 });
+	}
+	for (const l of setupStripeLines(setupResult.setup)) {
+		lineItems.push({
+			price_data: {
+				currency: 'usd',
+				product_data: { name: l.name },
+				unit_amount: l.unitCents
+			},
+			quantity: l.quantity
 		});
 	}
 
@@ -152,8 +188,10 @@ export async function POST({ request, url }) {
 				),
 				fulfillment_method: fulfillmentMethod,
 				...(fulfillmentMethod === 'ship'
-					? { shipping_zip: zip, shipping_fee: String(shippingFee) }
-					: {})
+					? { shipping_zip: shippingZip ?? '', shipping_fee: String(shippingFee) }
+					: {}),
+				// Setup selections for staff and the webhook (see setupMetadata)
+				...setupMetadata(setupResult.setup)
 			}
 		});
 
