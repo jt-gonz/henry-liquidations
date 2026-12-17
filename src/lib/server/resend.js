@@ -8,7 +8,7 @@ import { env } from '$env/dynamic/private';
  * this key is optional until the Resend account is set up, and the static
  * form fails the entire production build if a referenced var is unset.
  *
- * @param {{ from: string, to: string, subject: string, html: string }} params
+ * @param {{ from: string, to: string | string[], subject: string, html: string }} params
  * @returns {Promise<{ id: string }>}
  */
 export async function sendEmail({ from, to, subject, html }) {
