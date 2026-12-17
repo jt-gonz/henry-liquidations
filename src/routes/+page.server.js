@@ -59,7 +59,7 @@ export async function load({ url }) {
 		// Slim list for the category tiles (no duplicate product grid).
 		categories: (categories ?? [])
 			.filter((c) => c.slug)
-			.map((c) => ({ slug: c.slug, label: c.label })),
+			.map((c) => ({ value: c.value, slug: c.slug, label: c.label })),
 		canonicalUrl: `${url.origin}/`
 	};
 }

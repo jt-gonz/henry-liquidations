@@ -2,6 +2,7 @@
 <script>
 	import { goto } from '$app/navigation';
 	import ProductCard from '$lib/components/ProductCard.svelte';
+	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
@@ -511,17 +512,7 @@
 					accent
 					href={categoryHref(WASHER_DRYER_SLUG)}
 				>
-					<svg
-						class="h-3.5 w-3.5"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-					>
-						<circle cx="12" cy="13" r="5" />
-						<path stroke-linecap="round" d="M5 3h2M9 3h2" />
-						<path stroke-linecap="round" d="M12 13a3.5 3.5 0 0 0 3.5-3.5" />
-					</svg>
+					<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
 				</Chip>
 				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')} />
 				{#each categories as cat (cat.id)}
@@ -529,7 +520,9 @@
 						label={cat.label}
 						active={!washerDryer && selectedCategory === cat.value}
 						href={categoryHref(cat.slug)}
-					/>
+					>
+						<CategoryIcon category={cat.value} class="h-4 w-4 shrink-0" />
+					</Chip>
 				{/each}
 			</div>
 			<!-- Edge fades hint that the rail scrolls further in each direction.
@@ -584,7 +577,9 @@
 						Or browse a category
 					</span>
 					{#each categories.slice(0, 6) as cat (cat.id)}
-						<Chip label={cat.label} href={categoryHref(cat.slug)} />
+						<Chip label={cat.label} href={categoryHref(cat.slug)}>
+							<CategoryIcon category={cat.value} class="h-4 w-4 shrink-0" />
+						</Chip>
 					{/each}
 				</div>
 			</div>

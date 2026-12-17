@@ -1,6 +1,7 @@
 <!-- Home Page: Landing / welcome page -->
 <script>
 	import ProductCard from '$lib/components/ProductCard.svelte';
+	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { SALES_FINAL_LABEL, EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
@@ -16,7 +17,7 @@
 	// only arrivals that actually have an image are eligible.
 	let heroProducts = $derived(newArrivals.filter((p) => p.image_url?.[0]).slice(0, 3));
 	let categories = $derived(
-		/** @type {{ slug: string, label: string }[]} */ (data.categories) ?? []
+		/** @type {{ value: string, slug: string, label: string }[]} */ (data.categories) ?? []
 	);
 	let canonicalUrl = $derived(/** @type {any} */ (data).canonicalUrl ?? '');
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
@@ -248,26 +249,38 @@
 					<li>
 						<a
 							href="/shop/{category.slug}"
-							class="group flex min-h-24 items-end justify-between gap-1 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+							class="group flex min-h-24 flex-col justify-between gap-3 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
 						>
-							<span
-								class="min-w-0 text-sm font-bold text-brand-dark sm:text-base group-hover:text-brand-brown-text"
-								>{category.label}</span
-							>
-							<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+							<CategoryIcon
+								category={category.value}
+								class="h-6 w-6 shrink-0 text-brand-brown-text transition-colors group-hover:text-brand-brown sm:h-7 sm:w-7"
+							/>
+							<span class="flex items-end justify-between gap-1">
+								<span
+									class="min-w-0 text-sm font-bold text-brand-dark group-hover:text-brand-brown-text sm:text-base"
+									>{category.label}</span
+								>
+								<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+							</span>
 						</a>
 					</li>
 				{/each}
 				<li>
 					<a
 						href="/shop/{WASHER_DRYER_SLUG}"
-						class="group flex min-h-24 items-end justify-between gap-1 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+						class="group flex min-h-24 flex-col justify-between gap-3 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
 					>
-						<span
-							class="min-w-0 text-sm font-bold text-brand-dark sm:text-base group-hover:text-brand-brown-text"
-							>Washers &amp; Dryers</span
-						>
-						<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+						<CategoryIcon
+							category={WASHER_DRYER_SLUG}
+							class="h-6 w-6 shrink-0 text-brand-brown-text transition-colors group-hover:text-brand-brown sm:h-7 sm:w-7"
+						/>
+						<span class="flex items-end justify-between gap-1">
+							<span
+								class="min-w-0 text-sm font-bold text-brand-dark group-hover:text-brand-brown-text sm:text-base"
+								>Washers &amp; Dryers</span
+							>
+							<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+						</span>
 					</a>
 				</li>
 			</ul>
@@ -349,8 +362,8 @@
 					<ul class="mt-2 space-y-1 text-sm leading-6 text-gray-600">
 						{#each STORE_HOURS as h (h.label)}
 							<li class="flex flex-wrap justify-between gap-x-3">
-								<span>{h.label}</span><span class="ml-auto font-semibold whitespace-nowrap text-brand-dark"
-									>{h.display}</span
+								<span>{h.label}</span><span
+									class="ml-auto font-semibold whitespace-nowrap text-brand-dark">{h.display}</span
 								>
 							</li>
 						{/each}
