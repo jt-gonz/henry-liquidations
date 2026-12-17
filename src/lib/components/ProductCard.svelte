@@ -164,15 +164,32 @@
 					onerror={() => (imageFailed = true)}
 				/>
 			{/if}
-			{#if category}
-				<Badge tone="neutral" uppercase={false} class="absolute bottom-2 left-2">
-					{category}
-				</Badge>
-			{/if}
-			{#if productSet && productSet.member_count > 1}
-				<Badge tone="neutral" uppercase={false} class="absolute bottom-2 right-2">
-					{productSet.member_count} options
-				</Badge>
+			<!-- One row, not two absolutely-positioned corners: on a narrow card a
+			     long category ("Living Rooms") ran underneath the options badge and
+			     was clipped mid-word. The category yields and ellipsises; the option
+			     count never shrinks. -->
+			{#if category || (productSet && productSet.member_count > 1)}
+				<div class="absolute inset-x-2 bottom-2 flex items-end justify-between gap-1">
+					{#if category}
+						<!-- Two badges will not both fit on a phone-width grouped card, and
+						     "5 options" is the one worth the space — a category clipped to
+						     "Livi..." tells a shopper nothing. Hiding is done on a wrapper:
+						     Badge sets its own `inline-flex`, which would outrank a `hidden`
+						     passed in through its class prop. -->
+						<span class="min-w-0 {isGrouped ? 'hidden sm:block' : 'block'}">
+							<Badge tone="neutral" uppercase={false} class="max-w-full">
+								<span class="truncate">{category}</span>
+							</Badge>
+						</span>
+					{:else}
+						<span></span>
+					{/if}
+					{#if productSet && productSet.member_count > 1}
+						<Badge tone="neutral" uppercase={false} class="shrink-0">
+							{productSet.member_count} options
+						</Badge>
+					{/if}
+				</div>
 			{/if}
 			{#if onSale}
 				<Badge tone="sale" class="absolute top-2 left-2">{discountPercent}% Off</Badge>
@@ -208,7 +225,9 @@
 				{:else}
 					<p class="text-lg font-medium text-brand-brown-text">${displayPrice.toFixed(2)}</p>
 					{#if onSale}
-						<p class="text-sm text-brand-mid-text line-through">${(compare_at_price ?? 0).toFixed(2)}</p>
+						<p class="text-sm text-brand-mid-text line-through">
+							${(compare_at_price ?? 0).toFixed(2)}
+						</p>
 					{/if}
 				{/if}
 				{#if showCount && !lowStock && !isGrouped}
@@ -220,7 +239,7 @@
 
 	{#if isGrouped}
 		<Button
-			href={href}
+			{href}
 			size="sm"
 			variant="outline"
 			class="absolute right-3 bottom-3 left-3 min-h-11 !bg-white !text-sm"
@@ -231,7 +250,9 @@
 		<Button
 			onclick={handleAddToCart}
 			size="sm"
-			class="absolute right-3 bottom-3 left-3 min-h-11 !text-sm {added ? '!bg-green-600 hover:!bg-green-600' : ''}"
+			class="absolute right-3 bottom-3 left-3 min-h-11 !text-sm {added
+				? '!bg-green-600 hover:!bg-green-600'
+				: ''}"
 		>
 			{added ? 'Added ✓' : 'Add to Cart'}
 		</Button>

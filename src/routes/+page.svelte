@@ -118,7 +118,7 @@
 			<h1 class="mt-3 text-4xl font-bold tracking-tight text-brand-dark sm:mt-5 sm:text-6xl">
 				Furniture &amp; Appliances.<br />Liquidation Prices.
 			</h1>
-			<p class="mt-4 text-lg leading-8 text-gray-600 sm:mt-6">
+			<p class="mt-4 text-lg leading-7 text-gray-600 sm:mt-6 sm:leading-8">
 				New furniture and used appliances, sourced from liquidation so you pay less. Shop online or
 				stop by our Lafayette showroom.
 			</p>
@@ -235,7 +235,7 @@
 	{/if}
 
 	<!-- Shop by category: replaces the old Washers & Dryers grid, which repeated the New Arrivals items -->
-	<section class="bg-brand-accent/10 py-20" aria-labelledby="categories-heading">
+	<section class="bg-brand-accent/10 py-12 sm:py-20" aria-labelledby="categories-heading">
 		<div class="mx-auto max-w-7xl px-6 lg:px-8">
 			<p class="text-base leading-7 font-semibold text-brand-brown-text">Browse the store</p>
 			<h2
@@ -249,7 +249,7 @@
 					<li>
 						<a
 							href="/shop/{category.slug}"
-							class="group flex min-h-24 flex-col justify-between gap-3 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+							class="group flex min-h-24 flex-col justify-end gap-2.5 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
 						>
 							<CategoryIcon
 								category={category.value}
@@ -268,7 +268,7 @@
 				<li>
 					<a
 						href="/shop/{WASHER_DRYER_SLUG}"
-						class="group flex min-h-24 flex-col justify-between gap-3 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+						class="group flex min-h-24 flex-col justify-end gap-2.5 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
 					>
 						<CategoryIcon
 							category={WASHER_DRYER_SLUG}
@@ -336,7 +336,7 @@
 			<h2 class="mt-2 text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">
 				Visit Our Showroom
 			</h2>
-			<p class="mt-6 text-lg leading-8 text-gray-600">
+			<p class="mt-6 text-lg leading-7 text-gray-600 sm:leading-8">
 				Come see our furniture and appliances in person.
 			</p>
 		</div>
@@ -458,7 +458,7 @@
 							>
 								<div class="mb-4 text-4xl leading-none font-bold text-brand-dark">"</div>
 								<blockquote class="text-center">
-									<p class="text-lg leading-8 text-gray-600 italic">"{q.quote}"</p>
+									<p class="text-lg leading-7 text-gray-600 italic sm:leading-8">"{q.quote}"</p>
 								</blockquote>
 								<div class="mt-6 flex items-center justify-center gap-x-3">
 									<div

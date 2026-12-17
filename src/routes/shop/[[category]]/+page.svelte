@@ -323,8 +323,8 @@
 	{/if}
 </svelte:head>
 
-<div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-	<div class="border-b border-brand-light pb-10">
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8">
+	<div class="border-b border-brand-light pb-6 sm:pb-10">
 		{#if currentCategoryLabel !== 'Shop Collection'}
 			<nav aria-label="Breadcrumb" class="mb-3">
 				<ol role="list" class="flex items-center gap-2 text-sm">
@@ -514,7 +514,9 @@
 				>
 					<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
 				</Chip>
-				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')} />
+				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')}>
+					<CategoryIcon category="ALL" class="h-4 w-4 shrink-0" />
+				</Chip>
 				{#each categories as cat (cat.id)}
 					<Chip
 						label={cat.label}

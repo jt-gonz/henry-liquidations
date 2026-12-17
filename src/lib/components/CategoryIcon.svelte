@@ -90,6 +90,12 @@
 		<path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
 		<path d="M3 7l9 4 9-4" />
 		<path d="M12 11v10" />
+	{:else if category === 'ALL'}
+		<!-- the "no category" filter: everything -->
+		<rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+		<rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+		<rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+		<rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
 	{:else if category === 'washers-dryers'}
 		<!-- washing machine -->
 		<rect x="4" y="2" width="16" height="20" rx="2" />
