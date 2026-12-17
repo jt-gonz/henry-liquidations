@@ -25,3 +25,8 @@ vite.config.ts.timestamp-*
 /supabase
 # Python bytecode cache
 __pycache__/
+
+# Supplier catalog data — this repo is public. Product rows, pricing and
+# the CMS exports they come from stay local; the live catalog is Supabase.
+*.csv
+*.pdf
