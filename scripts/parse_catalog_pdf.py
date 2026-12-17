@@ -66,20 +66,37 @@ COLOR_MAP = {
     "Gold": "#FFD700",
 }
 
+# The supplier's own taxonomy, as adopted by migration 021. Keys are the
+# CMS "Category:" footer values lowercased; values are categories.value.
 CATEGORY_MAP = {
-    # Matches the ALL-CAPS "X COLLECTION" convention seen in live
-    # products.category values (not the categories.value slug format).
-    "bedrooms": "BEDROOM COLLECTION",
-    "living room": "LIVING ROOM COLLECTION",
-    "dining": "DINING COLLECTION",
-    "recliners": "RECLINER COLLECTION",
-    "accents": "ACCENTS COLLECTION",
-    "occasional": "OCCASIONAL COLLECTION",
-    "accessories": "ACCESSORIES COLLECTION",
-    "office": "OFFICE COLLECTION",
-    "outdoor": "OUTDOOR COLLECTION",
-    "supplies": "ACCESSORIES COLLECTION",
+    "accent chair": "ACCENT_CHAIR",
+    "accents & tv stands": "ACCENTS_TV_STANDS",
+    "accessories": "ACCESSORIES",
+    "bedrooms": "BEDROOMS",
+    "bunk beds": "BUNK_BEDS",
+    "day beds": "DAY_BEDS",
+    "dining rooms": "DINING_ROOMS",
+    "glamour": "GLAMOUR",
+    "living rooms": "LIVING_ROOMS",
+    "occasional": "OCCASIONAL",
+    "stools": "STOOLS",
+    "supplies": "SUPPLIES",
 }
+
+
+# Per-SKU corrections to the supplier's entry-level Category, for SKUs the
+# CMS mis-shelves because it tags a whole entry at once.
+#
+# Deliberately empty for the Living Rooms import. Two independent reviews
+# both judged the 19 standalone "-R" recliner chairs to be Accent Chairs,
+# but every one of them is a member of a sofa/loveseat/chair product_set,
+# and browse grids show one card per set (is_primary_listing). A member's
+# own category therefore never reaches a category page — and worse, when
+# the chair is the only in-stock member it becomes the set's card and the
+# whole set drops out of Living Rooms without appearing anywhere else
+# (seen with U92). Shelve by the set; only override a genuinely standalone
+# SKU.
+CATEGORY_OVERRIDES = {}
 
 
 HEADER_TOKENS = {
@@ -108,6 +125,10 @@ def get_lines(page):
 def is_noise_line(text):
     if text in HEADER_TOKENS:
         return True
+    # A filtered CMS export titles page 1 'The Full Catalog | Category "X"'
+    # rather than the bare title, so match on the prefix.
+    if text.startswith("The Full Catalog"):
+        return True
     if text.startswith("Prepared for") or text.startswith("Showing"):
         return True
     if ENTRY_HEADER_RE.match(text):
@@ -132,7 +153,7 @@ def get_view_links(page):
     return out
 
 
-def full_size_url(view_uri):
+def web_size_url(view_uri):
     q = parse_qs(urlparse(view_uri).query)
     name = q.get("name", [""])[0]
     sig = q.get("nameSignature", [""])[0]
@@ -141,7 +162,11 @@ def full_size_url(view_uri):
     # literal "&"); must re-encode when rebuilding the query string or a
     # bare "&" splits it into a bogus extra param and 404s.
     query = urlencode({"name": name, "nameSignature": sig, "root_link_id": root})
-    return f"https://cms.amptab.com/Manufacturer/169382/DownloadFullSizeImage?{query}"
+    # Web-size, not full-size: the CMS originals run 10-44MB each, which
+    # exhausted the storage quota on the previous import and needed a
+    # separate re-compression pass. Web-size arrives at ~1536px / 300-700KB,
+    # already at the target scripts/compress_catalog_images.py aims for.
+    return f"https://cms.amptab.com/Manufacturer/169382/DownloadWebSizeImage?{query}"
 
 
 def find_entry_page_groups(doc):
@@ -353,6 +378,12 @@ def parse_rows_autodetect(entry_prefix, data_lines):
             acc += normalize(data_lines[j])
             j += 1
             if code_pat.fullmatch(acc):
+                # An all-digit suffix is never a whole code — piece codes are
+                # letter-based ("S", "KDM") and bundles are "2PC"/"3PC". One
+                # entry wraps "U107-2 PC" across two lines, so a bare "U107-2"
+                # here means the rest of the code is on the next line.
+                if acc[len(prefix_norm) + 1:].isdigit():
+                    continue
                 code = acc
                 break
             if len(acc) > len(prefix_norm) + 8:
@@ -525,7 +556,10 @@ def process_entry(doc, page_idxs, entry_num, entry_name):
     for i in page_idxs:
         for name, desc, uri in page_links[i]:
             if desc != prev_desc:
-                row_codes.append(desc)
+                # One entry's code is keyed "U107-2 PC"; every other bundle
+                # is "-2PC". Collapse the stray space so the code matches
+                # the convention (and its own Groupings references).
+                row_codes.append(re.sub(r"\s+", "", desc))
                 prev_desc = desc
 
     if not row_codes:
@@ -542,7 +576,7 @@ def process_entry(doc, page_idxs, entry_num, entry_name):
     for i in page_idxs:
         for name, desc, uri in page_links[i]:
             if name not in seen_files:
-                seen_files[name] = full_size_url(uri)
+                seen_files[name] = web_size_url(uri)
     all_images = list(seen_files.items())
 
     # Flat, noise-stripped, row-major line stream spanning all of the
@@ -574,6 +608,22 @@ def process_entry(doc, page_idxs, entry_num, entry_name):
     footer = extract_footer_fields(all_lines)
 
     group_prefix = entry_name.strip()
+
+    # Normally the footer "Groupings:" key is blank and each bundle row
+    # carries its own inline list. One entry lays its table out differently
+    # and puts the list in the footer instead; adopt it only when exactly
+    # one row could own it, so it can never be attached to the wrong bundle.
+    footer_codes = full_groupings_codes(group_prefix, footer.get("Groupings"))
+    if footer_codes:
+        # The bundle is the row the list does NOT name — the pieces it groups
+        # are all rows of this same entry.
+        orphans = [
+            r for r in rows_out
+            if not r.get("groupings_text") and r["item_code"] not in footer_codes
+        ]
+        if len(orphans) == 1:
+            orphans[0]["groupings_text"] = footer["Groupings"]
+
     for r in rows_out:
         # Each row carries its OWN inline Groupings text (captured during
         # parsing) - a combo/bundle row like "B067-KDM" lists "B067-K,
@@ -657,8 +707,12 @@ def main():
             "name": display_name,
             "slug": slug,
             "description": description,
-            "price": f"{r['price']:.2f}",
-            "category": map_category(r["raw_category"]),
+            # The table's "Price" column is the dealer/wholesale figure; the
+            # storefront sells at MSRP, which the CMS only emits as a footer
+            # field. Falling back to the column keeps a row priced rather
+            # than free when an entry omits MSRP.
+            "price": f"{(r['msrp'] if r.get('msrp') is not None else r['price']):.2f}",
+            "category": CATEGORY_OVERRIDES.get(r["item_code"], map_category(r["raw_category"])),
             "raw_category": r["raw_category"],
             "collection": r.get("collection", ""),
             "image_url": json.dumps(r["image_urls"]),

@@ -41,6 +41,10 @@ CSV_PATH = "catalog_import.csv"
 BUCKET = "product-images"
 STORAGE_PREFIX = "catalog-import"
 
+# The CSV's `price` is MSRP. The storefront lists every catalog product at
+# 10% off, with MSRP shown struck through as compare_at_price.
+DISCOUNT = 0.10
+
 
 def get_env_var(key: str) -> str:
     value = os.getenv(key)
@@ -74,17 +78,20 @@ def sanitize_payload(payload):
     return {k: sanitize_text(v) for k, v in payload.items()}
 
 
-def download_with_retries(src_url, attempts=3):
+def download_with_retries(src_url, attempts=6):
+    """The CMS starts refusing connections (EAGAIN) part-way through a large
+    batch and stays unhappy for several seconds, so back off exponentially
+    rather than giving up after a few quick tries."""
     last_exc = None
     for i in range(attempts):
         try:
-            resp = requests.get(src_url, timeout=30)
+            resp = requests.get(src_url, timeout=60)
             resp.raise_for_status()
             return resp
         except Exception as e:
             last_exc = e
             if i < attempts - 1:
-                time.sleep(1.5 * (i + 1))
+                time.sleep(min(2 ** i, 20))
     raise last_exc
 
 
@@ -124,7 +131,7 @@ def upload_images(supabase, urls):
     # Lower concurrency than a first pass might suggest — the AMPTAB CMS
     # (and/or this sandbox's outbound networking) returns transient
     # EAGAIN/connection-reset errors under higher parallelism.
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         futures = [ex.submit(upload_one, u) for u in urls]
         for i, fut in enumerate(as_completed(futures)):
             src, pub = fut.result()
@@ -198,6 +205,10 @@ def main():
     def resolve_images(csv_image_urls):
         return [url_map.get(u) or u for u in csv_image_urls]
 
+    def pricing(r):
+        msrp = float(r["price"])
+        return {"price": round(msrp * (1 - DISCOUNT), 2), "compare_at_price": msrp}
+
     # ── 3. Insert standalone pieces first ──────────────────────────────
     pieces = [r for r in new_rows if not json.loads(r["bundle_component_codes"])]
     bundles = [r for r in new_rows if json.loads(r["bundle_component_codes"])]
@@ -212,7 +223,7 @@ def main():
             "name": r["name"],
             "slug": r["slug"],
             "description": r["description"],
-            "price": float(r["price"]),
+            **pricing(r),
             "category": r["category"],
             "image_url": resolve_images(json.loads(r["image_url"])),
             "in_stock": r["in_stock"] == "true",
@@ -248,7 +259,7 @@ def main():
             "name": r["name"],
             "slug": r["slug"],
             "description": r["description"],
-            "price": float(r["price"]),
+            **pricing(r),
             "category": r["category"],
             "image_url": resolve_images(json.loads(r["image_url"])),
             "in_stock": r["in_stock"] == "true",
