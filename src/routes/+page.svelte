@@ -10,10 +10,13 @@
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { page } from '$app/stores';
+	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
 
 	let { data } = $props();
 	let quotes = $derived(/** @type {any[]} */ (data.quotes) ?? []);
-	let newArrivals = $derived(/** @type {any[]} */ (data.newArrivals) ?? []);
+	let newArrivals = $derived(
+		(/** @type {any[]} */ (data.newArrivals) ?? []).filter((p) => !$hiddenProductIds.has(p.id))
+	);
 	// Hero collage pulls real inventory photos instead of stock photography —
 	// only arrivals that actually have an image are eligible.
 	let heroProducts = $derived(newArrivals.filter((p) => p.image_url?.[0]).slice(0, 3));
@@ -224,6 +227,9 @@
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
 						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
+						stock_quantity={product.stock_quantity}
+						bundle_component_ids={product.bundle_component_ids}
+						isAdmin={!!$page.data?.isAdmin}
 					/>
 				{/each}
 			</div>

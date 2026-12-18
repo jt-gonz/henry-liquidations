@@ -3,6 +3,7 @@
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import AdminUndoToast from '$lib/components/admin/AdminUndoToast.svelte';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
 	import { OPENING_HOURS_SPEC } from '$lib/constants/hours.js';
@@ -92,6 +93,9 @@
 	<main class="flex-1">
 		{@render children()}
 	</main>
+	{#if $page.data?.isAdmin}
+		<AdminUndoToast />
+	{/if}
 	{#if showFooter}
 		<Footer />
 	{/if}
