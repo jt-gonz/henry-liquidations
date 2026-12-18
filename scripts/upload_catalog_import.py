@@ -197,6 +197,26 @@ def main():
         print("Nothing new to upload.")
         return
 
+    # Rows with no MSRP have a blank price (see parse_catalog_pdf.py): never
+    # upload them with a guessed price. Price them by hand, then re-run.
+    unpriced = [r for r in new_rows if not (r.get("price") or "").strip()]
+    if unpriced:
+        print(f"SKIPPING {len(unpriced)} row(s) with no MSRP (price them by hand first):")
+        for r in unpriced:
+            print(f"  {r['item_code']} {r['name']}")
+        new_rows = [r for r in new_rows if (r.get("price") or "").strip()]
+    unknown_stock = [
+        r for r in new_rows
+        if not r.get("available_stock") and not json.loads(r["bundle_component_codes"])
+    ]
+    if unknown_stock:
+        print(f"WARNING: {len(unknown_stock)} row(s) have no stock count and will sell with no quantity limit:")
+        for r in unknown_stock:
+            print(f"  {r['item_code']} {r['name']}")
+    if not new_rows:
+        print("Nothing left to upload.")
+        return
+
     # ── 2. Download + re-host every unique image ───────────────────────
     all_urls = sorted({u for r in new_rows for u in json.loads(r["image_url"])})
     url_map = upload_images(supabase, all_urls)

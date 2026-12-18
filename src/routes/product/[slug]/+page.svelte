@@ -42,7 +42,9 @@
 	// ("King Bed Frame - Dresser - Mirror") never start with it, so
 	// they're shown in full either way.
 	let finishPrefix = $derived(
-		data.set ? data.set.name.replace(/\s*(Bedroom|Appliance|Accessories|Occasional)\s*Set.*/i, '').trim() : ''
+		data.set
+			? data.set.name.replace(/\s*(Bedroom|Appliance|Accessories|Occasional)\s*Set.*/i, '').trim()
+			: ''
 	);
 	/** @param {any} m */
 	function pieceLabel(m) {
@@ -55,10 +57,13 @@
 	/** @param {any} m */
 	function bundleSavings(m) {
 		if (!m.bundle_component_ids?.length) return null;
-		const componentTotal = m.bundle_component_ids.reduce((/** @type {number} */ sum, /** @type {string} */ id) => {
-			const c = members.find((x) => x.id === id);
-			return sum + (c ? Number(c.price) : 0);
-		}, 0);
+		const componentTotal = m.bundle_component_ids.reduce(
+			(/** @type {number} */ sum, /** @type {string} */ id) => {
+				const c = members.find((x) => x.id === id);
+				return sum + (c ? Number(c.price) : 0);
+			},
+			0
+		);
 		const savings = componentTotal - Number(m.price);
 		return savings > 0.01 ? savings : null;
 	}
@@ -73,6 +78,8 @@
 		url.searchParams.set('item', m.slug);
 		replaceState(url, {});
 	}
+
+	let productCondition = $derived(conditionForCategory(product.category));
 
 	let onSale = $derived(!!product.compare_at_price && product.compare_at_price > product.price);
 	let discountPercent = $derived(
@@ -107,7 +114,7 @@
 					: 'https://schema.org/OutOfStock',
 				// Owner rule: appliances are used, furniture is new. Derived from
 				// category; omitted (undefined) when the category is unrecognised.
-				itemCondition: conditionForCategory(product.category)?.schema,
+				itemCondition: productCondition?.schema,
 				url: canonicalUrl || undefined
 			}
 		})
@@ -453,6 +460,19 @@
 				<p class="text-sm font-semibold tracking-wide text-brand-mid uppercase">{data.set.name}</p>
 			{/if}
 			<h1 class="text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">{product.name}</h1>
+			{#if productCondition}
+				<!-- Visible condition, from the same rule as the JSON-LD itemCondition
+				     (appliances used, furniture new). -->
+				<p class="mt-2 flex items-center gap-2 text-sm text-brand-mid-text">
+					<span
+						class="rounded-[var(--radius-sm)] bg-brand-light/60 px-2 py-0.5 font-semibold text-brand-dark"
+						>{productCondition.label}</span
+					>
+					{#if productCondition.label === 'Used'}
+						<span>This appliance is pre-owned.</span>
+					{/if}
+				</p>
+			{/if}
 
 			<div class="mt-3 flex items-end gap-4">
 				<p class="text-3xl font-medium tracking-tight text-brand-brown">
@@ -570,7 +590,9 @@
 										<span class="text-xs text-red-600">Sold out</span>
 									{/if}
 								</span>
-								<span class="shrink-0 font-semibold text-brand-brown">${Number(m.price).toFixed(2)}</span>
+								<span class="shrink-0 font-semibold text-brand-brown"
+									>${Number(m.price).toFixed(2)}</span
+								>
 							</button>
 						{/each}
 					</div>

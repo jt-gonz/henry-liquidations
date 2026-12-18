@@ -251,6 +251,38 @@ def split_name_and_overflow(name):
     return " ".join(words[:split_at]).strip(), " ".join(words[split_at:]).strip()
 
 
+# Tokens that must stay upper-case when an ALL-CAPS supplier name is
+# title-cased (str.title() would give "Tv", "Usb", "Led").
+KEEP_UPPER = {"TV", "USB", "LED", "PU", "MDF", "II", "III", "IV", "XL", "XXL"}
+
+
+def smart_title(name):
+    """Title-case an ALL-CAPS name without mangling abbreviations, piece
+    counts or slashes: "6PC TV STAND W/USB" -> "6pc TV Stand w/USB"."""
+
+    def fix_word(word):
+        # Keep separators ("/", "-", "&") and fix each part on its own.
+        parts = re.split(r"([/\-&])", word)
+        out = []
+        for part in parts:
+            if not part or not any(ch.isalpha() for ch in part):
+                out.append(part)
+                continue
+            core = re.sub(r"[^A-Za-z0-9]", "", part).upper()
+            if core in KEEP_UPPER:
+                out.append(part.upper())
+            elif re.fullmatch(r"\d+[A-Za-z]{1,3}", part):
+                # Piece counts and sizes: 6PC -> 6pc, 3PCS -> 3pcs
+                out.append(part.lower())
+            elif part.upper() == "W":
+                out.append("w")
+            else:
+                out.append(part[0].upper() + part[1:].lower())
+        return "".join(out)
+
+    return " ".join(fix_word(w) for w in name.split(" "))
+
+
 def slugify(*parts):
     s = "-".join(p for p in parts if p)
     s = s.lower()
@@ -697,7 +729,7 @@ def main():
             desc_parts.append(r["entry_description"])
         description = "\n".join(desc_parts)
 
-        display_name = r["name"].title() if r["name"].isupper() else r["name"]
+        display_name = smart_title(r["name"]) if r["name"].isupper() else r["name"]
         slug_name = slugify(r["name"])
         slug_code = slugify(r["item_code"])
         slug = slug_name if slug_code in slug_name else slugify(r["item_code"], r["name"])
@@ -709,9 +741,19 @@ def main():
             "description": description,
             # The table's "Price" column is the dealer/wholesale figure; the
             # storefront sells at MSRP, which the CMS only emits as a footer
-            # field. Falling back to the column keeps a row priced rather
-            # than free when an entry omits MSRP.
-            "price": f"{(r['msrp'] if r.get('msrp') is not None else r['price']):.2f}",
+            # field. With no MSRP the price is left blank and the row is
+            # flagged: using the dealer price would list the item below cost
+            # with the dealer price shown as a fake "was" price.
+            # scripts/upload_catalog_import.py skips rows with no price.
+            "price": f"{r['msrp']:.2f}" if r.get("msrp") is not None else "",
+            "dealer_price": f"{r['price']:.2f}",
+            "needs_review": "; ".join(
+                reason for reason, bad in (
+                    ("no MSRP: price it by hand", r.get("msrp") is None),
+                    ("stock unknown: listed with no quantity limit",
+                     r["available_stock"] is None and not r.get("bundle_component_codes")),
+                ) if bad
+            ),
             "category": CATEGORY_OVERRIDES.get(r["item_code"], map_category(r["raw_category"])),
             "raw_category": r["raw_category"],
             "collection": r.get("collection", ""),
@@ -726,7 +768,8 @@ def main():
         })
 
     fieldnames = [
-        "item_code", "name", "slug", "description", "price", "category",
+        "item_code", "name", "slug", "description", "price", "dealer_price",
+        "needs_review", "category",
         "raw_category", "collection", "image_url", "in_stock",
         "available_stock", "msrp", "colors", "entry_num", "entry_name",
         "bundle_component_codes",
@@ -737,6 +780,11 @@ def main():
         writer.writerows(out_rows)
 
     print(f"\nWrote {len(out_rows)} products to {OUT_CSV}", file=sys.stderr)
+    flagged = [r for r in out_rows if r["needs_review"]]
+    if flagged:
+        print(f"{len(flagged)} row(s) need review (see the needs_review column):", file=sys.stderr)
+        for r in flagged:
+            print(f"  {r['item_code']}: {r['needs_review']}", file=sys.stderr)
 
 
 if __name__ == "__main__":
