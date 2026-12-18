@@ -3,6 +3,7 @@
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { SALES_FINAL_LABEL, EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
@@ -145,7 +146,9 @@
 					class="group relative block aspect-[4/3] overflow-hidden rounded-[var(--radius-xl)] bg-brand-dark/5 shadow-card-hover ring-1 ring-brand-dark/10"
 				>
 					<img
-						src={heroProducts[0].image_url?.[0]}
+						src={imageUrl(heroProducts[0].image_url?.[0], 1080)}
+						srcset={imageSrcset(heroProducts[0].image_url?.[0], 1080)}
+						sizes="(min-width: 1024px) 512px, 448px"
 						alt={heroProducts[0].name}
 						class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 						fetchpriority="high"
@@ -163,7 +166,9 @@
 						class="group absolute -bottom-8 -left-2 block aspect-square w-28 overflow-hidden rounded-[var(--radius-lg)] bg-brand-dark/5 shadow-card-hover ring-4 ring-brand-bg sm:-left-6 sm:w-36"
 					>
 						<img
-							src={heroProducts[1].image_url?.[0]}
+							src={imageUrl(heroProducts[1].image_url?.[0], 384)}
+							srcset={imageSrcset(heroProducts[1].image_url?.[0], 384)}
+							sizes="(min-width: 640px) 144px, 112px"
 							alt={heroProducts[1].name}
 							class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 						/>
@@ -176,7 +181,9 @@
 						class="group absolute -top-8 -right-6 hidden aspect-square w-32 overflow-hidden rounded-[var(--radius-lg)] bg-brand-dark/5 shadow-card-hover ring-4 ring-brand-bg sm:block sm:w-40"
 					>
 						<img
-							src={heroProducts[2].image_url?.[0]}
+							src={imageUrl(heroProducts[2].image_url?.[0], 384)}
+							srcset={imageSrcset(heroProducts[2].image_url?.[0], 384)}
+							sizes="160px"
 							alt={heroProducts[2].name}
 							class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 						/>

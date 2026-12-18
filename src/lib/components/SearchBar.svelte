@@ -1,6 +1,7 @@
 <script>
 	import { goto } from '$app/navigation';
 	import { debounce } from '$lib/utils/debounce.js';
+	import { imageUrl } from '$lib/utils/image.js';
 
 	/**
 	 * @type {{
@@ -29,20 +30,36 @@
 	/** @type {HTMLDivElement | undefined} */
 	let rootEl = $state();
 
+	/** In-flight suggestion request, cancelled when a newer one starts. */
+	/** @type {AbortController | null} */
+	let pending = null;
+
 	const runSearch = debounce(async (/** @type {string} */ query) => {
+		// Cancel the previous request so a slow, older response can't
+		// overwrite results for what the shopper has typed since.
+		pending?.abort();
+		pending = null;
+
 		if (!query.trim()) {
 			results = [];
 			status = 'idle';
 			return;
 		}
 
+		const controller = new AbortController();
+		pending = controller;
 		status = 'loading';
 		try {
-			const res = await fetch(`/api/products?search=${encodeURIComponent(query)}&limit=5`);
+			const res = await fetch(
+				`/api/products?suggest=1&search=${encodeURIComponent(query)}&limit=5`,
+				{ signal: controller.signal }
+			);
 			const json = await res.json();
+			if (controller.signal.aborted) return;
 			results = json.products ?? [];
 			status = results.length > 0 ? 'results' : 'empty';
 		} catch (e) {
+			if (controller.signal.aborted) return;
 			console.error('Search suggestion fetch failed:', e);
 			results = [];
 			status = 'empty';
@@ -154,7 +171,7 @@
 						>
 							{#if result.image_url?.[0]}
 								<img
-									src={result.image_url[0]}
+									src={imageUrl(result.image_url[0], 96)}
 									alt=""
 									class="h-full w-full object-cover"
 									loading="lazy"

@@ -3,6 +3,7 @@ import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
 import { parseProductFilters, buildProductQuery } from '$lib/server/productFilters.js';
 import { hasReliableImage } from '$lib/server/productImages.js';
+import { getActiveCategories } from '$lib/server/categories.js';
 
 /**
  * GET /api/products?limit=12&cursor=<sortValue>|<id>&category=Living+Room&minPrice=10&maxPrice=500&inStock=true&search=sofa&sort=newest&washerDryer=true
@@ -11,13 +12,32 @@ import { hasReliableImage } from '$lib/server/productImages.js';
  * Cursor format: "<sort column value>|<id>" — both from the last item of the previous page,
  * where the sort column depends on the active `sort` param (created_at for "newest", price otherwise).
  *
+ * `suggest=1` returns a slim result for the search box's as-you-type
+ * suggestions: only the fields a suggestion row shows, with no total
+ * count, stock recomputation or category labels — each of those is an
+ * extra database cost the dropdown never uses.
+ *
  * @type {import('./$types').RequestHandler}
  */
 export async function GET({ url }) {
 	const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit') ?? '12', 10)));
+
+	if (url.searchParams.get('suggest') === '1') {
+		return suggest(url, limit);
+	}
+
 	const cursor = url.searchParams.get('cursor');
 	const filters = parseProductFilters(url.searchParams);
-	const { query: baseQuery, sortCol, sortAsc } = buildProductQuery(supabase, filters);
+	// Only the first page needs a total (the shop page shows it from its own
+	// server load); skipping the exact count on later pages saves Postgres
+	// from counting every matching row on each scroll.
+	const {
+		query: baseQuery,
+		sortCol,
+		sortAsc
+	} = buildProductQuery(supabase, filters, {
+		count: !cursor
+	});
 	let query = baseQuery;
 
 	// ── Cursor-based pagination ─────────────────────────────
@@ -41,7 +61,9 @@ export async function GET({ url }) {
 
 	query = query.limit(limit);
 
-	const { data, error, count } = await query;
+	// Categories don't depend on the product results, so fetch them
+	// alongside the products query rather than after it.
+	const [{ data, error, count }, categories] = await Promise.all([query, getActiveCategories()]);
 
 	if (error) {
 		console.error('Products API error:', error.message);
@@ -52,18 +74,12 @@ export async function GET({ url }) {
 	}
 
 	const rawProducts = data ?? [];
-	const total = count ?? 0;
+	const total = cursor ? null : (count ?? 0);
 
 	// Recompute live, bundle-aware stock (see src/lib/server/stock.js)
 	const products = await withComputedStock(supabase, rawProducts);
 
-	// Fetch categories to map values to labels
-	const { data: categories } = await supabase
-		.from('categories')
-		.select('value, label')
-		.eq('is_active', true);
-
-	const categoryMap = new Map((categories ?? []).map((cat) => [cat.value, cat.label]));
+	const categoryMap = new Map(categories.map((cat) => [cat.value, cat.label]));
 
 	// Add category labels to products
 	const productsWithLabels = products.map((product) => ({
@@ -85,4 +101,31 @@ export async function GET({ url }) {
 	productsWithLabels.sort((a, b) => Number(hasReliableImage(b)) - Number(hasReliableImage(a)));
 
 	return json({ products: productsWithLabels, limit, total, hasMore: !!nextCursor, nextCursor });
+}
+
+/**
+ * Search-box suggestions: same matching rules as the shop search (via
+ * buildProductQuery), but selecting only what a suggestion row needs.
+ * @param {URL} url
+ * @param {number} limit
+ */
+async function suggest(url, limit) {
+	const filters = parseProductFilters(url.searchParams);
+	if (!filters.search) return json({ products: [] });
+
+	const { query } = buildProductQuery(supabase, filters, {
+		select: 'id, name, slug, price, image_url',
+		count: false
+	});
+	const { data, error } = await query.limit(limit);
+
+	if (error) {
+		console.error('Products suggest error:', error.message);
+		return json({ products: [] }, { status: 500 });
+	}
+
+	const products = [...(data ?? [])].sort(
+		(a, b) => Number(hasReliableImage(b)) - Number(hasReliableImage(a))
+	);
+	return json({ products });
 }

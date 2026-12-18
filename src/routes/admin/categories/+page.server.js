@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { clearCategoriesCache } from '$lib/server/categories.js';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { slugify } from '$lib/server/slugify.js';
 import { WASHER_DRYER_SLUG } from '$lib/server/productFilters.js';
@@ -65,6 +66,7 @@ export const actions = {
 			return fail(500, { error: 'Failed to create category', value, label, sort_order, is_active });
 		}
 
+		clearCategoriesCache();
 		return { success: `Category "${label}" created successfully` };
 	},
 
@@ -90,6 +92,7 @@ export const actions = {
 			return fail(500, { error: 'Failed to update category' });
 		}
 
+		clearCategoriesCache();
 		return { success: `Category updated successfully` };
 	},
 
@@ -108,6 +111,7 @@ export const actions = {
 			return fail(500, { error: 'Failed to delete category' });
 		}
 
+		clearCategoriesCache();
 		return { success: 'Category deleted successfully' };
 	}
 };

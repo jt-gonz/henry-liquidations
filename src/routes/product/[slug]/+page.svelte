@@ -2,6 +2,7 @@
      data.members has more than one entry (see +page.server.js) -->
 <script>
 	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
 	import { fade, scale } from 'svelte/transition';
 	import { getColorName } from '$lib/constants/colors.js';
@@ -305,7 +306,9 @@
 			>
 				{#if images.length > 0 && !mainImageFailed}
 					<img
-						src={currentImage}
+						src={imageUrl(currentImage, 1080)}
+						srcset={imageSrcset(currentImage, 1600)}
+						sizes="(min-width: 1280px) 608px, (min-width: 1024px) 50vw, 100vw"
 						alt={product.name}
 						class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
 						loading="eager"
@@ -438,7 +441,7 @@
 								</div>
 							{:else}
 								<img
-									src={img}
+									src={imageUrl(img, 192)}
 									alt="{product.name} - view {index + 1}"
 									class="h-full w-full object-cover"
 									loading="lazy"
@@ -787,7 +790,9 @@
 					{/if}
 
 					<img
-						src={currentImage}
+						src={imageUrl(currentImage, 1600)}
+						srcset={imageSrcset(currentImage, 1600)}
+						sizes="100vw"
 						alt={product.name}
 						class="mx-auto max-h-[90vh] w-auto rounded-md object-contain"
 						onclick={(e) => e.stopPropagation()}

@@ -98,7 +98,10 @@ export const actions = {
 
 		// ── Parse optional stock quantity ────────────────────────
 		const stockQuantityStr = form.get('stock_quantity')?.toString().trim() ?? '';
-		if (stockQuantityStr !== '' && (isNaN(Number(stockQuantityStr)) || Number(stockQuantityStr) < 0)) {
+		if (
+			stockQuantityStr !== '' &&
+			(isNaN(Number(stockQuantityStr)) || Number(stockQuantityStr) < 0)
+		) {
 			return fail(400, { error: 'Stock quantity must be 0 or more.' });
 		}
 		const stockQuantity = stockQuantityStr === '' ? null : Math.floor(Number(stockQuantityStr));
@@ -157,6 +160,10 @@ export const actions = {
 				.from('product-images')
 				.upload(fileName, imageFile, {
 					contentType: imageFile.type,
+					// File names are unique per upload (slug + timestamp), so the
+					// file at a given URL never changes — let browsers and the CDN
+					// keep it for a year instead of Supabase's 1-hour default.
+					cacheControl: '31536000',
 					upsert: false
 				});
 
@@ -167,9 +174,7 @@ export const actions = {
 			}
 
 			uploadedFileNames.push(fileName);
-			const { data: urlData } = supabaseAdmin.storage
-				.from('product-images')
-				.getPublicUrl(fileName);
+			const { data: urlData } = supabaseAdmin.storage.from('product-images').getPublicUrl(fileName);
 			const id = newImageIds[i];
 			if (id) idToUrl.set(id, urlData.publicUrl);
 		}
