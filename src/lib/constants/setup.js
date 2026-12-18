@@ -153,7 +153,7 @@ export function setupKeyForProduct(product) {
 		const comps = product.bundle_component_ids;
 		if (!Array.isArray(comps) || comps.length !== 3) return null;
 		const m = name.match(
-			/^(?:.*\s)?(twin|full|queen|king)\s+bed(?:\s+frame)?\s*-\s*dresser\s*-\s*mirror$/i
+			/^(?:.*\s)?(twin|full|queen|king)\s+bed(?:\s+frame)?\s*[-,]\s*dresser\s*[-,]\s*mirror$/i
 		);
 		if (!m) return null;
 		if (/storage/i.test(name) || /storage/i.test(description)) return null;
