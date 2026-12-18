@@ -277,7 +277,9 @@
 				/>
 			</svg>
 			<p class="text-2xl font-bold text-brand-dark">Your cart is empty.</p>
-			<p class="mt-2 text-brand-mid">Looks like you haven't added anything to your cart yet.</p>
+			<p class="mt-2 text-brand-mid-text">
+				Looks like you haven't added anything to your cart yet.
+			</p>
 			<Button href="/shop" size="lg" pill class="mt-8">Browse Products</Button>
 		</div>
 	{:else}
@@ -305,15 +307,17 @@
 								>
 									{item.name}
 								</a>
-								<p class="mt-1 text-sm font-medium text-brand-brown">${item.price.toFixed(2)}</p>
+								<p class="mt-1 text-sm font-medium text-brand-brown-text">
+									${item.price.toFixed(2)}
+								</p>
 								{#if item.color}
 									<div class="mt-1 flex items-center gap-1.5">
-										<span class="text-xs text-brand-mid">Color:</span>
+										<span class="text-xs text-brand-mid-text">Color:</span>
 										<div
 											class="h-3 w-3 rounded-full border border-brand-light"
 											style="background-color: {item.color}"
 										></div>
-										<span class="text-xs text-brand-mid">{getColorName(item.color)}</span>
+										<span class="text-xs text-brand-mid-text">{getColorName(item.color)}</span>
 									</div>
 								{/if}
 							</div>
@@ -345,13 +349,13 @@
 								</button>
 							</div>
 
-							<p class="text-right text-sm font-bold text-brand-brown sm:w-20">
+							<p class="text-right text-sm font-bold text-brand-brown-text sm:w-20">
 								${(item.price * item.quantity).toFixed(2)}
 							</p>
 
 							<button
 								onclick={() => removeFromCart(item.id, item.color)}
-								class="inline-flex min-h-11 items-center px-2 text-sm text-brand-brown hover:text-brand-dark"
+								class="inline-flex min-h-11 items-center px-2 text-sm text-brand-brown-text hover:text-brand-dark"
 								aria-label="Remove {item.name}"
 							>
 								Remove
@@ -384,7 +388,7 @@
 								</span>
 							</label>
 						{:else if opt}
-							<p class="mt-2 text-sm text-brand-mid">
+							<p class="mt-2 text-sm text-brand-mid-text">
 								Call to add setup:
 								<a
 									href="tel:+17659772492"
@@ -400,19 +404,19 @@
 
 		<!-- Cart Summary -->
 		<div class="mt-6 flex items-center justify-between">
-			<button onclick={() => clearCart()} class="text-sm text-brand-mid hover:text-brand-dark">
+			<button onclick={() => clearCart()} class="text-sm text-brand-mid-text hover:text-brand-dark">
 				Clear Cart
 			</button>
 			<div class="text-right">
-				<p class="text-sm text-brand-mid">{itemCount} item{itemCount === 1 ? '' : 's'}</p>
+				<p class="text-sm text-brand-mid-text">{itemCount} item{itemCount === 1 ? '' : 's'}</p>
 				{#if fulfillment === 'ship' && shippingQuote}
-					<p class="text-sm text-brand-mid">Subtotal: ${total.toFixed(2)}</p>
-					<p class="text-sm text-brand-mid">
+					<p class="text-sm text-brand-mid-text">Subtotal: ${total.toFixed(2)}</p>
+					<p class="text-sm text-brand-mid-text">
 						{shippingQuote.label}: ${shippingQuote.fee.toFixed(2)}
 					</p>
 				{/if}
 				{#if fulfillment === 'ship' && anySetupChosen && setupTotal > 0}
-					<p class="text-sm text-brand-mid">Setup: ${setupTotal.toFixed(2)}</p>
+					<p class="text-sm text-brand-mid-text">Setup: ${setupTotal.toFixed(2)}</p>
 				{/if}
 				<p class="text-xl font-bold text-brand-dark">${orderTotal.toFixed(2)}</p>
 			</div>
@@ -428,7 +432,7 @@
 					class="flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm {fulfillment ===
 					'pickup'
 						? 'border-brand-brown bg-brand-brown/5 text-brand-dark'
-						: 'border-brand-light text-brand-mid'}"
+						: 'border-brand-light text-brand-mid-text'}"
 				>
 					<input
 						type="radio"
@@ -444,7 +448,7 @@
 					class="flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm {fulfillment ===
 					'ship'
 						? 'border-brand-brown bg-brand-brown/5 text-brand-dark'
-						: 'border-brand-light text-brand-mid'}"
+						: 'border-brand-light text-brand-mid-text'}"
 				>
 					<input
 						type="radio"
@@ -461,7 +465,7 @@
 			{#if fulfillment === 'ship'}
 				<div class="mt-3 flex items-end gap-2">
 					<div class="flex-1">
-						<label for="zip" class="mb-1 block text-xs font-medium text-brand-mid"
+						<label for="zip" class="mb-1 block text-xs font-medium text-brand-mid-text"
 							>Delivery ZIP Code</label
 						>
 						<input
@@ -501,7 +505,7 @@
 							class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm {floor ===
 							opt.v
 								? 'border-brand-brown bg-brand-brown/5 text-brand-dark'
-								: 'border-brand-light text-brand-mid'}"
+								: 'border-brand-light text-brand-mid-text'}"
 						>
 							<input
 								type="radio"
@@ -515,7 +519,7 @@
 						</label>
 					{/each}
 				</div>
-				<p class="mt-2 text-xs text-brand-mid">
+				<p class="mt-2 text-xs text-brand-mid-text">
 					Setup is optional and for delivery orders only. A piece is each unit of furniture set up.
 					{#if floor === 'third_plus' && setupPieces > 0}{setupPieces} pieces selected.{/if}
 				</p>
@@ -542,7 +546,7 @@
 						? 'Check shipping cost to continue'
 						: 'Proceed to Checkout'}
 			</Button>
-			<p class="mt-2 text-center text-xs text-brand-mid">Secure checkout powered by Stripe</p>
+			<p class="mt-2 text-center text-xs text-brand-mid-text">Secure checkout powered by Stripe</p>
 		</div>
 	{/if}
 </div>

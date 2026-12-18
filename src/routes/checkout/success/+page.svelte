@@ -32,7 +32,7 @@
 		</svg>
 	</div>
 	<h1 class="mt-6 text-3xl font-bold text-brand-dark">Thank you for your purchase!</h1>
-	<p class="mt-4 text-lg text-brand-mid">
+	<p class="mt-4 text-lg text-brand-mid-text">
 		Your order has been placed successfully. We'll have it ready for you shortly.
 	</p>
 	<Button href="/" size="lg" pill class="mt-10">Continue Shopping</Button>

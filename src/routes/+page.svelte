@@ -154,7 +154,7 @@
 						fetchpriority="high"
 					/>
 					<span
-						class="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-sm font-semibold text-brand-brown shadow-sm"
+						class="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-sm font-semibold text-brand-brown-text shadow-sm"
 					>
 						${Number(heroProducts[0].price).toFixed(2)}
 					</span>
