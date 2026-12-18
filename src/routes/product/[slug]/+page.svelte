@@ -2,6 +2,7 @@
      data.members has more than one entry (see +page.server.js) -->
 <script>
 	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
 	import { fade, scale } from 'svelte/transition';
 	import { getColorName } from '$lib/constants/colors.js';
@@ -42,7 +43,9 @@
 	// ("King Bed Frame - Dresser - Mirror") never start with it, so
 	// they're shown in full either way.
 	let finishPrefix = $derived(
-		data.set ? data.set.name.replace(/\s*(Bedroom|Appliance|Accessories|Occasional)\s*Set.*/i, '').trim() : ''
+		data.set
+			? data.set.name.replace(/\s*(Bedroom|Appliance|Accessories|Occasional)\s*Set.*/i, '').trim()
+			: ''
 	);
 	/** @param {any} m */
 	function pieceLabel(m) {
@@ -55,10 +58,13 @@
 	/** @param {any} m */
 	function bundleSavings(m) {
 		if (!m.bundle_component_ids?.length) return null;
-		const componentTotal = m.bundle_component_ids.reduce((/** @type {number} */ sum, /** @type {string} */ id) => {
-			const c = members.find((x) => x.id === id);
-			return sum + (c ? Number(c.price) : 0);
-		}, 0);
+		const componentTotal = m.bundle_component_ids.reduce(
+			(/** @type {number} */ sum, /** @type {string} */ id) => {
+				const c = members.find((x) => x.id === id);
+				return sum + (c ? Number(c.price) : 0);
+			},
+			0
+		);
 		const savings = componentTotal - Number(m.price);
 		return savings > 0.01 ? savings : null;
 	}
@@ -298,7 +304,9 @@
 			>
 				{#if images.length > 0 && !mainImageFailed}
 					<img
-						src={currentImage}
+						src={imageUrl(currentImage, 1080)}
+						srcset={imageSrcset(currentImage, 1600)}
+						sizes="(min-width: 1280px) 608px, (min-width: 1024px) 50vw, 100vw"
 						alt={product.name}
 						class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
 						loading="eager"
@@ -431,7 +439,7 @@
 								</div>
 							{:else}
 								<img
-									src={img}
+									src={imageUrl(img, 192)}
 									alt="{product.name} - view {index + 1}"
 									class="h-full w-full object-cover"
 									loading="lazy"
@@ -570,7 +578,9 @@
 										<span class="text-xs text-red-600">Sold out</span>
 									{/if}
 								</span>
-								<span class="shrink-0 font-semibold text-brand-brown">${Number(m.price).toFixed(2)}</span>
+								<span class="shrink-0 font-semibold text-brand-brown"
+									>${Number(m.price).toFixed(2)}</span
+								>
 							</button>
 						{/each}
 					</div>
@@ -765,7 +775,9 @@
 					{/if}
 
 					<img
-						src={currentImage}
+						src={imageUrl(currentImage, 1600)}
+						srcset={imageSrcset(currentImage, 1600)}
+						sizes="100vw"
 						alt={product.name}
 						class="mx-auto max-h-[90vh] w-auto rounded-md object-contain"
 						onclick={(e) => e.stopPropagation()}

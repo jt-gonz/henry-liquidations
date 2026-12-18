@@ -1,8 +1,14 @@
 import { error, redirect } from '@sveltejs/kit';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
-import { parseProductFilters, buildProductQuery, WASHER_DRYER_SLUG } from '$lib/server/productFilters.js';
+import {
+	parseProductFilters,
+	buildProductQuery,
+	WASHER_DRYER_SLUG
+} from '$lib/server/productFilters.js';
 import { hasReliableImage } from '$lib/server/productImages.js';
+import { getActiveCategories } from '$lib/server/categories.js';
+import { runAfterResponse } from '$lib/server/background.js';
 
 const PAGE_SIZE = 12;
 const SITE_NAME = "Henry's Liquidation Store";
@@ -38,12 +44,7 @@ const LEGACY_CATEGORY_SLUGS = {
  * @type {import('@sveltejs/kit').ServerLoad}
  */
 export async function load({ url, params, cookies }) {
-	const { data: categoriesData } = await supabase
-		.from('categories')
-		.select('id, value, label, slug, sort_order')
-		.eq('is_active', true)
-		.order('sort_order', { ascending: true });
-	const categories = categoriesData ?? [];
+	const categories = await getActiveCategories();
 
 	// ── Legacy query-param links (?category=X, ?washerDryer=true) 301 to
 	// the equivalent path-based URL, consolidating any existing link
@@ -101,7 +102,8 @@ export async function load({ url, params, cookies }) {
 		if (washerDryer) {
 			return {
 				pageTitle: `Washers & Dryers | ${SITE_NAME}`,
-				pageDescription: 'Shop discounted washers and dryers at liquidation prices. New arrivals added daily.'
+				pageDescription:
+					'Shop discounted washers and dryers at liquidation prices. New arrivals added daily.'
 			};
 		}
 		return {
@@ -134,22 +136,24 @@ export async function load({ url, params, cookies }) {
 	const total = count ?? 0;
 
 	// Best-effort: log the search so zero-result terms can be reviewed later
-	// (see the Design Signal Playbook). Awaited (not fire-and-forget) since
-	// an unawaited promise isn't guaranteed to finish before a serverless
-	// function's response is sent — same posture as the page_views insert
-	// in hooks.server.js.
+	// (see the Design Signal Playbook). Runs after the response is sent —
+	// runAfterResponse keeps the serverless function alive until the insert
+	// finishes, so the shopper doesn't wait on it.
 	if (filters.search) {
-		try {
-			const { error: logError } = await supabaseAdmin.from('search_queries').insert({
-				term: filters.search,
-				result_count: total,
-				category: filters.category || null,
-				visitor_id: cookies.get('vid') ?? null
-			});
-			if (logError) console.error('Failed to log search query:', logError.message);
-		} catch (err) {
-			console.error('Failed to log search query:', err);
-		}
+		runAfterResponse(
+			supabaseAdmin
+				.from('search_queries')
+				.insert({
+					term: filters.search,
+					result_count: total,
+					category: filters.category || null,
+					visitor_id: cookies.get('vid') ?? null
+				})
+				.then(({ error: logError }) => {
+					if (logError) console.error('Failed to log search query:', logError.message);
+				}),
+			'log search query'
+		);
 	}
 
 	// Recompute live, bundle-aware stock (a bundle's stored in_stock can go

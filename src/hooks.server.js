@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { isBotUserAgent } from '$lib/server/botDetection.js';
+import { runAfterResponse } from '$lib/server/background.js';
 
 /** Cookie options — secure only in production (HTTP in dev won't send Secure cookies) */
 const cookieOpts = {
@@ -110,22 +111,25 @@ export async function handle({ event, resolve }) {
 	}
 
 	// ── 3. Track page view for the admin analytics dashboard ───────
-	// Best-effort: never let a tracking failure break the page.
+	// Best-effort: never let a tracking failure break the page. The insert
+	// runs after the response is sent (see runAfterResponse) so visitors
+	// don't wait on a database write before the page starts rendering.
 	if (isTrackablePageView(event)) {
-		try {
-			const visitorId = getOrSetVisitorId(event);
-			const { error: trackError } = await supabaseAdmin.from('page_views').insert({
-				path: event.url.pathname,
-				search: event.url.search,
-				visitor_id: visitorId,
-				referrer: event.request.headers.get('referer')?.slice(0, 500) ?? null
-			});
-			if (trackError) {
-				console.error('Failed to record page view:', trackError.message);
-			}
-		} catch (err) {
-			console.error('Failed to record page view:', err);
-		}
+		const visitorId = getOrSetVisitorId(event);
+		runAfterResponse(
+			supabaseAdmin
+				.from('page_views')
+				.insert({
+					path: event.url.pathname,
+					search: event.url.search,
+					visitor_id: visitorId,
+					referrer: event.request.headers.get('referer')?.slice(0, 500) ?? null
+				})
+				.then(({ error: trackError }) => {
+					if (trackError) console.error('Failed to record page view:', trackError.message);
+				}),
+			'record page view'
+		);
 	}
 
 	return resolve(event);

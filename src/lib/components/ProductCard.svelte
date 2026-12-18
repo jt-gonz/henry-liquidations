@@ -3,6 +3,7 @@
 	import { track } from '@vercel/analytics';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 
 	/**
 	 * @type {{
@@ -153,7 +154,9 @@
 					aria-hidden="true"
 				></div>
 				<img
-					src={displayImage}
+					src={imageUrl(displayImage, 640)}
+					srcset={imageSrcset(displayImage, 828)}
+					sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
 					alt={name}
 					class="relative h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105 {imageLoaded
 						? 'opacity-100'

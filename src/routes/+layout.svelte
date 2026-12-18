@@ -1,11 +1,16 @@
 <script>
+	// Self-hosted Inter (variable weight). The CSS only declares the font;
+	// each language subset downloads on demand via unicode-range. The Latin
+	// file is preloaded below since every page needs it.
+	import '@fontsource-variable/inter/wght.css';
+	import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
 	import { OPENING_HOURS_SPEC } from '$lib/constants/hours.js';
-	import { PUBLIC_SUPABASE_URL, PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
+	import { PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
 
 	injectAnalytics();
 
@@ -68,12 +73,8 @@
 	/>
 	<link rel="shortcut icon" href="/favicon.ico?v=4" />
 	<link rel="manifest" href="/manifest.json" />
+	<link rel="preload" href={interLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
 	<meta name="theme-color" content="#2B2420" />
-	<!-- Product photos are served from Supabase storage — preconnect so the
-	     first above-the-fold image (hero/ProductCard) doesn't pay full
-	     DNS+TLS latency on top of the request itself. -->
-	<link rel="preconnect" href={PUBLIC_SUPABASE_URL} crossorigin="anonymous" />
-	<link rel="dns-prefetch" href={PUBLIC_SUPABASE_URL} />
 	{@html `<script type="application/ld+json">${localBusinessJsonLd}</script>`}
 	{#if showClarity}
 		{@html `<script type="text/javascript">

@@ -79,16 +79,29 @@ export function parseProductFilters(searchParams) {
  *   category?: string, minPrice?: string, maxPrice?: string,
  *   inStock?: string, search?: string, washerDryer?: boolean, sort?: string
  * }} filters
+ * @param {{ select?: string, count?: boolean }} [options] Override the
+ *   selected columns, or skip the exact total count (which makes Postgres
+ *   count every matching row) when the caller doesn't show a total.
  */
-export function buildProductQuery(client, filters = {}) {
+export function buildProductQuery(client, filters = {}, options = {}) {
 	const { col: sortCol, asc: sortAsc } = SORT_OPTIONS[filters.sort ?? ''] ?? SORT_OPTIONS.newest;
 
 	// Join each product's set (if it has one) so a listing card can link
 	// to the set's own page and show an "N options" badge, without an
 	// extra query per card.
+	const countOption =
+		options.count === false ? undefined : { count: /** @type {const} */ ('exact') };
 	let query = client
 		.from('products')
-		.select('*, product_sets(slug, name, member_count, min_price)', { count: 'exact' });
+		.select('*, product_sets(slug, name, member_count, min_price)', countOption);
+	if (options.select) {
+		// Builders are lazy (nothing is sent until awaited), so swapping in a
+		// narrower select here costs nothing. Cast keeps the default query's
+		// row type for the filter chain below.
+		query = /** @type {typeof query} */ (
+			/** @type {unknown} */ (client.from('products').select(options.select, countOption))
+		);
+	}
 
 	// A set's members would otherwise each show up as their own grid
 	// card — the exact "duplicate-looking items from the same set"

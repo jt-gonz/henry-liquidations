@@ -6,6 +6,7 @@
 	import { track } from '@vercel/analytics';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { parseZip } from '$lib/utils/zip.js';
+	import { imageUrl } from '$lib/utils/image.js';
 
 	let items = $derived($cart);
 	let total = $derived(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
@@ -290,7 +291,7 @@
 						<div class="flex min-w-0 items-center gap-4 sm:flex-1">
 							<a href="/product/{item.slug}" class="relative shrink-0">
 								<img
-									src={item.image_url}
+									src={imageUrl(item.image_url, 192)}
 									alt={item.name}
 									class="h-20 w-20 rounded-md bg-brand-bg object-cover"
 									onerror={handleImageError}
