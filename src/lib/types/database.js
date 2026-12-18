@@ -139,6 +139,9 @@
  * @property {string|null} address.state
  * @property {string|null} address.postal_code
  * @property {string|null} address.country
+ * @property {string} [phone] customer phone from Stripe checkout (added by the webhook)
+ * @property {import('../server/deliveryAddressCheck.js').DeliveryAddressMismatch} [delivery_mismatch]
+ *   set by the webhook when the address ZIP differs from the ZIP the fee was quoted for
  */
 
 /**

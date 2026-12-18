@@ -460,7 +460,9 @@
 			{#if fulfillment === 'ship'}
 				<div class="mt-3 flex items-end gap-2">
 					<div class="flex-1">
-						<label for="zip" class="mb-1 block text-xs font-medium text-brand-mid">ZIP Code</label>
+						<label for="zip" class="mb-1 block text-xs font-medium text-brand-mid"
+							>Delivery ZIP Code</label
+						>
 						<input
 							type="text"
 							id="zip"
@@ -479,6 +481,10 @@
 						{quoting ? 'Checking…' : 'Check shipping cost'}
 					</button>
 				</div>
+				<p class="mt-2 text-xs text-brand-mid">
+					Use the ZIP code of the delivery address. The fee is based on it, and if the address you
+					enter at payment is in a different ZIP code, we'll contact you about the difference.
+				</p>
 				{#if quoteError}
 					<p class="mt-2 text-sm text-red-700">{quoteError}</p>
 				{/if}

@@ -6,6 +6,8 @@
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { SALES_FINAL_LABEL } from '$lib/constants/policy.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { debounce } from '$lib/utils/debounce.js';
 	import { page } from '$app/stores';
@@ -603,6 +605,8 @@
 						created_at={product.created_at}
 						colors={product.colors}
 						priority={i < 4}
+						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
 					/>
 				{/each}

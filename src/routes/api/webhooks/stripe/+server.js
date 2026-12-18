@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$env/static/private';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { setupOrderItemsFromMetadata } from '$lib/server/setupQuote.js';
+import { checkDeliveryAddress } from '$lib/server/deliveryAddressCheck.js';
 
 const stripe = new Stripe(STRIPE_SECRET_KEY);
 
@@ -144,6 +145,35 @@ export async function POST({ request }) {
 
 		// ── 2a. Insert the order ────────────────────────────────
 		const fulfillmentMethod = metadata.fulfillment_method === 'ship' ? 'ship' : 'pickup';
+		const customerPhone = session.customer_details?.phone ?? null;
+
+		// The delivery fee was priced from the cart ZIP before Stripe collected
+		// the address. Compare the two and keep any mismatch on the order so
+		// staff see it before scheduling. Stored inside the existing
+		// shipping_address JSON (with the phone) so no migration is needed.
+		/** @type {any} */
+		let shippingAddress = null;
+		if (fulfillmentMethod === 'ship') {
+			const shippingDetails = session.collected_information?.shipping_details ?? null;
+			let deliveryMismatch = null;
+			try {
+				deliveryMismatch = await checkDeliveryAddress({
+					quotedZip: metadata.shipping_zip,
+					quotedFee: metadata.shipping_fee,
+					shippingDetails
+				});
+			} catch (e) {
+				console.error('[webhook] Delivery address check failed:', e);
+			}
+			if (deliveryMismatch) {
+				console.warn('[webhook] delivery ZIP mismatch:', JSON.stringify(deliveryMismatch));
+			}
+			shippingAddress = {
+				...(shippingDetails ?? {}),
+				...(customerPhone ? { phone: customerPhone } : {}),
+				...(deliveryMismatch ? { delivery_mismatch: deliveryMismatch } : {})
+			};
+		}
 
 		const { error: orderError } = await supabaseAdmin.from('orders').insert(
 			/** @type {any} */ ({
@@ -154,10 +184,7 @@ export async function POST({ request }) {
 				fulfillment_method: metadata.fulfillment_method ?? null,
 				shipping_zip: metadata.shipping_zip ?? null,
 				shipping_fee: metadata.shipping_fee ? Number(metadata.shipping_fee) : null,
-				shipping_address:
-					fulfillmentMethod === 'ship'
-						? (session.collected_information?.shipping_details ?? null)
-						: null
+				shipping_address: shippingAddress
 			})
 		);
 
@@ -232,7 +259,7 @@ export async function POST({ request }) {
 					.select('id, stock_quantity')
 					.in('id', allComponentIds);
 				const stockById = new Map(
-					/** @type {any[]} */ ((componentRows) ?? []).map((c) => [c.id, c.stock_quantity])
+					/** @type {any[]} */ (componentRows ?? []).map((c) => [c.id, c.stock_quantity])
 				);
 
 				for (const bundle of affectedBundles) {
