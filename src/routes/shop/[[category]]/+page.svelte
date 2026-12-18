@@ -1,5 +1,6 @@
 <!-- Shop Page: top filter bar (search + category pills + sort) over the product grid -->
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import { goto } from '$app/navigation';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
@@ -55,7 +56,7 @@
 	});
 
 	let breadcrumbJsonLd = $derived.by(() =>
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
@@ -83,7 +84,7 @@
 	// the very first server-rendered response — capped to the current page
 	// in hand (crawlers don't need the full category replayed via scroll).
 	let itemListJsonLd = $derived.by(() =>
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'ItemList',
 			itemListElement: products.slice(0, 24).map((p, i) => ({

@@ -1,5 +1,6 @@
 <!-- Home Page: Landing / welcome page -->
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -23,7 +24,7 @@
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
 
 	let websiteJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'WebSite',
 			name: "Henry's Liquidation Store",

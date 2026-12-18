@@ -1,4 +1,5 @@
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
@@ -27,7 +28,7 @@
 
 	// Sitewide LocalBusiness structured data — NAP matches Footer.svelte.
 	let localBusinessJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'FurnitureStore',
 			name: "Henry's Liquidation Store",

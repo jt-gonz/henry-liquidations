@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { isBotUserAgent } from '$lib/server/botDetection.js';
+import { isAdminUser } from '$lib/server/auth.js';
+import { env } from '$env/dynamic/private';
 
 /** Cookie options — secure only in production (HTTP in dev won't send Secure cookies) */
 const cookieOpts = {
@@ -65,7 +67,8 @@ function getOrSetVisitorId(event) {
  * Responsibilities:
  * 1. Rehydrate the Supabase session from cookies so `event.locals.session`
  *    is available to all server load functions and form actions.
- * 2. Protect `/admin` routes — redirect to `/login` if not authenticated.
+ * 2. Protect `/admin` routes — redirect to `/login` unless the session
+ *    belongs to an admin (app_metadata.role or ADMIN_EMAILS).
  *
  * @type {import('@sveltejs/kit').Handle}
  */
@@ -86,7 +89,7 @@ export async function handle({ event, resolve }) {
 			refresh_token: refreshToken
 		});
 
-		if (!error && data.session) {
+		if (!error && data.session && isAdminUser(data.session.user, env.ADMIN_EMAILS)) {
 			user = data.session.user;
 
 			// If the tokens were refreshed, update the cookies
@@ -95,7 +98,8 @@ export async function handle({ event, resolve }) {
 				event.cookies.set('sb-refresh-token', data.session.refresh_token, cookieOpts);
 			}
 		} else {
-			// Invalid or expired session — clear stale cookies
+			// Invalid or expired session, or a signed-in account that isn't an
+			// admin (see $lib/server/auth.js) — clear the cookies
 			event.cookies.delete('sb-access-token', { path: '/' });
 			event.cookies.delete('sb-refresh-token', { path: '/' });
 		}
