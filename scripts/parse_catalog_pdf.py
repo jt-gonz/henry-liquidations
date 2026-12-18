@@ -45,6 +45,8 @@ from urllib.parse import urlparse, parse_qs, unquote, urlencode
 
 import fitz  # PyMuPDF
 
+from title_format import comma_separate_pieces
+
 PDF_PATH = "The Full Catalog - AMP Tablet ™ CMS.pdf"
 OUT_CSV = "catalog_import.csv"
 
@@ -698,6 +700,10 @@ def main():
         description = "\n".join(desc_parts)
 
         display_name = r["name"].title() if r["name"].isupper() else r["name"]
+        # Pieces of a set are listed "Sofa, Loveseat, Chair" on the storefront,
+        # not dash-separated as the catalog has them. The slug below is still
+        # built from the raw name, so existing URLs don't change.
+        display_name = comma_separate_pieces(display_name, bool(r.get("bundle_component_codes")))
         slug_name = slugify(r["name"])
         slug_code = slugify(r["item_code"])
         slug = slug_name if slug_code in slug_name else slugify(r["item_code"], r["name"])
