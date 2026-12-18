@@ -124,7 +124,7 @@
 		<div class="relative aspect-square overflow-hidden bg-brand-bg">
 			{#if showPlaceholder}
 				<div
-					class="flex h-full w-full flex-col items-center justify-center gap-2 bg-brand-light/20 text-brand-mid"
+					class="flex h-full w-full flex-col items-center justify-center gap-2 bg-brand-light/20 text-brand-mid-text"
 				>
 					<svg
 						class="h-10 w-10"
