@@ -366,15 +366,16 @@
 				<!-- Hours (confirmed from the Google listing; see $lib/constants/hours.js) -->
 				<div class="rounded-2xl bg-brand-bg px-6 py-5 ring-1 ring-brand-light">
 					<p class="text-xs font-semibold tracking-widest text-brand-mid-text uppercase">Hours</p>
-					<ul class="mt-2 space-y-1 text-sm leading-6 text-gray-600">
+					<!-- Each entry stacks the day range over its time so every row reads the same way;
+					     the long day ranges do not fit beside their times in this narrow column. -->
+					<dl class="mt-2 space-y-2 text-sm leading-6">
 						{#each STORE_HOURS as h (h.label)}
-							<li class="flex flex-wrap justify-between gap-x-3">
-								<span>{h.label}</span><span
-									class="ml-auto font-semibold whitespace-nowrap text-brand-dark">{h.display}</span
-								>
-							</li>
+							<div>
+								<dt class="text-gray-600">{h.label}</dt>
+								<dd class="font-semibold whitespace-nowrap text-brand-dark">{h.display}</dd>
+							</div>
 						{/each}
-					</ul>
+					</dl>
 				</div>
 
 				<!-- Address -->
@@ -412,13 +413,14 @@
 
 			<!-- Map embed -->
 			<div
-				class="mt-8 flex-1 overflow-hidden rounded-2xl shadow-lg ring-1 ring-brand-light lg:mt-0"
+				class="mt-8 flex flex-1 flex-col overflow-hidden rounded-2xl shadow-lg ring-1 ring-brand-light lg:mt-0"
 			>
+				<!-- The map grows to the height of the contact column on desktop, so the card
+				     has no empty space under it; 360px is its height on mobile. -->
 				<iframe
 					title="Henry's Liquidation Store location"
 					src="https://maps.google.com/maps?q=1355+Sagamore+Pkwy+N,+Lafayette,+IN+47904&output=embed"
-					width="100%"
-					height="360"
+					class="block min-h-[360px] w-full flex-1"
 					style="border:0;"
 					allowfullscreen
 					loading="lazy"
