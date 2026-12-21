@@ -7,6 +7,8 @@
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import HolidayBanner from '$lib/components/seasonal/HolidayBanner.svelte';
+	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
 	import { OPENING_HOURS_SPEC } from '$lib/constants/hours.js';
@@ -21,6 +23,11 @@
 	// length and noise there.
 	let isAdminRoute = $derived($page.url.pathname.startsWith('/admin'));
 	let showFooter = $derived(!isAdminRoute);
+
+	// Christmas / New Year's theme — date-driven, storefront only.
+	// Switch off or preview in $lib/constants/seasonal.js.
+	const holiday = activeHoliday();
+	let showHoliday = $derived(!!holiday && !isAdminRoute);
 
 	// Microsoft Clarity (heatmaps, scrollmaps, session replay, rage-click
 	// detection) — see the Design Signal Playbook. Public storefront only —
@@ -88,6 +95,9 @@
 </svelte:head>
 
 <div class="flex min-h-screen flex-col">
+	{#if showHoliday && holiday}
+		<HolidayBanner {holiday} />
+	{/if}
 	<Navbar />
 	<main class="flex-1">
 		{@render children()}
