@@ -8,7 +8,6 @@
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import HolidayBanner from '$lib/components/seasonal/HolidayBanner.svelte';
-	import Snowfall from '$lib/components/seasonal/Snowfall.svelte';
 	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
@@ -98,7 +97,6 @@
 <div class="flex min-h-screen flex-col">
 	{#if showHoliday && holiday}
 		<HolidayBanner {holiday} />
-		<Snowfall {holiday} />
 	{/if}
 	<Navbar />
 	<main class="flex-1">
