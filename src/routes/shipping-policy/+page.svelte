@@ -2,7 +2,12 @@
 <script>
 	import { page } from '$app/stores';
 	import { resolve } from '$app/paths';
-	import { DELIVERY_TIERS, DELIVERY_LIMIT_MILES, formatUsd } from '$lib/constants/delivery.js';
+	import {
+		DELIVERY_TIERS,
+		DELIVERY_LIMIT_MILES,
+		STORE_EMAIL,
+		formatUsd
+	} from '$lib/constants/delivery.js';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 
@@ -206,6 +211,15 @@
 				If you have any questions about this Shipping Policy, please contact us:
 			</p>
 			<ul class="mt-3 space-y-2 text-base text-gray-600">
+				<li class="flex items-center gap-2">
+					<span class="text-brand-mid-text">📧</span>
+					<a
+						href="mailto:{STORE_EMAIL}"
+						class="text-brand-mid-text underline hover:text-brand-dark"
+					>
+						{STORE_EMAIL}
+					</a>
+				</li>
 				<li class="flex items-center gap-2">
 					<span class="text-brand-mid-text">📞</span>
 					<a href="tel:+17659772492" class="text-brand-mid-text underline hover:text-brand-dark">
