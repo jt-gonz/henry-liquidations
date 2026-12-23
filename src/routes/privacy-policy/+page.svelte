@@ -184,15 +184,6 @@
 			</p>
 			<ul class="mt-3 space-y-2 text-base text-gray-600">
 				<li class="flex items-center gap-2">
-					<span class="text-brand-mid-text">📧</span>
-					<a
-						href="mailto:support@henrysliquidation.com"
-						class="text-brand-mid-text underline hover:text-brand-dark"
-					>
-						support@henrysliquidation.com
-					</a>
-				</li>
-				<li class="flex items-center gap-2">
 					<span class="text-brand-mid-text">📞</span>
 					<a href="tel:+17659772492" class="text-brand-mid-text underline hover:text-brand-dark">
 						(765) 977-2492

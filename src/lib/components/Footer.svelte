@@ -49,25 +49,6 @@
 				<h3 class="text-sm font-semibold tracking-wider text-brand-bg uppercase">Contact</h3>
 				<ul class="mt-2 space-y-1">
 					<li>
-						<a href="mailto:support@henrysliquidation.com" class={linkClass}>
-							<svg
-								class="h-4 w-4 shrink-0"
-								fill="none"
-								viewBox="0 0 24 24"
-								stroke="currentColor"
-								stroke-width="1.75"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									d="M2.25 6.75c0-.414.336-.75.75-.75h18a.75.75 0 01.75.75v10.5a.75.75 0 01-.75.75h-18a.75.75 0 01-.75-.75V6.75z"
-								/>
-								<path stroke-linecap="round" stroke-linejoin="round" d="M3 7l9 6 9-6" />
-							</svg>
-							support@henrysliquidation.com
-						</a>
-					</li>
-					<li>
 						<a href="tel:{STORE_PHONE_TEL}" class={linkClass}>
 							<svg
 								class="h-4 w-4 shrink-0"
