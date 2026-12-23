@@ -674,6 +674,7 @@
 					<dd>${orderTotal.toFixed(2)}</dd>
 				</div>
 			</dl>
+			<p class="mt-1 text-right text-sm text-brand-mid-text">Any sales tax is added at checkout.</p>
 		</div>
 
 		<!-- Checkout -->

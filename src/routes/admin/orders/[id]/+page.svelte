@@ -13,7 +13,8 @@
 			0
 		)
 	);
-	let grandTotal = $derived(itemsTotal + Number(order.shipping_fee ?? 0));
+	let salesTax = $derived(Number(order.shipping_address?.sales_tax ?? 0));
+	let grandTotal = $derived(itemsTotal + Number(order.shipping_fee ?? 0) + salesTax);
 
 	/** @param {string} dateStr */
 	function formatDate(dateStr) {
@@ -166,6 +167,12 @@
 						<td class="py-2 pr-4 pl-3 text-right text-sm text-gray-600">
 							${Number(order.shipping_fee).toFixed(2)}
 						</td>
+					</tr>
+				{/if}
+				{#if salesTax > 0}
+					<tr>
+						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-gray-600">Sales tax</td>
+						<td class="py-2 pr-4 pl-3 text-right text-sm text-gray-600">${salesTax.toFixed(2)}</td>
 					</tr>
 				{/if}
 				<tr>

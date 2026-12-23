@@ -7,6 +7,7 @@ import { computeAvailability, fetchComponentsById, checkCartStock } from '$lib/s
 import { getFulfillmentShipping } from '$lib/server/deliveryQuote.js';
 import { validateCartItems } from '$lib/server/cartValidation.js';
 import { computeSetup, setupStripeLines, setupMetadata } from '$lib/server/setupQuote.js';
+import { TAX_CODES, pickupCustomerParams } from '$lib/server/salesTax.js';
 
 const stripe = new Stripe(STRIPE_SECRET_KEY);
 
@@ -135,10 +136,12 @@ export async function POST({ request, url }) {
 				currency: 'usd',
 				product_data: {
 					name: product.name,
+					tax_code: TAX_CODES.goods,
 					...(product.image_url?.[0] ? { images: [product.image_url[0]] } : {}),
 					...(item.color ? { description: `Color: ${getColorName(item.color)}` } : {})
 				},
-				unit_amount: unitAmount
+				unit_amount: unitAmount,
+				tax_behavior: 'exclusive'
 			},
 			quantity: item.quantity
 		});
@@ -166,8 +169,9 @@ export async function POST({ request, url }) {
 		lineItems.push({
 			price_data: {
 				currency: 'usd',
-				product_data: { name: shippingLabel || 'Shipping' },
-				unit_amount: Math.round(shippingFee * 100)
+				product_data: { name: shippingLabel || 'Shipping', tax_code: TAX_CODES.delivery },
+				unit_amount: Math.round(shippingFee * 100),
+				tax_behavior: 'exclusive'
 			},
 			quantity: 1
 		});
@@ -189,8 +193,9 @@ export async function POST({ request, url }) {
 		lineItems.push({
 			price_data: {
 				currency: 'usd',
-				product_data: { name: l.name },
-				unit_amount: l.unitCents
+				product_data: { name: l.name, tax_code: TAX_CODES.setup },
+				unit_amount: l.unitCents,
+				tax_behavior: 'exclusive'
 			},
 			quantity: l.quantity
 		});
@@ -207,6 +212,11 @@ export async function POST({ request, url }) {
 	const cartFitsInMetadata = compactCart.length <= STRIPE_METADATA_VALUE_MAX;
 
 	try {
+		// A pickup sale happens at the store, so it is taxed there: Checkout
+		// uses this customer's saved shipping address (see salesTax.js).
+		const pickupCustomer =
+			fulfillmentMethod === 'pickup' ? await stripe.customers.create(pickupCustomerParams()) : null;
+
 		const session = await stripe.checkout.sessions.create({
 			mode: 'payment',
 			// Stock isn't reserved, so keep the window in which two shoppers can
@@ -216,14 +226,18 @@ export async function POST({ request, url }) {
 			line_items: lineItems,
 			success_url: `${url.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
 			cancel_url: `${url.origin}/checkout/cancel`,
-			// Collect customer email on Stripe's hosted page
-			customer_creation: 'if_required',
+			automatic_tax: { enabled: true },
 			// Phone is needed to schedule a delivery or reach a pickup customer
 			// (the shipping policy promises a call). Stripe shows it as required.
 			phone_number_collection: { enabled: true },
-			...(fulfillmentMethod === 'ship'
-				? { shipping_address_collection: { allowed_countries: ['US'] } }
-				: {}),
+			// Email is collected on Stripe's hosted page either way. Stripe
+			// rejects `customer_creation` alongside `customer`.
+			...(pickupCustomer
+				? { customer: pickupCustomer.id }
+				: {
+						customer_creation: 'if_required',
+						shipping_address_collection: { allowed_countries: ['US'] }
+					}),
 			metadata: {
 				...(cartFitsInMetadata ? { product_ids: compactCart } : {}),
 				fulfillment_method: fulfillmentMethod,

@@ -13,6 +13,7 @@
  * Kept free of SvelteKit imports so it can be tested with a fake client.
  */
 import { setupOrderItemsFromMetadata } from './setupQuote.js';
+import { salesTaxCharged } from './salesTax.js';
 import { computePieceDemand, refreshBundleStockFlags } from './stock.js';
 import { checkDeliveryAddress } from './deliveryAddressCheck.js';
 
@@ -172,6 +173,11 @@ export async function fulfillCheckoutSession(session, { db: client }) {
 			...(deliveryMismatch ? { delivery_mismatch: deliveryMismatch } : {})
 		};
 	}
+
+	// Kept out of `items`, which the sales reports sum as revenue. Stored in
+	// this JSON (pickup orders too) so no migration is needed.
+	const salesTax = salesTaxCharged(session);
+	if (salesTax > 0) shippingAddress = { ...(shippingAddress ?? {}), sales_tax: salesTax };
 
 	const { error: orderError } = await db.from('orders').insert({
 		stripe_session_id: session.id,
