@@ -2,6 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
+import { env } from '$env/dynamic/private';
+import { isAdminUser } from '$lib/server/auth.js';
 
 /** Cookie options — secure only in production */
 const cookieOpts = {
@@ -42,6 +44,12 @@ export const actions = {
 
 		if (error) {
 			return fail(401, { error: 'Invalid email or password.', email });
+		}
+
+		// A valid Supabase login is not enough — only admins may sign in here.
+		if (!isAdminUser(data.user, env.ADMIN_EMAILS)) {
+			await supabase.auth.signOut();
+			return fail(403, { error: 'This account does not have admin access.', email });
 		}
 
 		// Persist session tokens in httpOnly cookies

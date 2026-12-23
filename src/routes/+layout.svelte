@@ -1,4 +1,5 @@
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
 	// Self-hosted Inter (variable weight). The CSS only declares the font;
 	// each language subset downloads on demand via unicode-range. The Latin
 	// file is preloaded below since every page needs it.
@@ -39,7 +40,7 @@
 
 	// Sitewide LocalBusiness structured data — NAP matches Footer.svelte.
 	let localBusinessJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'FurnitureStore',
 			name: "Henry's Liquidation Store",

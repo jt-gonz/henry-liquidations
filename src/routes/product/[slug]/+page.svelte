@@ -1,6 +1,8 @@
 <!-- Product Detail Page — also serves as a set's grouped page when
      data.members has more than one entry (see +page.server.js) -->
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
+	import { formatDescriptionHtml } from '$lib/utils/description.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
@@ -96,7 +98,7 @@
 	let ogImage = $derived(product.image_url?.[0] ?? '');
 
 	let productJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'Product',
 			name: product.name,
@@ -121,7 +123,7 @@
 	);
 
 	let breadcrumbJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
@@ -256,16 +258,6 @@
 	/** @type {Record<string, string>} */
 	const unitLabels = { in: '"', cm: ' cm', ft: ' ft' };
 
-	/**
-	 * Format description by inserting newlines before "-" characters
-	 * @param {string} desc
-	 */
-	function formatDescription(desc) {
-		if (!desc) return '';
-		// Insert newline before "-" at the start of lines or after other content
-		// But preserve the HTML tags that might already be there
-		return desc.replace(/([^\n])\s*-\s/g, '$1\n- ');
-	}
 </script>
 
 <svelte:head>
@@ -555,7 +547,7 @@
 			<div class="mt-6 space-y-4 text-base text-gray-600">
 				{#if product.description}
 					<div class="leading-relaxed whitespace-pre-line">
-						{@html formatDescription(product.description)}
+						{@html formatDescriptionHtml(product.description)}
 					</div>
 				{:else}
 					<p>No description available.</p>

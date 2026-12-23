@@ -90,3 +90,139 @@ export async function withComputedStock(supabaseClient, products) {
 		return { ...product, available_quantity: available, in_stock: inStock };
 	});
 }
+
+/**
+ * Work out how many units of each stock-tracked piece a cart needs.
+ *
+ * Bundles expand into their component pieces, and lines for the same
+ * product (e.g. one item in two colours) are added together, so a cart can
+ * never ask for more of a piece than the sum of its lines. Checkout uses
+ * this to validate stock; the Stripe webhook uses it to decrement.
+ *
+ * @param {{ id: string, quantity: number }[]} cartItems
+ * @param {Map<string, StockAwareProduct>} productsById Every product in the cart.
+ * @returns {{ pieces: Map<string, number>, legacy: Map<string, number> }}
+ *   `pieces`: quantity per stock-tracked piece id.
+ *   `legacy`: quantity per legacy (in_stock boolean only) product id.
+ */
+export function computePieceDemand(cartItems, productsById) {
+	/** @type {Map<string, number>} */
+	const pieces = new Map();
+	/** @type {Map<string, number>} */
+	const legacy = new Map();
+
+	for (const item of cartItems) {
+		const product = productsById.get(item.id);
+		if (!product) continue;
+
+		if (product.bundle_component_ids && product.bundle_component_ids.length > 0) {
+			for (const componentId of product.bundle_component_ids) {
+				pieces.set(componentId, (pieces.get(componentId) ?? 0) + item.quantity);
+			}
+		} else if (product.stock_quantity !== null && product.stock_quantity !== undefined) {
+			pieces.set(product.id, (pieces.get(product.id) ?? 0) + item.quantity);
+		} else {
+			legacy.set(product.id, (legacy.get(product.id) ?? 0) + item.quantity);
+		}
+	}
+	return { pieces, legacy };
+}
+
+/**
+ * Check a whole cart against current stock, counting every piece across
+ * all lines (see computePieceDemand). Legacy items without a numeric stock
+ * count are one-of-a-kind, so at most 1 can be bought.
+ *
+ * @param {{ id: string, quantity: number }[]} cartItems
+ * @param {Map<string, StockAwareProduct & { name?: string }>} productsById Every product in the cart.
+ * @param {Map<string, StockAwareProduct>} componentsById Bundle components (fetchComponentsById).
+ * @returns {{ ok: true } | { ok: false, productName: string, available: number }}
+ */
+export function checkCartStock(cartItems, productsById, componentsById) {
+	const { pieces, legacy } = computePieceDemand(cartItems, productsById);
+
+	/** @param {string} pieceId */
+	const lineNameFor = (pieceId) => {
+		for (const item of cartItems) {
+			const p = productsById.get(item.id);
+			if (!p) continue;
+			if (p.id === pieceId || p.bundle_component_ids?.includes(pieceId)) {
+				return /** @type {any} */ (p).name ?? 'an item in your cart';
+			}
+		}
+		return 'an item in your cart';
+	};
+
+	for (const [pieceId, needed] of pieces) {
+		const piece = productsById.get(pieceId) ?? componentsById.get(pieceId);
+		const stock = piece?.stock_quantity ?? 0;
+		if (needed > stock) {
+			return { ok: false, productName: lineNameFor(pieceId), available: Math.max(0, stock) };
+		}
+	}
+
+	for (const [id, needed] of legacy) {
+		const product = productsById.get(id);
+		const stock = product?.in_stock ? 1 : 0;
+		if (needed > stock) {
+			return { ok: false, productName: lineNameFor(id), available: stock };
+		}
+	}
+
+	return { ok: true };
+}
+
+/**
+ * Refresh the stored `in_stock` flag on every bundle built from the given
+ * pieces, so the storefront's "in stock" filter (a plain column check)
+ * doesn't lag behind a sale or a restock. The exact available count is
+ * always recomputed live on read; this only keeps the flag in sync.
+ *
+ * @param {import('@supabase/supabase-js').SupabaseClient} client A service-role client.
+ * @param {string[]} pieceIds
+ * @returns {Promise<void>}
+ */
+export async function refreshBundleStockFlags(client, pieceIds) {
+	if (pieceIds.length === 0) return;
+	const db = /** @type {any} */ (client);
+
+	const { data: bundles, error } = await db
+		.from('products')
+		.select('id, bundle_component_ids')
+		.overlaps('bundle_component_ids', pieceIds);
+	if (error) {
+		console.error('[stock] Failed to load bundles to refresh:', error.message);
+		return;
+	}
+	if (!bundles?.length) return;
+
+	const componentIds = Array.from(
+		new Set(bundles.flatMap((/** @type {any} */ b) => b.bundle_component_ids))
+	);
+	const { data: componentRows, error: componentError } = await db
+		.from('products')
+		.select('id, stock_quantity')
+		.in('id', componentIds);
+	if (componentError) {
+		console.error('[stock] Failed to load bundle components:', componentError.message);
+		return;
+	}
+	const stockById = new Map(
+		(componentRows ?? []).map((/** @type {any} */ c) => [c.id, c.stock_quantity])
+	);
+
+	await Promise.all(
+		bundles.map(async (/** @type {any} */ bundle) => {
+			const available = Math.min(
+				...bundle.bundle_component_ids.map((/** @type {string} */ id) => stockById.get(id) ?? 0)
+			);
+			const { error: updateError } = await db
+				.from('products')
+				.update({ in_stock: available > 0 })
+				.eq('id', bundle.id);
+			if (updateError) {
+				console.error(`[stock] Failed to refresh bundle ${bundle.id}:`, updateError.message);
+			}
+		})
+	);
+}
