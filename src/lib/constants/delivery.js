@@ -23,6 +23,7 @@ export const STORE_ZIP = '47904';
 
 export const STORE_PHONE_DISPLAY = '(765) 977-2492';
 export const STORE_PHONE_TEL = '+17659772492';
+export const STORE_EMAIL = 'henrysliquidationstore@gmail.com';
 
 /**
  * Delivery price tiers by straight-line distance from the store.

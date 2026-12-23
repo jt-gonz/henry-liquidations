@@ -1,5 +1,6 @@
 <script>
 	import { jsonLd } from '$lib/utils/jsonLd.js';
+	import { STORE_EMAIL } from '$lib/constants/delivery.js';
 	// Self-hosted Inter (variable weight). The CSS only declares the font;
 	// each language subset downloads on demand via unicode-range. The Latin
 	// file is preloaded below since every page needs it.
@@ -55,6 +56,7 @@
 			logo: $page.url.origin + '/icon-512.png',
 			image: $page.url.origin + '/icon-512.png',
 			telephone: '+1-765-977-2492',
+			email: STORE_EMAIL,
 			priceRange: '$$',
 			address: {
 				'@type': 'PostalAddress',

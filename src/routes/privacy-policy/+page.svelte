@@ -1,6 +1,7 @@
 <!-- Privacy Policy -->
 <script>
 	import { page } from '$app/stores';
+	import { STORE_EMAIL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 
 	const pageTitle = "Privacy Policy | Henry's Liquidation Store";
@@ -183,6 +184,15 @@
 				Questions about this policy, or want your information deleted? Reach out:
 			</p>
 			<ul class="mt-3 space-y-2 text-base text-gray-600">
+				<li class="flex items-center gap-2">
+					<span class="text-brand-mid-text">📧</span>
+					<a
+						href="mailto:{STORE_EMAIL}"
+						class="text-brand-mid-text underline hover:text-brand-dark"
+					>
+						{STORE_EMAIL}
+					</a>
+				</li>
 				<li class="flex items-center gap-2">
 					<span class="text-brand-mid-text">📞</span>
 					<a href="tel:+17659772492" class="text-brand-mid-text underline hover:text-brand-dark">
