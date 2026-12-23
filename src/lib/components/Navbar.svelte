@@ -38,8 +38,7 @@
 			class="flex min-h-11 min-w-0 items-center gap-2 sm:gap-3"
 		>
 			<Logo class="h-8 w-auto shrink-0 text-white sm:h-10" />
-			<span
-				class="hidden truncate text-xl font-bold tracking-tight text-white sm:block sm:text-2xl"
+			<span class="hidden truncate text-xl font-bold tracking-tight text-white sm:block sm:text-2xl"
 				>Henry's Liquidation</span
 			>
 		</a>
@@ -59,7 +58,7 @@
 						type="button"
 						onclick={closeSearch}
 						aria-label="Close search"
-						class="shrink-0 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
+						class="relative z-50 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
 					>
 						<svg
 							class="h-5 w-5"
@@ -86,7 +85,7 @@
 							type="button"
 							onclick={closeSearch}
 							aria-label="Close search"
-							class="shrink-0 rounded-full p-2 text-brand-dark hover:bg-brand-light/50"
+							class="relative z-50 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-2 text-brand-dark hover:bg-brand-light/50"
 						>
 							<svg
 								class="h-5 w-5"
@@ -136,7 +135,7 @@
 
 					<a
 						href="/"
-						class="inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-sm font-medium sm:min-h-0 text-white/90 transition-colors hover:text-white sm:px-3 sm:text-base {isActive(
+						class="inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-sm font-medium text-white/90 transition-colors hover:text-white sm:min-h-0 sm:px-3 sm:text-base {isActive(
 							'/'
 						)
 							? 'bg-white/10 text-white'

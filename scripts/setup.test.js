@@ -84,6 +84,11 @@ test('eligibility rule derives the right type per product', () => {
 	assert.equal(key('bed-Full'), 'bed_full');
 	assert.equal(key('bed-Queen'), 'bed_queen');
 	assert.equal(key('bed-King'), 'bed_king');
+	// Bed sets are titled with commas on the storefront ("King Bed, Dresser, Mirror").
+	for (const name of ['King Bed, Dresser, Mirror', 'Queen Bed Frame, Dresser, Mirror']) {
+		const size = name.split(' ')[0];
+		assert.equal(setupKeyForProduct(bed(size, size[0], { name })), `bed_${size.toLowerCase()}`);
+	}
 	assert.equal(key('sl'), 'sofa_loveseat');
 	assert.equal(key('slc'), 'sofa_loveseat_chair');
 	assert.equal(key('d5'), 'dining_5');

@@ -14,6 +14,7 @@
  */
 import { setupOrderItemsFromMetadata } from './setupQuote.js';
 import { computePieceDemand, refreshBundleStockFlags } from './stock.js';
+import { checkDeliveryAddress } from './deliveryAddressCheck.js';
 
 /** Postgres unique_violation: another delivery already recorded this order. */
 const UNIQUE_VIOLATION = '23505';
@@ -143,6 +144,35 @@ export async function fulfillCheckoutSession(session, { db: client }) {
 
 	// ── 4. Insert the order ───────────────────────────────────────────────
 	const fulfillmentMethod = metadata.fulfillment_method === 'ship' ? 'ship' : 'pickup';
+	// The delivery fee was priced from the cart ZIP before Stripe collected
+	// the address. Compare the two and keep any mismatch on the order so
+	// staff see it before scheduling. Stored inside the existing
+	// shipping_address JSON (with the phone) so no migration is needed.
+	/** @type {any} */
+	let shippingAddress = null;
+	if (fulfillmentMethod === 'ship') {
+		const shippingDetails = shippingAddressFrom(session);
+		const customerPhone = session.customer_details?.phone ?? null;
+		let deliveryMismatch = null;
+		try {
+			deliveryMismatch = await checkDeliveryAddress({
+				quotedZip: metadata.shipping_zip,
+				quotedFee: metadata.shipping_fee,
+				shippingDetails
+			});
+		} catch (e) {
+			console.error('[webhook] Delivery address check failed:', e);
+		}
+		if (deliveryMismatch) {
+			console.warn('[webhook] delivery ZIP mismatch:', JSON.stringify(deliveryMismatch));
+		}
+		shippingAddress = {
+			...(shippingDetails ?? {}),
+			...(customerPhone ? { phone: customerPhone } : {}),
+			...(deliveryMismatch ? { delivery_mismatch: deliveryMismatch } : {})
+		};
+	}
+
 	const { error: orderError } = await db.from('orders').insert({
 		stripe_session_id: session.id,
 		customer_email: session.customer_details?.email ?? session.customer_email ?? 'unknown',
@@ -151,7 +181,7 @@ export async function fulfillCheckoutSession(session, { db: client }) {
 		fulfillment_method: metadata.fulfillment_method ?? null,
 		shipping_zip: metadata.shipping_zip ?? null,
 		shipping_fee: metadata.shipping_fee ? Number(metadata.shipping_fee) : null,
-		shipping_address: fulfillmentMethod === 'ship' ? shippingAddressFrom(session) : null
+		shipping_address: shippingAddress
 	});
 
 	if (orderError) {
