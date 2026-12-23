@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { computeAvailability } from '$lib/server/stock.js';
+import { computeAvailability, refreshBundleStockFlags } from '$lib/server/stock.js';
 import { trackServerEvent } from '$lib/analytics.js';
 import { deleteProduct } from '$lib/server/adminProducts.js';
 
@@ -16,7 +16,9 @@ import { deleteProduct } from '$lib/server/adminProducts.js';
 export async function load() {
 	const { data, error } = await supabase
 		.from('products')
-		.select('id, name, slug, price, category, image_url, in_stock, stock_quantity, bundle_component_ids')
+		.select(
+			'id, name, slug, price, category, image_url, in_stock, stock_quantity, bundle_component_ids, set_id, is_primary_listing, product_sets(slug, name)'
+		)
 		.order('name', { ascending: true });
 
 	if (error) {
@@ -71,6 +73,9 @@ export const actions = {
 			console.error('Failed to update stock quantity:', error.message);
 			return fail(500, { error: 'Failed to update stock quantity.' });
 		}
+
+		// Bundles that contain this piece follow its stock.
+		await refreshBundleStockFlags(supabaseAdmin, [id]);
 
 		trackServerEvent('inventory_quantity_updated', { product_id: id, quantity });
 

@@ -235,6 +235,7 @@
 	{#if isAdmin}
 		<AdminProductControls
 			product={{ id, name, stock_quantity, in_stock, bundle_component_ids }}
+			set={isGrouped ? productSet : null}
 			onupdate={(f) =>
 				(adminOverride = { in_stock: f.in_stock, available_quantity: f.available_quantity })}
 		/>

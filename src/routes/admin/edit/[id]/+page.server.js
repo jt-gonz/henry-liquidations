@@ -1,4 +1,6 @@
 import { fail, redirect, error } from '@sveltejs/kit';
+import { removeUnusedImages } from '$lib/server/adminProducts.js';
+import { refreshBundleStockFlags } from '$lib/server/stock.js';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { trackServerEvent } from '$lib/analytics.js';
 import { slugify } from '$lib/server/slugify.js';
@@ -234,30 +236,16 @@ export const actions = {
 			return fail(500, { error: 'Failed to update product.' });
 		}
 
-		// ── Only now — with the DB successfully pointing at the new set —
-		// delete storage files for images that were dropped. This is the
-		// last, least-reversible step, gated behind DB success so a failure
-		// anywhere above leaves the product in its original, consistent state.
+		// ── Only now, with the DB pointing at the new set of photos, delete
+		// the files of dropped ones. Files another product still uses are kept.
 		const keptUrls = new Set(updatedImageUrls);
-		const removedUrls = currentImageUrls.filter((url) => !keptUrls.has(url));
-		if (removedUrls.length > 0) {
-			const filesToDelete = [];
-			for (const url of removedUrls) {
-				const marker = '/product-images/';
-				const idx = url.indexOf(marker);
-				if (idx !== -1) filesToDelete.push(url.slice(idx + marker.length));
-			}
-			if (filesToDelete.length > 0) {
-				const { error: removeError } = await supabaseAdmin.storage
-					.from('product-images')
-					.remove(filesToDelete);
-				if (removeError) {
-					// Non-fatal: the product record is already correctly saved,
-					// this just leaves an orphaned file in storage.
-					console.error('Failed to clean up removed images from storage:', removeError.message);
-				}
-			}
-		}
+		await removeUnusedImages(
+			supabaseAdmin,
+			currentImageUrls.filter((url) => !keptUrls.has(url))
+		);
+
+		// Bundles that contain this piece follow its stock.
+		if ('stock_quantity' in updates) await refreshBundleStockFlags(supabaseAdmin, [params.id]);
 
 		// Track product update
 		trackServerEvent('product_updated', {
