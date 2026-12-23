@@ -1,7 +1,7 @@
 import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
 import { buildProductQuery } from '$lib/server/productFilters.js';
-import { prioritizeImages } from '$lib/server/productImages.js';
+import { leadWithWholeSet, prioritizeImages } from '$lib/server/productImages.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 
 const NEW_ARRIVALS_LIMIT = 8;
@@ -24,7 +24,7 @@ function pickPhoto(products, preferred) {
 	const pick =
 		preferred.map((slug) => products.find((p) => p.slug === slug)).find(Boolean) ??
 		prioritizeImages(products, 1)[0];
-	return pick?.image_url?.[0] ?? null;
+	return pick ? (leadWithWholeSet(pick, { card: true }).image_url?.[0] ?? null) : null;
 }
 
 /**
@@ -114,7 +114,7 @@ export async function load({ url }) {
 	/** @param {any[]} products */
 	const withLabels = (products) =>
 		(products ?? []).map((product) => ({
-			...product,
+			...leadWithWholeSet(product, { card: true }),
 			categoryLabel: categoryMap.get(product.category) || product.category
 		}));
 

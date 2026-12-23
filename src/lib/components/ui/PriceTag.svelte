@@ -1,4 +1,4 @@
-<!-- The store's price sticker: dark figures on sticker lime, cents raised. -->
+<!-- Price tag in the red and white of the store sign, cents raised. -->
 <script>
 	import { formatPrice, priceParts } from '$lib/utils/price.js';
 
@@ -16,7 +16,7 @@
 </script>
 
 <span
-	class="inline-flex w-fit items-start rounded-[3px] bg-brand-tag leading-none text-brand-dark {s.box} {className}"
+	class="inline-flex w-fit items-start rounded-[3px] bg-brand-red leading-none text-white {s.box} {className}"
 >
 	<span class="sr-only">{from ? `${fromLabel} ` : ''}{formatPrice(price)}</span>
 	<span aria-hidden="true" class="flex items-start">

@@ -6,7 +6,7 @@ import {
 	buildProductQuery,
 	WASHER_DRYER_SLUG
 } from '$lib/server/productFilters.js';
-import { hasReliableImage } from '$lib/server/productImages.js';
+import { hasReliableImage, leadWithWholeSet } from '$lib/server/productImages.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 import { runAfterResponse } from '$lib/server/background.js';
 
@@ -164,7 +164,8 @@ export async function load({ url, params, cookies }) {
 
 	// Add category labels to products
 	const productsWithLabels = /** @type {any[]} */ (products).map((product) => ({
-		...product,
+		// Search finds single pieces, and those keep their own photo.
+		...leadWithWholeSet(product, { card: !filters.search }),
 		categoryLabel: categoryMap.get(product.category) || product.category
 	}));
 

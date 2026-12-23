@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatPrice, priceParts } from '../src/lib/utils/price.js';
-import { listingFacts } from '../src/lib/utils/listingFacts.js';
+import { hasRoomPhoto, listingFacts } from '../src/lib/utils/listingFacts.js';
 import { splitFeatures } from '../src/lib/utils/description.js';
+import { setTitle, shortenPieces } from '../src/lib/utils/setTitle.js';
+import { leadWithWholeSet } from '../src/lib/server/productImages.js';
+import { WHOLE_SET_PHOTO } from '../src/lib/constants/setPhotos.js';
 import { openStatus } from '../src/lib/constants/hours.js';
 
 test('prices show thousands separators and two decimals', () => {
@@ -86,4 +89,46 @@ test('open status follows store time and holiday entries', () => {
 	];
 	assert.equal(openStatus(new Date('2026-12-25T17:00:00Z'), closed)?.open, false);
 	assert.equal(openStatus(new Date('2026-12-25T01:00:00Z'), closed)?.text, 'Closed now');
+});
+
+test('set names are short and say the color', () => {
+	const name = 'Power Reclining Sofa, Power Reclining Loveseat, Power Relining Chair';
+	assert.equal(shortenPieces(name), 'Power Reclining Sofa, Loveseat & Chair');
+	assert.equal(shortenPieces('King Bed, Dresser, Mirror'), 'King Bed, Dresser, Mirror');
+	const set = { setName: 'Living Room Set (U78)', name, colors: ['#964B00', '#C2B280'] };
+	assert.equal(
+		setTitle({ ...set, isBundle: true }),
+		'Brown/Sand Power Reclining Sofa, Loveseat & Chair'
+	);
+	assert.equal(setTitle({ ...set, isBundle: false }), 'Brown/Sand Living Room Set');
+	assert.equal(
+		setTitle({ ...set, setName: 'Gray Bedroom Set', isBundle: true }),
+		'Gray Bedroom Set'
+	);
+});
+
+test('sets lead with the photo of the whole set, single pieces do not', () => {
+	const image_url = ['https://x/a/B120-N.jpg', 'https://x/a/B120-C.jpg', 'https://x/a/B120.jpg'];
+	const first = (/** @type {any} */ p, /** @type {any} */ o) =>
+		leadWithWholeSet({ image_url, set_id: 's', ...p }, o).image_url[0];
+	assert.match(first({ bundle_component_ids: ['1', '2'] }), /B120\.jpg$/);
+	assert.match(first({}), /B120-N\.jpg$/);
+	assert.match(first({}, { card: true }), /B120\.jpg$/);
+	assert.match(first({ set_id: null }), /B120\.jpg$/);
+	// A different first photo chosen in the admin wins.
+	assert.match(first({ image_url: [...image_url].slice(1) }, { card: true }), /B120-C\.jpg$/);
+	assert.equal(image_url[0], 'https://x/a/B120-N.jpg');
+});
+
+test('no photo swap leads to another swap, and supplier placeholders are dropped', () => {
+	for (const wanted of Object.values(WHOLE_SET_PHOTO)) assert.ok(!(wanted in WHOLE_SET_PHOTO));
+	const p = { image_url: ['https://x/U14.jpg', 'https://x/U14_Headrest.jpg'], set_id: null };
+	assert.deepEqual(leadWithWholeSet(p).image_url, ['https://x/U14.jpg']);
+	assert.deepEqual(leadWithWholeSet({ image_url: null }), { image_url: null });
+});
+
+test('only cards standing for a room get the wide photo', () => {
+	assert.equal(hasRoomPhoto({ category: 'BEDROOMS', is_primary_listing: true }), true);
+	assert.equal(hasRoomPhoto({ category: 'BEDROOMS', is_primary_listing: false }), false);
+	assert.equal(hasRoomPhoto({ category: 'APPLIANCES', is_primary_listing: true }), false);
 });

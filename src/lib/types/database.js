@@ -35,6 +35,7 @@
  * @property {string|null} set_id
  * @property {string|null} piece_type
  * @property {string|null} item_code
+ * @property {boolean} [is_primary_listing]
  */
 
 /**

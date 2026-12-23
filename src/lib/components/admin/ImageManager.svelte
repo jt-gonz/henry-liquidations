@@ -119,7 +119,13 @@
 				? 'border-brand-dark bg-brand-bg'
 				: 'border-brand-light bg-brand-bg/50 hover:border-brand-mid'}"
 		>
-			<svg class="h-8 w-8 text-brand-mid" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+			<svg
+				class="h-8 w-8 text-brand-mid-text"
+				fill="none"
+				viewBox="0 0 24 24"
+				stroke="currentColor"
+				stroke-width="1.5"
+			>
 				<path
 					stroke-linecap="round"
 					stroke-linejoin="round"
@@ -127,9 +133,9 @@
 				/>
 			</svg>
 			<p class="text-sm font-medium text-brand-dark">
-				<span class="text-brand-brown">Drag photos here</span> or click to browse
+				<span class="text-brand-dark">Drag photos here</span> or click to browse
 			</p>
-			<p class="text-xs text-brand-mid">Images are compressed automatically before upload.</p>
+			<p class="text-xs text-brand-mid-text">Images are compressed automatically before upload.</p>
 		</button>
 		<input
 			bind:this={fileInput}
@@ -140,7 +146,9 @@
 			class="hidden"
 		/>
 	{:else}
-		<p class="rounded-lg border border-brand-light bg-brand-bg/50 px-4 py-3 text-center text-sm text-brand-mid">
+		<p
+			class="rounded-lg border border-brand-light bg-brand-bg/50 px-4 py-3 text-center text-sm text-brand-mid-text"
+		>
 			Maximum {maxImages} images reached. Remove one to add another.
 		</p>
 	{/if}
@@ -164,14 +172,27 @@
 					{#if item.compressing}
 						<div class="absolute inset-0 flex items-center justify-center">
 							<svg class="h-6 w-6 animate-spin text-brand-dark" viewBox="0 0 24 24" fill="none">
-								<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-								<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+								<circle
+									class="opacity-25"
+									cx="12"
+									cy="12"
+									r="10"
+									stroke="currentColor"
+									stroke-width="4"
+								/>
+								<path
+									class="opacity-75"
+									fill="currentColor"
+									d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+								/>
 							</svg>
 						</div>
 					{/if}
 
 					{#if index === 0}
-						<span class="absolute top-1.5 left-1.5 rounded bg-brand-dark px-2 py-0.5 text-xs font-medium text-white">
+						<span
+							class="absolute top-1.5 left-1.5 rounded bg-brand-dark px-2 py-0.5 text-xs font-medium text-white"
+						>
 							Primary
 						</span>
 					{/if}
@@ -236,7 +257,7 @@
 				</div>
 			{/each}
 		</div>
-		<p class="mt-2 text-xs text-brand-mid">
+		<p class="mt-2 text-xs text-brand-mid-text">
 			The first photo is the primary image. Use the arrows to reorder.
 		</p>
 	{/if}

@@ -8,7 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
-	import { listingFacts } from '$lib/utils/listingFacts.js';
+	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
@@ -121,10 +121,11 @@
 	/** @type {string} */ phoneLimit
 )}
 	<div
-		class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 {phoneLimit}"
+		class="mt-6 grid grid-flow-dense grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 {phoneLimit}"
 	>
 		{#each products as product, i (product.id)}
 			<ProductCard
+				wide={hasRoomPhoto(product)}
 				id={product.id}
 				name={product.name}
 				slug={product.slug}
@@ -151,13 +152,13 @@
 {/snippet}
 
 <!-- Hero: the headline, then two photo doors into the store -->
-<section class="bg-brand-action text-white">
+<section class="bg-brand-red text-white">
 	<div class="mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-10 sm:pb-12 lg:px-8">
-		<div class="lg:flex lg:items-end lg:justify-between lg:gap-12">
-			<h1 class="max-w-3xl text-[1.9rem] leading-[1.05] font-extrabold sm:text-5xl">
+		<div>
+			<h1 class="max-w-5xl text-[1.65rem] leading-[1.05] font-black uppercase sm:text-5xl">
 				Washers, dryers and furniture for less in Lafayette
 			</h1>
-			<p class="mt-3 max-w-sm text-base text-white/85 sm:text-lg lg:mt-0 lg:pb-1">
+			<p class="mt-3 text-base sm:text-xl">
 				Pick up free or get delivery from {minDelivery}.
 			</p>
 		</div>
@@ -253,7 +254,7 @@
 							class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
 						/>
 						<span
-							class="absolute bottom-4 left-4 flex min-h-12 items-center rounded-[var(--radius-md)] bg-white px-5 text-lg font-bold text-brand-dark group-hover:bg-brand-tag"
+							class="absolute bottom-4 left-4 flex min-h-12 items-center rounded-[var(--radius-md)] bg-white px-5 text-lg font-bold text-brand-dark group-hover:bg-brand-red group-hover:text-white"
 							>Shop {room.title.toLowerCase()}</span
 						>
 					</a>
@@ -315,7 +316,7 @@
 		<h2 id="quotes-heading" class="text-3xl font-extrabold sm:text-4xl">What customers say</h2>
 		<div class="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
 			{#each quotes as q (q.id)}
-				<figure class="border-t-2 border-brand-action pt-5">
+				<figure class="border-t-4 border-brand-red pt-5">
 					<blockquote class="text-lg leading-relaxed">“{q.quote.trim()}”</blockquote>
 					<figcaption class="mt-4 font-bold">{q.reviewer}</figcaption>
 				</figure>

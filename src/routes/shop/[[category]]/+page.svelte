@@ -8,7 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
-	import { listingFacts } from '$lib/utils/listingFacts.js';
+	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
@@ -666,9 +666,13 @@
 					</Button>
 				</div>
 			{/if}
-			<div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+			<div
+				class="grid grid-flow-dense grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4"
+			>
 				{#each visibleProducts as product, i (product.id)}
 					<ProductCard
+						wide={hasRoomPhoto(product)}
+						piece={!!product.product_sets && product.is_primary_listing === false}
 						id={product.id}
 						name={product.name}
 						slug={product.slug}

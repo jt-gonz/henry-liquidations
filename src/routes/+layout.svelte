@@ -91,7 +91,7 @@
 	<link rel="shortcut icon" href="/favicon.ico?v=4" />
 	<link rel="manifest" href="/manifest.json" />
 	<link rel="preload" href={fontLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
-	<meta name="theme-color" content="#17563C" />
+	<meta name="theme-color" content="#FFFFFF" />
 	{@html `<script type="application/ld+json">${localBusinessJsonLd}</script>`}
 	{#if showClarity}
 		{@html `<script type="text/javascript">

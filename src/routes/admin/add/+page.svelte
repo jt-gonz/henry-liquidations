@@ -47,8 +47,10 @@
 
 <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
 	<div class="mb-6 flex items-center justify-between">
-		<h1 class="text-2xl font-bold text-brand-dark">Add New Product</h1>
-		<a href="/admin/inventory" class="text-sm font-medium text-brand-mid hover:text-brand-dark">Cancel</a>
+		<h1 class="text-3xl font-extrabold text-brand-dark">Add New Product</h1>
+		<a href="/admin/inventory" class="text-sm font-medium text-brand-mid-text hover:text-brand-dark"
+			>Cancel</a
+		>
 	</div>
 
 	{#if form?.error}
@@ -84,8 +86,8 @@
 		}}
 	>
 		<!-- Basic Info -->
-		<div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-brand-light/50">
-			<h2 class="mb-4 text-sm font-bold tracking-wide text-brand-dark uppercase">Basic Info</h2>
+		<div class="rounded-[var(--radius-xl)] bg-white p-6 ring-1 ring-brand-light">
+			<h2 class="mb-4 text-sm font-bold text-brand-dark">Basic Info</h2>
 			<div class="space-y-4">
 				<div>
 					<label for="name" class="block text-sm font-medium text-brand-dark">Product Name</label>
@@ -95,7 +97,7 @@
 						type="text"
 						required
 						value={form?.name ?? ''}
-						class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 					/>
 				</div>
 
@@ -110,7 +112,7 @@
 							min="0"
 							required
 							value={form?.price ?? ''}
-							class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+							class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 						/>
 					</div>
 					<div>
@@ -119,7 +121,7 @@
 							id="category"
 							name="category"
 							required
-							class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+							class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 						>
 							<option value="">Select Category</option>
 							{#each categories as cat}
@@ -133,7 +135,7 @@
 
 				<div>
 					<label for="stock_quantity" class="block text-sm font-medium text-brand-dark"
-						>Stock Quantity <span class="font-normal text-brand-mid">(optional)</span></label
+						>Stock Quantity <span class="font-normal text-brand-mid-text">(optional)</span></label
 					>
 					<input
 						id="stock_quantity"
@@ -143,9 +145,9 @@
 						min="0"
 						placeholder="Leave blank for a single one-of-a-kind item"
 						value={anyForm?.stock_quantity ?? ''}
-						class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 					/>
-					<p class="mt-1 text-xs text-brand-mid">
+					<p class="mt-1 text-xs text-brand-mid-text">
 						Set this if you have multiple identical units. Leave blank for a unique piece — it'll
 						just flip to "Sold" when purchased.
 					</p>
@@ -159,7 +161,7 @@
 						id="description"
 						name="description"
 						rows="3"
-						class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 						>{form?.description ?? ''}</textarea
 					>
 				</div>
@@ -167,50 +169,50 @@
 		</div>
 
 		<!-- Dimensions -->
-		<div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-brand-light/50">
-			<h2 class="mb-4 text-sm font-bold tracking-wide text-brand-dark uppercase">
-				Dimensions <span class="font-normal text-brand-mid normal-case">(optional)</span>
+		<div class="rounded-[var(--radius-xl)] bg-white p-6 ring-1 ring-brand-light">
+			<h2 class="mb-4 text-sm font-bold text-brand-dark">
+				Dimensions <span class="font-normal text-brand-mid-text normal-case">(optional)</span>
 			</h2>
 			<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
 				<div>
-					<label for="dim_width" class="mb-1 block text-xs text-brand-mid">Width</label>
+					<label for="dim_width" class="mb-1 block text-xs text-brand-mid-text">Width</label>
 					<input
 						id="dim_width"
 						name="dim_width"
 						type="number"
 						step="0.1"
 						min="0"
-						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 					/>
 				</div>
 				<div>
-					<label for="dim_height" class="mb-1 block text-xs text-brand-mid">Height</label>
+					<label for="dim_height" class="mb-1 block text-xs text-brand-mid-text">Height</label>
 					<input
 						id="dim_height"
 						name="dim_height"
 						type="number"
 						step="0.1"
 						min="0"
-						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 					/>
 				</div>
 				<div>
-					<label for="dim_depth" class="mb-1 block text-xs text-brand-mid">Depth</label>
+					<label for="dim_depth" class="mb-1 block text-xs text-brand-mid-text">Depth</label>
 					<input
 						id="dim_depth"
 						name="dim_depth"
 						type="number"
 						step="0.1"
 						min="0"
-						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 					/>
 				</div>
 				<div>
-					<label for="dim_unit" class="mb-1 block text-xs text-brand-mid">Unit</label>
+					<label for="dim_unit" class="mb-1 block text-xs text-brand-mid-text">Unit</label>
 					<select
 						id="dim_unit"
 						name="dim_unit"
-						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+						class="block w-full rounded-md border border-brand-light px-2 py-1.5 shadow-sm focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 					>
 						<option value="in">inches</option>
 						<option value="cm">cm</option>
@@ -221,23 +223,23 @@
 		</div>
 
 		<!-- Colors -->
-		<div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-brand-light/50">
-			<h2 class="mb-4 text-sm font-bold tracking-wide text-brand-dark uppercase">
-				Colors <span class="font-normal text-brand-mid normal-case">(optional)</span>
+		<div class="rounded-[var(--radius-xl)] bg-white p-6 ring-1 ring-brand-light">
+			<h2 class="mb-4 text-sm font-bold text-brand-dark">
+				Colors <span class="font-normal text-brand-mid-text normal-case">(optional)</span>
 			</h2>
 			<ColorPicker bind:colors />
 		</div>
 
 		<!-- Images -->
-		<div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-brand-light/50">
-			<h2 class="mb-4 text-sm font-bold tracking-wide text-brand-dark uppercase">Product Photos</h2>
+		<div class="rounded-[var(--radius-xl)] bg-white p-6 ring-1 ring-brand-light">
+			<h2 class="mb-4 text-sm font-bold text-brand-dark">Product Photos</h2>
 			<ImageManager bind:items={imageItems} />
 		</div>
 
 		<button
 			type="submit"
 			disabled={submitting}
-			class="w-full rounded-md bg-brand-dark px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-mid disabled:cursor-not-allowed disabled:opacity-50"
+			class="min-h-11 w-full rounded-md bg-brand-action px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-action-hover disabled:cursor-not-allowed disabled:opacity-50"
 		>
 			{submitting ? 'Saving...' : 'Save Product'}
 		</button>

@@ -7,9 +7,12 @@
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { formatPrice } from '$lib/utils/price.js';
+	import { setTitle } from '$lib/utils/setTitle.js';
 
 	/**
 	 * @type {{
+	 *   wide?: boolean;
+	 *   piece?: boolean;
 	 *   id: string;
 	 *   name: string;
 	 *   slug: string;
@@ -48,7 +51,10 @@
 		productSet = null,
 		stock_quantity = null,
 		bundle_component_ids = null,
-		isAdmin = false
+		isAdmin = false,
+		// Room photos are wide, so a square crop would cut pieces off a set.
+		wide = false,
+		piece = false
 	} = $props();
 
 	// An admin's stock change (AdminProductControls below) overrides the
@@ -73,16 +79,22 @@
 	// strikethrough only ever describes one specific item's discount,
 	// so it's suppressed here rather than shown next to a "from" price
 	// it doesn't belong to.
-	let isGrouped = $derived(!!productSet && productSet.member_count > 1);
+	// Search also finds single pieces of a set. Those cards are about the piece.
+	let isGrouped = $derived(!!productSet && productSet.member_count > 1 && !piece);
 	let displayPrice = $derived(
 		isGrouped && productSet?.min_price != null ? productSet.min_price : price
 	);
 
-	// Bundles are named after every piece in them ("King Bed Frame, Dresser,
-	// Mirror..."). The set's own name reads better, unless it is only a catalog
-	// code ("Living Room Set (U105)").
-	let useSetName = $derived(isGrouped && !!productSet?.name && !productSet.name.includes('('));
-	let title = $derived(useSetName ? (productSet?.name ?? name) : name);
+	let title = $derived(
+		isGrouped
+			? setTitle({
+					setName: productSet?.name,
+					name,
+					colors,
+					isBundle: !!bundle_component_ids?.length
+				})
+			: name
+	);
 	let details = $derived(
 		[condition, ...facts, isGrouped ? `${productSet?.member_count} options` : null].filter(Boolean)
 	);
@@ -142,10 +154,14 @@
 	}
 </script>
 
-<div class="flex flex-col gap-2">
+<div class="flex flex-col gap-2 {wide ? 'max-sm:col-span-2' : ''}">
 	<div class="group relative flex flex-1 flex-col">
 		<a {href} class="flex flex-1 flex-col rounded-[var(--radius-xl)]">
-			<div class="relative aspect-square overflow-hidden rounded-[var(--radius-xl)] bg-brand-bg">
+			<div
+				class="relative overflow-hidden rounded-[var(--radius-xl)] bg-brand-bg {wide
+					? 'aspect-[8/5]'
+					: 'aspect-square'}"
+			>
 				{#if showPlaceholder}
 					<div
 						class="flex h-full w-full items-center justify-center text-sm font-medium text-brand-mid-text"
@@ -156,7 +172,7 @@
 					<img
 						src={imageUrl(displayImage, 640)}
 						srcset={imageSrcset(displayImage, 828)}
-						sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
+						sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, {wide ? '100vw' : '50vw'}"
 						alt={title}
 						class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] {!in_stock
 							? 'grayscale'
@@ -175,14 +191,10 @@
 				{:else if isNew}
 					<Badge tone="new" uppercase={false} class="absolute top-2 left-2">Just in</Badge>
 				{/if}
-				<PriceTag
-					price={displayPrice}
-					from={isGrouped}
-					size="sm"
-					class="absolute bottom-2 left-2 sm:origin-bottom-left sm:scale-110"
-				/>
 			</div>
-			<div class="flex-1 pt-3">
+			<!-- Under the photo, so it never covers part of the set. -->
+			<PriceTag price={displayPrice} from={isGrouped} size="sm" class="mt-3" />
+			<div class="flex-1 pt-2">
 				<h3
 					class="line-clamp-2 text-[0.95rem] leading-snug font-bold group-hover:underline group-hover:underline-offset-2 sm:text-base"
 				>

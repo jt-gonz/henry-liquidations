@@ -3,7 +3,7 @@ import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 import { buildProductQuery } from '$lib/server/productFilters.js';
-import { prioritizeImages } from '$lib/server/productImages.js';
+import { leadWithWholeSet, prioritizeImages } from '$lib/server/productImages.js';
 
 const RELATED_LIMIT = 4;
 
@@ -34,7 +34,9 @@ async function loadRelatedPool(washerDryer, category) {
 		const labels = new Map(categories.map((c) => [c.value, c.label]));
 		return (await withComputedStock(supabase, data ?? []))
 			.filter((p) => p.in_stock && !(washerDryer && /dish\s*washer/i.test(p.name)))
-			.map((p) => ({ ...p, categoryLabel: labels.get(p.category) || p.category }));
+			.map((p) => ({
+				...leadWithWholeSet(p, { card: true }),
+				categoryLabel: labels.get(p.category) || p.category }));
 	} catch (err) {
 		console.error('Failed to load related products:', err instanceof Error ? err.message : err);
 		return [];
@@ -134,7 +136,7 @@ export async function load({ params, url }) {
 		const selected = members.find((m) => m.slug === itemParam) ?? pickDefaultMember(members);
 
 		return {
-			members,
+			members: members.map((m) => leadWithWholeSet(m)),
 			selectedId: selected.id,
 			set,
 			...category,
@@ -177,7 +179,7 @@ export async function load({ params, url }) {
 	]);
 
 	return {
-		members: [withStock],
+		members: [leadWithWholeSet(withStock)],
 		selectedId: withStock.id,
 		set: null,
 		...category,

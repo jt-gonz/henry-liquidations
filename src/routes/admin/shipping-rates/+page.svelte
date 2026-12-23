@@ -59,10 +59,10 @@
 
 <div class="px-4 py-6 sm:px-6 lg:px-8">
 	<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-		<h1 class="text-2xl font-bold text-brand-dark">Shipping Rates</h1>
+		<h1 class="text-3xl font-extrabold text-brand-dark">Shipping Rates</h1>
 		<button
 			onclick={openAddModal}
-			class="inline-flex items-center justify-center rounded-md bg-brand-dark px-4 py-2 text-sm font-medium text-white hover:bg-brand-mid"
+			class="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-action px-4 py-2 text-sm font-medium text-white hover:bg-brand-action-hover"
 		>
 			+ Add Shipping Rate
 		</button>
@@ -86,15 +86,27 @@
 		</div>
 	{/if}
 
-	<div class="overflow-x-auto rounded-lg bg-white shadow ring-1 ring-brand-light/50">
+	<div class="overflow-x-auto rounded-[var(--radius-xl)] bg-white ring-1 ring-brand-light">
 		<table class="min-w-full divide-y divide-brand-light">
 			<thead class="bg-brand-bg">
 				<tr>
-					<th scope="col" class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Label</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell">ZIP Range</th>
+					<th
+						scope="col"
+						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Label</th
+					>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
+						>ZIP Range</th
+					>
 					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Fee</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell">Sort Order</th>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
+						>Sort Order</th
+					>
+					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
+					>
 					<th scope="col" class="relative py-3.5 pr-4 pl-3 sm:pr-6">
 						<span class="sr-only">Actions</span>
 					</th>
@@ -103,7 +115,7 @@
 			<tbody class="divide-y divide-brand-light bg-white">
 				{#if rates.length === 0}
 					<tr>
-						<td colspan="6" class="px-4 py-8 text-center text-sm text-gray-600">
+						<td colspan="6" class="px-4 py-8 text-center text-sm text-brand-mid-text">
 							No shipping rates yet. Click "+ Add Shipping Rate" to get started.
 						</td>
 					</tr>
@@ -112,31 +124,41 @@
 						<tr class="transition-colors hover:bg-brand-bg/50">
 							<td class="py-4 pr-3 pl-4 text-sm font-bold text-brand-dark sm:pl-6">
 								{rate.label}
-								<div class="mt-1 text-xs text-gray-500 sm:hidden">
-									{rate.is_fallback ? 'Fallback (everywhere else)' : `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
+								<div class="mt-1 text-xs text-brand-mid-text sm:hidden">
+									{rate.is_fallback
+										? 'Fallback (everywhere else)'
+										: `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
 								</div>
 							</td>
-							<td class="hidden px-3 py-4 font-mono text-xs text-gray-600 sm:table-cell">
-								{rate.is_fallback ? '— (fallback)' : `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
+							<td class="hidden px-3 py-4 font-mono text-xs text-brand-mid-text sm:table-cell">
+								{rate.is_fallback
+									? '— (fallback)'
+									: `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
 							</td>
-							<td class="px-3 py-4 text-sm font-medium text-brand-brown">
+							<td class="px-3 py-4 text-sm font-medium text-brand-dark">
 								${Number(rate.fee).toFixed(2)}
 							</td>
-							<td class="hidden px-3 py-4 text-sm text-gray-600 md:table-cell">
+							<td class="hidden px-3 py-4 text-sm text-brand-mid-text md:table-cell">
 								{rate.sort_order}
 							</td>
 							<td class="px-3 py-4 text-sm">
 								{#if rate.is_active}
-									<span class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset">Active</span>
+									<span
+										class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset"
+										>Active</span
+									>
 								{:else}
-									<span class="inline-flex items-center rounded-full bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-500/10 ring-inset">Inactive</span>
+									<span
+										class="inline-flex items-center rounded-full bg-brand-bg px-2 py-1 text-xs font-medium text-brand-mid-text ring-1 ring-brand-light ring-inset"
+										>Inactive</span
+									>
 								{/if}
 							</td>
 							<td class="relative py-4 pr-4 pl-3 text-right text-sm font-medium sm:pr-6">
 								<div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
 									<button
 										onclick={() => openEditModal(rate)}
-										class="cursor-pointer text-brand-mid hover:text-brand-dark"
+										class="cursor-pointer text-brand-mid-text hover:text-brand-dark"
 									>
 										Edit
 									</button>
@@ -144,7 +166,7 @@
 										<input type="hidden" name="id" value={rate.id} />
 										<button
 											type="submit"
-											class="cursor-pointer text-brand-brown transition-colors hover:text-brand-dark"
+											class="cursor-pointer text-brand-dark transition-colors hover:text-brand-dark"
 											onclick={(e) => {
 												if (!confirm(`Delete shipping rate "${rate.label}"?`)) e.preventDefault();
 											}}
@@ -161,7 +183,7 @@
 		</table>
 	</div>
 
-	<p class="mt-4 text-sm text-gray-500">
+	<p class="mt-4 text-sm text-brand-mid-text">
 		<strong>Note:</strong> Ranges are checked in Sort Order (lowest first) — the first range a ZIP falls
 		into wins, so put more specific ranges before broader ones. The "fallback" rate applies to any ZIP
 		not covered by another active range; only one fallback rate can be active at a time.
@@ -170,26 +192,39 @@
 
 <!-- Add/Edit Modal -->
 {#if showModal}
-	<div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-		<div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" onclick={closeModal}></div>
+	<div
+		class="fixed inset-0 z-50 overflow-y-auto"
+		aria-labelledby="modal-title"
+		role="dialog"
+		aria-modal="true"
+	>
+		<div
+			class="fixed inset-0 bg-black/50 transition-opacity"
+			aria-hidden="true"
+			onclick={closeModal}
+		></div>
 
 		<div class="flex min-h-screen items-center justify-center px-4 py-6 text-center sm:p-0">
-			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true"
+				>&#8203;</span
+			>
 
-			<div class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+			<div
+				class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg"
+			>
 				<form method="POST" action={editingRate ? '?/update' : '?/create'}>
 					{#if editingRate}
 						<input type="hidden" name="id" value={editingRate.id} />
 					{/if}
 
 					<div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-						<h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+						<h3 class="text-lg leading-6 font-medium text-brand-dark" id="modal-title">
 							{editingRate ? 'Edit Shipping Rate' : 'Add New Shipping Rate'}
 						</h3>
 
 						<div class="mt-4 space-y-4">
 							<div>
-								<label for="label" class="block text-sm font-medium text-gray-700">Label</label>
+								<label for="label" class="block text-sm font-medium text-brand-dark">Label</label>
 								<input
 									type="text"
 									name="label"
@@ -197,7 +232,7 @@
 									bind:value={newLabel}
 									placeholder="e.g., Local (Tippecanoe Co.)"
 									required
-									class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 								/>
 							</div>
 
@@ -207,9 +242,9 @@
 									name="is_fallback"
 									id="is_fallback"
 									bind:checked={newIsFallback}
-									class="h-4 w-4 rounded border-gray-300 text-brand-dark focus:ring-brand-mid"
+									class="h-4 w-4 rounded border-brand-light text-brand-dark focus:ring-brand-action"
 								/>
-								<label for="is_fallback" class="ml-2 block text-sm text-gray-700">
+								<label for="is_fallback" class="ml-2 block text-sm text-brand-dark">
 									Fallback rate (applies to any ZIP not covered above)
 								</label>
 							</div>
@@ -217,7 +252,9 @@
 							{#if !newIsFallback}
 								<div class="grid grid-cols-2 gap-3">
 									<div>
-										<label for="zip_start" class="block text-sm font-medium text-gray-700">Start ZIP</label>
+										<label for="zip_start" class="block text-sm font-medium text-brand-dark"
+											>Start ZIP</label
+										>
 										<input
 											type="text"
 											name="zip_start"
@@ -228,11 +265,13 @@
 											maxlength="5"
 											placeholder="47900"
 											required={!newIsFallback}
-											class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+											class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 										/>
 									</div>
 									<div>
-										<label for="zip_end" class="block text-sm font-medium text-gray-700">End ZIP</label>
+										<label for="zip_end" class="block text-sm font-medium text-brand-dark"
+											>End ZIP</label
+										>
 										<input
 											type="text"
 											name="zip_end"
@@ -243,14 +282,14 @@
 											maxlength="5"
 											placeholder="47999"
 											required={!newIsFallback}
-											class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+											class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 										/>
 									</div>
 								</div>
 							{/if}
 
 							<div>
-								<label for="fee" class="block text-sm font-medium text-gray-700">Fee ($)</label>
+								<label for="fee" class="block text-sm font-medium text-brand-dark">Fee ($)</label>
 								<input
 									type="number"
 									name="fee"
@@ -259,14 +298,14 @@
 									min="0"
 									step="0.01"
 									required
-									class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 								/>
 							</div>
 
 							<div>
-								<label for="sort_order" class="block text-sm font-medium text-gray-700">
+								<label for="sort_order" class="block text-sm font-medium text-brand-dark">
 									Sort Order
-									<span class="text-xs text-gray-500">(Lower numbers checked first)</span>
+									<span class="text-xs text-brand-mid-text">(Lower numbers checked first)</span>
 								</label>
 								<input
 									type="number"
@@ -275,7 +314,7 @@
 									bind:value={newSortOrder}
 									min="0"
 									required
-									class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-brand-mid focus:ring-brand-mid focus:outline-none sm:text-sm"
+									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
 								/>
 							</div>
 
@@ -285,24 +324,24 @@
 									name="is_active"
 									id="is_active"
 									bind:checked={newIsActive}
-									class="h-4 w-4 rounded border-gray-300 text-brand-dark focus:ring-brand-mid"
+									class="h-4 w-4 rounded border-brand-light text-brand-dark focus:ring-brand-action"
 								/>
-								<label for="is_active" class="ml-2 block text-sm text-gray-700">Active</label>
+								<label for="is_active" class="ml-2 block text-sm text-brand-dark">Active</label>
 							</div>
 						</div>
 					</div>
 
-					<div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+					<div class="bg-brand-bg px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
 						<button
 							type="submit"
-							class="inline-flex w-full justify-center rounded-md bg-brand-dark px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid sm:ml-3 sm:w-auto"
+							class="inline-flex w-full justify-center rounded-md bg-brand-action px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-action-hover sm:ml-3 sm:w-auto"
 						>
 							{editingRate ? 'Save Changes' : 'Add Shipping Rate'}
 						</button>
 						<button
 							type="button"
 							onclick={closeModal}
-							class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-gray-300 ring-inset hover:bg-gray-50 sm:mt-0 sm:w-auto"
+							class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-brand-dark shadow-sm ring-1 ring-brand-light ring-inset hover:bg-brand-bg sm:mt-0 sm:w-auto"
 						>
 							Cancel
 						</button>

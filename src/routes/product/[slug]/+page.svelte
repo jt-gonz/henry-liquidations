@@ -17,7 +17,8 @@
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import { formatPrice } from '$lib/utils/price.js';
-	import { listingFacts } from '$lib/utils/listingFacts.js';
+	import { shortenPieces } from '$lib/utils/setTitle.js';
+	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
 	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
@@ -120,7 +121,7 @@
 			// Only a whole word: "White/Gray Line King Bed" keeps its "White".
 			if (/^\s/.test(rest) && rest.trim()) return rest.trim();
 		}
-		return m.name;
+		return shortenPieces(m.name);
 	}
 	// The set's name without its trailing stock code, e.g. "(U105)".
 	let setLabel = $derived(data.set?.name.replace(/\s*\([a-z]*\d[a-z0-9-]*\)\s*$/i, '') ?? '');
@@ -297,6 +298,8 @@
 
 	// Image gallery state
 	let images = $derived(product.image_url || []);
+	// Furniture photos come wide and tall; show them whole instead of cropping a set.
+	let roomPhotos = $derived(['BEDROOMS', 'LIVING_ROOMS'].includes(product.category));
 	let currentImageIndex = $state(0);
 	let currentImage = $derived(images[currentImageIndex] || '');
 
@@ -457,7 +460,7 @@
 			{/if}
 			<li class="shrink-0" aria-hidden="true">/</li>
 			<li class="min-w-0 truncate font-semibold text-brand-dark" aria-current="page">
-				{product.name}
+				{shortenPieces(product.name)}
 			</li>
 		</ol>
 	</nav>
@@ -471,7 +474,9 @@
 			     there is no hover; swipe also changes photos there. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="group relative -mx-4 aspect-square overflow-hidden bg-brand-bg sm:mx-0 sm:rounded-[var(--radius-xl)]"
+				class="group relative -mx-4 overflow-hidden bg-brand-bg sm:mx-0 {roomPhotos
+					? 'aspect-[4/3]'
+					: 'aspect-square'} sm:rounded-[var(--radius-xl)]"
 				ontouchstart={handleTouchStart}
 				ontouchend={handleTouchEnd}
 			>
@@ -489,7 +494,9 @@
 							srcset={imageSrcset(currentImage, 1600)}
 							sizes="(min-width: 1280px) 700px, (min-width: 1024px) 58vw, 100vw"
 							alt={product.name}
-							class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+							class="h-full w-full {roomPhotos
+								? 'object-contain'
+								: 'object-cover'} object-center transition-transform duration-500 group-hover:scale-105"
 							loading="eager"
 							fetchpriority="high"
 							onerror={() => markImageFailed(currentImageIndex)}
@@ -647,7 +654,7 @@
 				<p class="text-sm font-semibold text-brand-mid-text">{setLabel}</p>
 			{/if}
 			<h1 class="text-2xl font-extrabold break-words text-brand-dark sm:text-3xl">
-				{product.name}
+				{shortenPieces(product.name)}
 			</h1>
 			<!-- Phones put the price straight under the name, so it shows without scrolling. -->
 			<div class="mt-2 flex flex-col-reverse gap-2 sm:flex-col sm:gap-3">
@@ -674,7 +681,7 @@
 					{/if}
 					<p
 						class="text-sm font-semibold {!product.in_stock || lowStock
-							? 'text-[#b3261e]'
+							? 'text-brand-red'
 							: 'text-brand-mid-text'}"
 					>
 						{#if !product.in_stock}
@@ -743,7 +750,7 @@
 									<span class="min-w-0">
 										<span class="block font-medium text-brand-dark">{pieceLabel(m)}</span>
 										{#if !m.in_stock}
-											<span class="block text-[#b3261e]">Sold out</span>
+											<span class="block text-brand-red">Sold out</span>
 										{:else if savings}
 											<span class="block text-brand-mid-text"
 												>Save {formatPrice(savings)} compared with buying separately</span
@@ -810,7 +817,7 @@
 							onclick={handleAddToCart}
 							aria-disabled={added}
 							class="flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-lg font-bold text-white transition-colors {added
-								? 'cursor-default bg-brand-action-hover'
+								? 'cursor-default bg-brand-mid-text'
 								: 'bg-brand-action hover:bg-brand-action-hover'}"
 						>
 							{#if added}
@@ -937,9 +944,10 @@
 					>See all</a
 				>
 			</div>
-			<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+			<div class="grid grid-flow-dense grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
 				{#each relatedProducts as item (item.id)}
 					<ProductCard
+						wide={hasRoomPhoto(item)}
 						id={item.id}
 						name={item.name}
 						slug={item.slug}
@@ -966,7 +974,7 @@
 {#if product.in_stock}
 	<StickyBuyBar
 		target={buyEl}
-		name={product.name}
+		name={shortenPieces(product.name)}
 		price={Number(product.price)}
 		{added}
 		hidden={showLightbox}

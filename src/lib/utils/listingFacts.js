@@ -30,3 +30,15 @@ export function listingFacts(product) {
 
 	return facts;
 }
+
+/**
+ * Whether a listing's card shows a photo of a whole room. Those photos are wide,
+ * so their cards are too. Single pieces found by search keep the square card.
+ * @param {{ category?: string | null, is_primary_listing?: boolean | null, bundle_component_ids?: string[] | null }} product
+ */
+export function hasRoomPhoto(product) {
+	return (
+		['BEDROOMS', 'LIVING_ROOMS'].includes(product.category ?? '') &&
+		(!!product.is_primary_listing || !!product.bundle_component_ids?.length)
+	);
+}

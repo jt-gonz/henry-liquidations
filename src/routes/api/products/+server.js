@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
 import { parseProductFilters, buildProductQuery } from '$lib/server/productFilters.js';
-import { hasReliableImage } from '$lib/server/productImages.js';
+import { hasReliableImage, leadWithWholeSet } from '$lib/server/productImages.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 
 /**
@@ -83,7 +83,7 @@ export async function GET({ url }) {
 
 	// Add category labels to products
 	const productsWithLabels = products.map((product) => ({
-		...product,
+		...leadWithWholeSet(product, { card: !filters.search }),
 		categoryLabel: categoryMap.get(product.category) || product.category
 	}));
 

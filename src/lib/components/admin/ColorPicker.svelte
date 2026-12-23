@@ -55,7 +55,7 @@
 </script>
 
 <div>
-	<p class="mb-1.5 text-xs font-semibold tracking-wide text-brand-dark uppercase">Common Colors</p>
+	<p class="mb-1.5 text-xs font-semibold text-brand-dark">Common Colors</p>
 	<div class="flex flex-wrap gap-2">
 		{#each PRESETS as hex (hex)}
 			<button
@@ -104,13 +104,13 @@
 							style="background-color: {color}"
 						></span>
 						<span class="text-brand-dark">{getColorName(color)}</span>
-						<span class="text-xs text-brand-mid">{color.toUpperCase()}</span>
+						<span class="text-xs text-brand-mid-text">{color.toUpperCase()}</span>
 					</span>
 					<button
 						type="button"
 						onclick={() => removeColor(color)}
 						title="Remove {getColorName(color)}"
-						class="text-brand-mid hover:text-red-600"
+						class="text-brand-mid-text hover:text-red-600"
 					>
 						✕
 					</button>
@@ -118,7 +118,7 @@
 			{/each}
 		</div>
 	{:else}
-		<p class="mt-3 text-xs text-brand-mid">
+		<p class="mt-3 text-xs text-brand-mid-text">
 			No colors selected — this product will show without color options.
 		</p>
 	{/if}

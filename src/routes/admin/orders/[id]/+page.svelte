@@ -64,8 +64,10 @@
 <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
 	<div class="mb-6 flex items-center justify-between">
 		<div>
-			<a href="/admin/orders" class="text-sm text-brand-mid hover:text-brand-dark">&larr; Orders</a>
-			<h1 class="mt-1 text-2xl font-bold text-brand-dark">Order Detail</h1>
+			<a href="/admin/orders" class="text-sm text-brand-mid-text hover:text-brand-dark"
+				>&larr; Orders</a
+			>
+			<h1 class="mt-1 text-3xl font-extrabold text-brand-dark">Order Detail</h1>
 		</div>
 		<Badge
 			tone={order.payment_status === 'paid' ? 'admin-in-stock' : 'admin-sold'}
@@ -77,8 +79,8 @@
 	</div>
 
 	<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-		<div class="rounded-lg bg-white p-4 shadow ring-1 ring-brand-light/50">
-			<h2 class="text-sm font-bold tracking-wide text-brand-mid uppercase">Customer</h2>
+		<div class="rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
+			<h2 class="text-sm font-bold text-brand-mid-text">Customer</h2>
 			<p class="mt-2 text-sm text-brand-dark">{order.customer_email}</p>
 			{#if order.shipping_address?.phone}
 				<p class="mt-1 text-sm text-brand-dark">
@@ -87,11 +89,11 @@
 					>
 				</p>
 			{/if}
-			<p class="mt-1 text-xs text-gray-500">Ordered {formatDate(order.created_at)}</p>
+			<p class="mt-1 text-xs text-brand-mid-text">Ordered {formatDate(order.created_at)}</p>
 		</div>
 
-		<div class="rounded-lg bg-white p-4 shadow ring-1 ring-brand-light/50">
-			<h2 class="text-sm font-bold tracking-wide text-brand-mid uppercase">Fulfillment</h2>
+		<div class="rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
+			<h2 class="text-sm font-bold text-brand-mid-text">Fulfillment</h2>
 			<p class="mt-2 text-sm text-brand-dark">
 				{order.fulfillment_method === 'ship'
 					? 'Ship'
@@ -100,8 +102,8 @@
 						: '—'}
 			</p>
 			{#if order.fulfillment_method === 'ship'}
-				<p class="mt-1 text-xs text-gray-500">ZIP: {order.shipping_zip ?? '—'}</p>
-				<p class="mt-1 text-xs text-gray-500">
+				<p class="mt-1 text-xs text-brand-mid-text">ZIP: {order.shipping_zip ?? '—'}</p>
+				<p class="mt-1 text-xs text-brand-mid-text">
 					Shipping fee: ${Number(order.shipping_fee ?? 0).toFixed(2)}
 				</p>
 			{/if}
@@ -109,8 +111,8 @@
 	</div>
 
 	{#if isPaidPickup}
-		<div class="mt-6 rounded-lg bg-white p-4 shadow ring-1 ring-brand-light/50">
-			<h2 class="text-sm font-bold tracking-wide text-brand-mid uppercase">Pickup</h2>
+		<div class="mt-6 rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
+			<h2 class="text-sm font-bold text-brand-mid-text">Pickup</h2>
 
 			{#if pickupSentAt}
 				<p class="mt-2 text-sm text-brand-dark" role="status">
@@ -137,7 +139,7 @@
 							<button
 								type="submit"
 								disabled={sending}
-								class="min-h-11 rounded-md bg-brand-brown px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+								class="min-h-11 rounded-md bg-brand-action px-4 py-2 text-sm font-bold text-white hover:bg-brand-action-hover disabled:opacity-60"
 							>
 								{sending ? 'Sending...' : 'Email customer: ready for pickup'}
 							</button>
@@ -147,7 +149,7 @@
 								<button
 									type="submit"
 									disabled={sending}
-									class="min-h-11 rounded-md bg-brand-brown px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+									class="min-h-11 rounded-md bg-brand-action px-4 py-2 text-sm font-bold text-white hover:bg-brand-action-hover disabled:opacity-60"
 								>
 									{sending ? 'Sending...' : 'Tap again to send'}
 								</button>
@@ -155,7 +157,7 @@
 									type="button"
 									disabled={sending}
 									onclick={() => (confirmResend = false)}
-									class="min-h-11 px-3 text-sm text-brand-mid underline"
+									class="min-h-11 px-3 text-sm text-brand-mid-text underline"
 								>
 									Cancel
 								</button>
@@ -201,9 +203,7 @@
 		{@const quotedFee = mm.quoted_fee != null ? Number(mm.quoted_fee) : null}
 		{@const addressFee = mm.address_fee != null ? Number(mm.address_fee) : null}
 		<div class="mt-6 rounded-lg bg-red-50 p-4 ring-1 ring-red-200" role="alert">
-			<h2 class="text-sm font-bold tracking-wide text-red-800 uppercase">
-				Check delivery fee before scheduling
-			</h2>
+			<h2 class="text-sm font-bold text-red-800">Check delivery fee before scheduling</h2>
 			<p class="mt-2 text-sm text-red-900">
 				Delivery was priced for ZIP {mm.quoted_zip ?? '—'}{quotedFee != null
 					? ` ($${quotedFee.toFixed(2)})`
@@ -223,8 +223,8 @@
 	{/if}
 
 	{#if order.shipping_address?.address}
-		<div class="mt-6 rounded-lg bg-white p-4 shadow ring-1 ring-brand-light/50">
-			<h2 class="text-sm font-bold tracking-wide text-brand-mid uppercase">Shipping Address</h2>
+		<div class="mt-6 rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
+			<h2 class="text-sm font-bold text-brand-mid-text">Shipping Address</h2>
 			<div class="mt-2 text-sm text-brand-dark">
 				{#if order.shipping_address.name}
 					<p>{order.shipping_address.name}</p>
@@ -244,7 +244,7 @@
 		</div>
 	{/if}
 
-	<div class="mt-6 overflow-hidden rounded-lg bg-white shadow ring-1 ring-brand-light/50">
+	<div class="mt-6 overflow-hidden rounded-[var(--radius-xl)] bg-white ring-1 ring-brand-light">
 		<table class="min-w-full divide-y divide-brand-light">
 			<thead class="bg-brand-bg">
 				<tr>
@@ -262,10 +262,10 @@
 				{#each items as item}
 					<tr>
 						<td class="py-3 pr-3 pl-4 text-sm text-brand-dark">{item.name}</td>
-						<td class="px-3 py-3 text-right text-sm text-gray-600"
+						<td class="px-3 py-3 text-right text-sm text-brand-mid-text"
 							>${Number(item.price).toFixed(2)}</td
 						>
-						<td class="px-3 py-3 text-right text-sm text-gray-600">{item.quantity}</td>
+						<td class="px-3 py-3 text-right text-sm text-brand-mid-text">{item.quantity}</td>
 						<td class="py-3 pr-4 pl-3 text-right text-sm font-medium text-brand-dark">
 							${(Number(item.price) * Number(item.quantity)).toFixed(2)}
 						</td>
@@ -275,28 +275,37 @@
 			<tfoot class="bg-brand-bg">
 				{#if order.fulfillment_method === 'ship' && order.shipping_fee}
 					<tr>
-						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-gray-600">Subtotal</td>
-						<td class="py-2 pr-4 pl-3 text-right text-sm text-gray-600">${itemsTotal.toFixed(2)}</td
+						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-brand-mid-text"
+							>Subtotal</td
+						>
+						<td class="py-2 pr-4 pl-3 text-right text-sm text-brand-mid-text"
+							>${itemsTotal.toFixed(2)}</td
 						>
 					</tr>
 					<tr>
-						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-gray-600">Shipping</td>
-						<td class="py-2 pr-4 pl-3 text-right text-sm text-gray-600">
+						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-brand-mid-text"
+							>Shipping</td
+						>
+						<td class="py-2 pr-4 pl-3 text-right text-sm text-brand-mid-text">
 							${Number(order.shipping_fee).toFixed(2)}
 						</td>
 					</tr>
 				{/if}
 				{#if salesTax > 0}
 					<tr>
-						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-gray-600">Sales tax</td>
-						<td class="py-2 pr-4 pl-3 text-right text-sm text-gray-600">${salesTax.toFixed(2)}</td>
+						<td colspan="3" class="py-2 pr-3 pl-4 text-right text-sm text-brand-mid-text"
+							>Sales tax</td
+						>
+						<td class="py-2 pr-4 pl-3 text-right text-sm text-brand-mid-text"
+							>${salesTax.toFixed(2)}</td
+						>
 					</tr>
 				{/if}
 				<tr>
 					<td colspan="3" class="py-3 pr-3 pl-4 text-right text-sm font-bold text-brand-dark"
 						>Total</td
 					>
-					<td class="py-3 pr-4 pl-3 text-right text-sm font-bold text-brand-brown">
+					<td class="py-3 pr-4 pl-3 text-right text-sm font-bold text-brand-dark">
 						${grandTotal.toFixed(2)}
 					</td>
 				</tr>
@@ -304,5 +313,5 @@
 		</table>
 	</div>
 
-	<p class="mt-4 text-xs text-gray-400">Stripe session: {order.stripe_session_id}</p>
+	<p class="mt-4 text-xs text-brand-mid-text">Stripe session: {order.stripe_session_id}</p>
 </div>

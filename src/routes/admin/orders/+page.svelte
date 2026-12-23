@@ -34,43 +34,57 @@
 </svelte:head>
 
 <div class="px-4 py-6 sm:px-6 lg:px-8">
-	<h1 class="mb-6 text-2xl font-bold text-brand-dark">Orders</h1>
+	<h1 class="mb-6 text-3xl font-extrabold text-brand-dark">Orders</h1>
 
-	<div class="overflow-x-auto rounded-lg bg-white shadow ring-1 ring-brand-light/50">
-		<table class="min-w-full divide-y divide-brand-light">
-			<thead class="bg-brand-bg">
+	<div class="overflow-x-auto rounded-[var(--radius-xl)] bg-white ring-1 ring-brand-light">
+		<table class="min-w-full divide-y divide-brand-light max-sm:block">
+			<thead class="bg-brand-bg max-sm:hidden">
 				<tr>
-					<th scope="col" class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Date</th>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Customer</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell">Items</th>
+					<th
+						scope="col"
+						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Date</th
+					>
+					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark"
+						>Customer</th
+					>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
+						>Items</th
+					>
 					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Total</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell">Fulfillment</th>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
+						>Fulfillment</th
+					>
+					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
+					>
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-brand-light bg-white">
+			<tbody class="divide-y divide-brand-light bg-white max-sm:block">
 				{#if orders.length === 0}
 					<tr>
-						<td colspan="6" class="px-4 py-8 text-center text-sm text-gray-600">
+						<td colspan="6" class="px-4 py-8 text-center text-sm text-brand-mid-text">
 							No orders yet.
 						</td>
 					</tr>
 				{:else}
 					{#each orders as order (order.id)}
 						<tr
-							class="cursor-pointer transition-colors hover:bg-brand-bg/50"
+							class="cursor-pointer transition-colors hover:bg-brand-bg/50 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-1 max-sm:px-4 max-sm:py-3"
 							onclick={() => goto(`/admin/orders/${order.id}`)}
 						>
-							<td class="py-4 pr-3 pl-4 text-sm text-gray-600 sm:pl-6">
+							<td class="text-sm text-brand-mid-text max-sm:order-3 sm:py-4 sm:pr-3 sm:pl-6">
 								{formatDate(order.created_at)}
 							</td>
-							<td class="px-3 py-4 text-sm font-medium text-brand-dark">
-								<div class="max-w-[160px] truncate">{order.customer_email}</div>
+							<td class="min-w-0 text-sm font-medium text-brand-dark sm:px-3 sm:py-4">
+								<div class="truncate sm:max-w-[240px]">{order.customer_email}</div>
 							</td>
-							<td class="hidden px-3 py-4 text-sm text-gray-600 sm:table-cell">
+							<td class="hidden px-3 py-4 text-sm text-brand-mid-text sm:table-cell">
 								{(order.items ?? []).length}
 							</td>
-							<td class="px-3 py-4 text-sm font-medium text-brand-brown">
+							<td class="text-right text-sm font-bold text-brand-dark sm:px-3 sm:py-4 sm:text-left">
 								${orderTotal(order.items).toFixed(2)}
 							</td>
 							<td class="hidden px-3 py-4 text-sm md:table-cell">
@@ -83,10 +97,10 @@
 										{order.fulfillment_method === 'ship' ? 'Ship' : 'Pickup'}
 									</Badge>
 								{:else}
-									<span class="text-gray-400">—</span>
+									<span class="text-brand-mid-text">—</span>
 								{/if}
 							</td>
-							<td class="px-3 py-4 text-sm">
+							<td class="text-sm max-sm:order-4 max-sm:justify-self-end sm:px-3 sm:py-4">
 								<Badge
 									tone={order.payment_status === 'paid' ? 'admin-in-stock' : 'admin-sold'}
 									pill
@@ -104,7 +118,7 @@
 
 	{#if totalCount > 0}
 		<div class="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-			<p class="text-sm text-brand-mid">
+			<p class="text-sm text-brand-mid-text">
 				Showing <span class="font-medium text-brand-dark">{fromIndex + 1}</span>–<span
 					class="font-medium text-brand-dark">{toIndex + 1}</span
 				>

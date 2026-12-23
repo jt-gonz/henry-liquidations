@@ -21,7 +21,7 @@
 	const tones = {
 		sale: 'bg-brand-dark text-white',
 		sold: 'bg-brand-dark text-white',
-		'low-stock': 'bg-[#b3261e] text-white',
+		'low-stock': 'bg-white text-brand-red',
 		new: 'bg-brand-action text-white',
 		'in-stock': 'bg-green-100 text-green-800',
 		neutral: 'bg-white text-brand-dark',

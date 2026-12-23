@@ -24,7 +24,7 @@
 	]);
 
 	const iconButton =
-		'flex min-h-11 min-w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15';
+		'flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors hover:bg-brand-bg';
 </script>
 
 <a
@@ -33,18 +33,27 @@
 	>Skip to content</a
 >
 
-<nav aria-label="Main" class="sticky top-0 z-[100] bg-brand-action text-white">
-	<div class="mx-auto flex h-15 max-w-7xl items-center gap-3 px-4 sm:h-18 sm:gap-6 sm:px-6 lg:px-8">
+<!-- Laid out like the sign on the store: black on white, then a red band. -->
+<nav
+	aria-label="Main"
+	class="sticky top-0 z-[100] border-b-4 border-brand-red bg-white text-brand-dark"
+>
+	<div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:h-20 sm:gap-6 sm:px-6 lg:px-8">
 		<a
 			href="/"
 			aria-label="Henry's Liquidation Store home"
-			class="flex min-h-11 min-w-0 shrink items-center gap-2.5"
+			class="flex min-h-11 shrink-0 items-center gap-2 sm:gap-3"
 		>
-			<Logo class="h-8 w-auto shrink-0 sm:h-10" />
-			<span class="truncate text-lg font-extrabold tracking-tight [font-stretch:112%] sm:text-xl"
-				>Henry's<span class="hidden min-[360px]:inline sm:hidden lg:inline">&nbsp;Liquidation</span
-				></span
+			<Logo class="h-9 w-auto shrink-0 sm:h-12" />
+			<span
+				class="flex flex-col items-center gap-1 leading-none font-black whitespace-nowrap uppercase [font-stretch:125%]"
 			>
+				<span class="text-lg leading-none sm:text-[1.6rem]">Henry's</span>
+				<span
+					class="bg-brand-red px-1.5 py-1 text-[0.56rem] leading-none tracking-wide text-white sm:text-[0.72rem]"
+					>Liquidation Store</span
+				>
+			</span>
 		</a>
 
 		{#if !isAdminPage}
@@ -61,7 +70,7 @@
 					<a
 						href="/admin"
 						data-sveltekit-preload-data="off"
-						class="inline-flex min-h-11 items-center rounded-full border border-white/50 px-3 text-sm font-semibold hover:bg-white/15"
+						class="inline-flex min-h-11 items-center rounded-full border border-brand-dark px-3 text-sm font-semibold hover:bg-brand-bg"
 						>Admin</a
 					>
 				{/if}
@@ -104,13 +113,19 @@
 					</svg>
 					{#if itemCount > 0}
 						<span
-							class="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-tag px-1 text-xs font-bold text-brand-dark"
+							class="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-red px-1 text-xs font-bold text-white"
 						>
 							{itemCount > 9 ? '9+' : itemCount}
 						</span>
 					{/if}
 				</a>
 			</div>
+		{:else}
+			<a
+				href="/"
+				class="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-md)] border border-brand-dark px-3 text-sm font-semibold hover:bg-brand-bg"
+				>View store</a
+			>
 		{/if}
 	</div>
 </nav>
@@ -119,7 +134,7 @@
 	<!-- Phones: search in reach on every page. It scrolls away with the page, and
 	     the shop has its own search inside the filter bar. -->
 	{#if !isShopPage}
-		<div class="relative z-[90] flex items-center gap-2 bg-brand-action px-4 pb-3 sm:hidden">
+		<div class="relative z-[90] flex items-center gap-2 bg-brand-red px-4 pt-2 pb-3 sm:hidden">
 			<SearchBar
 				bind:value={searchValue}
 				id="nav-search-mobile"
@@ -127,14 +142,14 @@
 			/>
 			<a
 				href="/shop"
-				class="flex min-h-11 shrink-0 items-center rounded-[var(--radius-md)] bg-brand-tag px-4 font-bold text-brand-dark"
+				class="flex min-h-11 shrink-0 items-center rounded-[var(--radius-md)] bg-brand-dark px-4 font-bold text-white"
 				>Shop all</a
 			>
 		</div>
 	{/if}
 
 	<!-- Larger screens: every department one click away, with today's hours. -->
-	<div class="hidden border-b border-brand-light bg-white sm:block">
+	<div class="hidden bg-brand-red text-white sm:block">
 		<div
 			class="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 text-[0.95rem] lg:px-8"
 		>
@@ -144,17 +159,15 @@
 						<a
 							href={link.href}
 							aria-current={path === link.href ? 'page' : undefined}
-							class="flex min-h-12 items-center border-b-3 px-3 font-semibold whitespace-nowrap hover:text-brand-action {path ===
+							class="flex min-h-12 items-center border-b-3 px-3 font-semibold whitespace-nowrap hover:border-white {path ===
 							link.href
-								? 'border-brand-action text-brand-action'
-								: 'border-transparent text-brand-dark'}">{link.label}</a
+								? 'border-white'
+								: 'border-transparent'}">{link.label}</a
 						>
 					</li>
 				{/each}
 			</ul>
-			<a
-				href="/#visit-us"
-				class="hidden shrink-0 text-sm font-medium text-brand-mid-text hover:text-brand-dark lg:block"
+			<a href="/#visit-us" class="hidden shrink-0 text-sm font-semibold hover:underline lg:block"
 				><StoreStatus /></a
 			>
 		</div>
