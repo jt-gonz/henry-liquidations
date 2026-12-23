@@ -5,7 +5,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
-	import { inStoreAppliance } from '$lib/constants/inStoreAppliances.js';
+	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
 
 	/**
 	 * @type {{
@@ -28,7 +28,7 @@
 	let results = $state([]);
 	/** The query `results` answers; `value` runs ahead of it while typing. */
 	let resultsQuery = $state('');
-	let appliance = $derived(inStoreAppliance(resultsQuery, results));
+	let notice = $derived(inStoreNotice(resultsQuery, results));
 	let status = $state(/** @type {'idle' | 'loading' | 'empty' | 'results' | 'error'} */ ('idle'));
 	/** @type {{ label: string, slug: string | null }[]} */
 	let categories = $state([]);
@@ -180,9 +180,9 @@
 				<p class="px-4 py-3 text-sm text-brand-mid-text">Searching…</p>
 			{:else if status === 'empty'}
 				<div class="space-y-3 px-4 py-3 text-sm">
-					{#if appliance}
-						<p class="font-semibold text-brand-dark">We sell {appliance} at the store.</p>
-						<p class="text-brand-mid-text">Call for what's in stock.</p>
+					{#if notice}
+						<p class="font-semibold text-brand-dark">{notice.heading}</p>
+						<p class="text-brand-mid-text">{notice.body}</p>
 					{:else}
 						<p class="break-words text-brand-dark">Nothing online matches "{value.trim()}".</p>
 						<p class="text-brand-mid-text">Call the store to ask what is in the showroom.</p>
@@ -209,10 +209,10 @@
 			{:else if status === 'error'}
 				<p class="px-4 py-3 text-sm text-brand-mid-text">Search suggestions aren't loading.</p>
 			{:else if status === 'results'}
-				{#if appliance}
+				{#if notice}
 					<div class="space-y-2 border-b border-brand-light px-4 pt-1 pb-3 text-sm">
-						<p class="font-semibold text-brand-dark">We sell {appliance} at the store.</p>
-						<p class="text-brand-mid-text">Call for what's in stock.</p>
+						<p class="font-semibold text-brand-dark">{notice.heading}</p>
+						<p class="text-brand-mid-text">{notice.body}</p>
 						<Button href="tel:{STORE_PHONE_TEL}" class="min-h-11 w-full">
 							Call {STORE_PHONE_DISPLAY}
 						</Button>

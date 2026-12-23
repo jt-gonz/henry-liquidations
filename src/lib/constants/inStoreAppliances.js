@@ -7,7 +7,9 @@
 // Loose on purpose: the search log is full of half-typed and misspelled words
 // ("refr", "refridgera", "stov", "electricstove"). The exceptions keep out
 // Friday, refresh and Frigidaire, which also makes washers.
-const FRIDGE = /\b(frid(?!a)\w*|frig(es?|d\w*)?|refr(?!es|a)\w*|freez\w*)\b/i;
+const FRIDGE = /\b(frid(?!a)\w*|frig(es?|d\w*)?|refr(?!es|a)\w*)\b/i;
+// Not sold on their own (owner), but most fridges have one.
+const FREEZER = /\bfreez\w*\b/i;
 const STOVE = /\b(gas|electric)?(stov\w*|ovens?|ranges?|cook[\s-]*tops?)\b/i;
 
 // "loveseat with fridge" is a real furniture search (console fridges).
@@ -21,9 +23,9 @@ const UNCONFIRMED = /\b(microwaves?|toasters?|range[\s-]*hoods?)\b/i;
  * @param {string | null | undefined} search
  * @param {({ name?: string | null, category?: string | null } | null)[] | null | undefined} products
  *   What the search returned; a real listing there makes the notice unneeded.
- * @returns {'fridges' | 'stoves' | 'fridges and stoves' | null}
+ * @returns {{ heading: string, body: string } | null}
  */
-export function inStoreAppliance(search, products) {
+export function inStoreNotice(search, products) {
 	const query = search ?? '';
 	if (FURNITURE.test(query) || UNCONFIRMED.test(query)) return null;
 
@@ -39,7 +41,16 @@ export function inStoreAppliance(search, products) {
 	const fridges = FRIDGE.test(query) && !listed(FRIDGE);
 	const stoves = STOVE.test(query) && !listed(STOVE);
 
-	if (fridges && stoves) return 'fridges and stoves';
-	if (fridges) return 'fridges';
-	return stoves ? 'stoves' : null;
+	if (fridges || stoves) {
+		const kinds = [fridges && 'fridges', stoves && 'stoves'].filter(Boolean).join(' and ');
+		return { heading: `We sell ${kinds} at the store.`, body: "Call for what's in stock." };
+	}
+
+	if (FREEZER.test(query) && !FRIDGE.test(query) && !listed(FREEZER)) {
+		return {
+			heading: "We don't sell freezers on their own.",
+			body: "We do sell fridges at the store. Call for what's in stock."
+		};
+	}
+	return null;
 }
