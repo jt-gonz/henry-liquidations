@@ -1,13 +1,20 @@
 <script>
 	import { jsonLd } from '$lib/utils/jsonLd.js';
+	// Self-hosted Inter (variable weight). The CSS only declares the font;
+	// each language subset downloads on demand via unicode-range. The Latin
+	// file is preloaded below since every page needs it.
+	import '@fontsource-variable/inter/wght.css';
+	import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import AdminUndoToast from '$lib/components/admin/AdminUndoToast.svelte';
+	import HolidayBanner from '$lib/components/seasonal/HolidayBanner.svelte';
+	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
 	import { OPENING_HOURS_SPEC } from '$lib/constants/hours.js';
-	import { PUBLIC_SUPABASE_URL, PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
+	import { PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
 
 	injectAnalytics();
 
@@ -18,6 +25,11 @@
 	// length and noise there.
 	let isAdminRoute = $derived($page.url.pathname.startsWith('/admin'));
 	let showFooter = $derived(!isAdminRoute);
+
+	// Christmas / New Year's theme — date-driven, storefront only.
+	// Switch off or preview in $lib/constants/seasonal.js.
+	const holiday = activeHoliday();
+	let showHoliday = $derived(!!holiday && !isAdminRoute);
 
 	// Microsoft Clarity (heatmaps, scrollmaps, session replay, rage-click
 	// detection) — see the Design Signal Playbook. Public storefront only —
@@ -70,12 +82,8 @@
 	/>
 	<link rel="shortcut icon" href="/favicon.ico?v=4" />
 	<link rel="manifest" href="/manifest.json" />
+	<link rel="preload" href={interLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
 	<meta name="theme-color" content="#2B2420" />
-	<!-- Product photos are served from Supabase storage — preconnect so the
-	     first above-the-fold image (hero/ProductCard) doesn't pay full
-	     DNS+TLS latency on top of the request itself. -->
-	<link rel="preconnect" href={PUBLIC_SUPABASE_URL} crossorigin="anonymous" />
-	<link rel="dns-prefetch" href={PUBLIC_SUPABASE_URL} />
 	{@html `<script type="application/ld+json">${localBusinessJsonLd}</script>`}
 	{#if showClarity}
 		{@html `<script type="text/javascript">
@@ -89,6 +97,9 @@
 </svelte:head>
 
 <div class="flex min-h-screen flex-col">
+	{#if showHoliday && holiday}
+		<HolidayBanner {holiday} />
+	{/if}
 	<Navbar />
 	<main class="flex-1">
 		{@render children()}

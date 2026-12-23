@@ -4,8 +4,8 @@
 	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import { formatDescriptionHtml } from '$lib/utils/description.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
-	import { fade, scale } from 'svelte/transition';
 	import { getColorName } from '$lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
 	import { replaceState, goto } from '$app/navigation';
@@ -90,7 +90,9 @@
 	// ("King Bed Frame - Dresser - Mirror") never start with it, so
 	// they're shown in full either way.
 	let finishPrefix = $derived(
-		data.set ? data.set.name.replace(/\s*(Bedroom|Appliance|Accessories|Occasional)\s*Set.*/i, '').trim() : ''
+		data.set
+			? data.set.name.replace(/\s*(Bedroom|Appliance|Accessories|Occasional)\s*Set.*/i, '').trim()
+			: ''
 	);
 	/** @param {any} m */
 	function pieceLabel(m) {
@@ -103,10 +105,13 @@
 	/** @param {any} m */
 	function bundleSavings(m) {
 		if (!m.bundle_component_ids?.length) return null;
-		const componentTotal = m.bundle_component_ids.reduce((/** @type {number} */ sum, /** @type {string} */ id) => {
-			const c = members.find((x) => x.id === id);
-			return sum + (c ? Number(c.price) : 0);
-		}, 0);
+		const componentTotal = m.bundle_component_ids.reduce(
+			(/** @type {number} */ sum, /** @type {string} */ id) => {
+				const c = members.find((x) => x.id === id);
+				return sum + (c ? Number(c.price) : 0);
+			},
+			0
+		);
 		const savings = componentTotal - Number(m.price);
 		return savings > 0.01 ? savings : null;
 	}
@@ -121,6 +126,8 @@
 		url.searchParams.set('item', m.slug);
 		replaceState(url, {});
 	}
+
+	let productCondition = $derived(conditionForCategory(product.category));
 
 	let onSale = $derived(!!product.compare_at_price && product.compare_at_price > product.price);
 	let discountPercent = $derived(
@@ -155,7 +162,7 @@
 					: 'https://schema.org/OutOfStock',
 				// Owner rule: appliances are used, furniture is new. Derived from
 				// category; omitted (undefined) when the category is unrecognised.
-				itemCondition: conditionForCategory(product.category)?.schema,
+				itemCondition: productCondition?.schema,
 				url: canonicalUrl || undefined
 			}
 		})
@@ -217,15 +224,37 @@
 		selectedColor = product.colors?.[0] ?? null;
 	});
 
-	// Lightbox
+	// Lightbox (native <dialog>, opened with showModal()).
 	let showLightbox = $state(false);
+	/** @type {HTMLDialogElement | undefined} */
+	let lightboxEl = $state();
 
 	function openLightbox() {
+		if (images.length === 0 || mainImageFailed) return;
 		showLightbox = true;
+		lightboxEl?.showModal();
 	}
 
 	function closeLightbox() {
-		showLightbox = false;
+		lightboxEl?.close();
+	}
+
+	// Swipe left/right to change photos (gallery and lightbox).
+	let touchStartX = 0;
+	let touchStartY = 0;
+	/** @param {TouchEvent} e */
+	function handleTouchStart(e) {
+		touchStartX = e.changedTouches[0].clientX;
+		touchStartY = e.changedTouches[0].clientY;
+	}
+	/** @param {TouchEvent} e */
+	function handleTouchEnd(e) {
+		const dx = e.changedTouches[0].clientX - touchStartX;
+		const dy = e.changedTouches[0].clientY - touchStartY;
+		// Mostly-horizontal swipes of 40px+ only, so vertical page scrolling still works.
+		if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+		if (dx < 0) nextImage();
+		else prevImage();
 	}
 
 	function nextImage() {
@@ -304,7 +333,9 @@
 	<nav aria-label="Breadcrumb" class="mb-8">
 		<ol role="list" class="flex items-center space-x-2">
 			<li>
-				<a href="/shop" class="text-sm font-medium text-brand-mid hover:text-brand-dark">Shop</a>
+				<a href="/shop" class="text-sm font-medium text-brand-mid-text hover:text-brand-dark"
+					>Shop</a
+				>
 			</li>
 			<li>
 				<svg
@@ -325,57 +356,84 @@
 	<div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
 		<!-- Product Image Gallery -->
 		<div class="flex flex-col gap-4">
-			<!-- Main Image -->
+			<!-- Main Image. The image itself is the zoom button; the arrows are
+			     siblings (not nested inside it) so each control is its own
+			     button. Arrows are always shown on touch-size screens, where
+			     there is no hover; swipe also changes photos there. -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="group relative aspect-square w-full cursor-zoom-in overflow-hidden rounded-[var(--radius-xl)] border border-brand-light bg-brand-bg object-cover shadow-card"
-				onclick={openLightbox}
-				onkeydown={(e) => e.key === 'Enter' && openLightbox()}
-				role="button"
-				tabindex="0"
-				aria-label="View full size image"
+				class="group relative aspect-square w-full overflow-hidden rounded-[var(--radius-xl)] border border-brand-light bg-brand-bg shadow-card"
+				ontouchstart={handleTouchStart}
+				ontouchend={handleTouchEnd}
 			>
-				{#if images.length > 0 && !mainImageFailed}
-					<img
-						src={currentImage}
-						alt={product.name}
-						class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-						loading="eager"
-						fetchpriority="high"
-						onerror={() => markImageFailed(currentImageIndex)}
-					/>
-				{:else}
-					<div class="flex h-full w-full flex-col items-center justify-center gap-2 text-brand-mid">
+				<button
+					type="button"
+					class="block h-full w-full cursor-zoom-in"
+					onclick={openLightbox}
+					aria-label="View full size image{images.length > 1
+						? ` (${currentImageIndex + 1} of ${images.length})`
+						: ''}"
+				>
+					{#if images.length > 0 && !mainImageFailed}
+						<img
+							src={imageUrl(currentImage, 1080)}
+							srcset={imageSrcset(currentImage, 1600)}
+							sizes="(min-width: 1280px) 608px, (min-width: 1024px) 50vw, 100vw"
+							alt={product.name}
+							class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+							loading="eager"
+							fetchpriority="high"
+							onerror={() => markImageFailed(currentImageIndex)}
+						/>
+					{:else}
+						<span
+							class="flex h-full w-full flex-col items-center justify-center gap-2 text-brand-mid-text"
+						>
+							<svg
+								class="h-12 w-12"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+								stroke-width="1.5"
+								aria-hidden="true"
+							>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M21 8.25V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V8.25A2.25 2.25 0 015.25 6h13.5A2.25 2.25 0 0121 8.25z"
+								/>
+							</svg>
+							<span class="text-sm font-medium">No Image Available</span>
+						</span>
+					{/if}
+
+					<span
+						class="absolute right-4 bottom-4 rounded-full bg-white/90 p-2 text-brand-dark opacity-70 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100"
+						aria-hidden="true"
+					>
 						<svg
-							class="h-12 w-12"
+							xmlns="http://www.w3.org/2000/svg"
 							fill="none"
 							viewBox="0 0 24 24"
-							stroke="currentColor"
 							stroke-width="1.5"
+							stroke="currentColor"
+							class="h-5 w-5"
 						>
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
-								d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M21 8.25V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V8.25A2.25 2.25 0 015.25 6h13.5A2.25 2.25 0 0121 8.25z"
-							/>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M8.25 9.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"
+								d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
 							/>
 						</svg>
-						<span class="text-sm font-medium">No Image Available</span>
-					</div>
-				{/if}
+					</span>
+				</button>
 
 				<!-- Navigation arrows (only show if multiple images) -->
 				{#if images.length > 1}
 					<button
 						type="button"
-						class="absolute top-1/2 left-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-brand-dark opacity-0 shadow-md transition-opacity group-hover:opacity-100 hover:bg-white"
-						onclick={(e) => {
-							e.stopPropagation();
-							prevImage();
-						}}
+						class="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+						onclick={prevImage}
 						aria-label="Previous image"
 					>
 						<svg
@@ -385,6 +443,7 @@
 							stroke-width="2"
 							stroke="currentColor"
 							class="h-5 w-5"
+							aria-hidden="true"
 						>
 							<path
 								stroke-linecap="round"
@@ -395,11 +454,8 @@
 					</button>
 					<button
 						type="button"
-						class="absolute top-1/2 right-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-brand-dark opacity-0 shadow-md transition-opacity group-hover:opacity-100 hover:bg-white"
-						onclick={(e) => {
-							e.stopPropagation();
-							nextImage();
-						}}
+						class="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+						onclick={nextImage}
 						aria-label="Next image"
 					>
 						<svg
@@ -409,32 +465,13 @@
 							stroke-width="2"
 							stroke="currentColor"
 							class="h-5 w-5"
+							aria-hidden="true"
 						>
 							<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
 						</svg>
 					</button>
 				{/if}
-
-				<div
-					class="absolute right-4 bottom-4 rounded-full bg-white/90 p-2 text-brand-dark opacity-70 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100"
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke-width="1.5"
-						stroke="currentColor"
-						class="h-5 w-5"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
-						/>
-					</svg>
-				</div>
 			</div>
-
 			<!-- Thumbnail Gallery -->
 			{#if images.length > 1}
 				<div class="flex gap-2 overflow-x-auto pb-2">
@@ -451,7 +488,7 @@
 						>
 							{#if failedImages.has(index)}
 								<div
-									class="flex h-full w-full items-center justify-center bg-brand-bg text-brand-mid"
+									class="flex h-full w-full items-center justify-center bg-brand-bg text-brand-mid-text"
 								>
 									<svg
 										class="h-6 w-6"
@@ -469,7 +506,7 @@
 								</div>
 							{:else}
 								<img
-									src={img}
+									src={imageUrl(img, 192)}
 									alt="{product.name} - view {index + 1}"
 									class="h-full w-full object-cover"
 									loading="lazy"
@@ -488,9 +525,24 @@
 			     "White Bedroom Set") with the selected piece as a subtitle —
 			     the piece selector below is what actually picks the item. -->
 			{#if data.set}
-				<p class="text-sm font-semibold tracking-wide text-brand-mid uppercase">{data.set.name}</p>
+				<p class="text-sm font-semibold tracking-wide text-brand-mid-text uppercase">
+					{data.set.name}
+				</p>
 			{/if}
 			<h1 class="text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">{product.name}</h1>
+			{#if productCondition}
+				<!-- Visible condition, from the same rule as the JSON-LD itemCondition
+				     (appliances used, furniture new). -->
+				<p class="mt-2 flex items-center gap-2 text-sm text-brand-mid-text">
+					<span
+						class="rounded-[var(--radius-sm)] bg-brand-light/60 px-2 py-0.5 font-semibold text-brand-dark"
+						>{productCondition.label}</span
+					>
+					{#if productCondition.label === 'Used'}
+						<span>This appliance is pre-owned.</span>
+					{/if}
+				</p>
+			{/if}
 
 			{#if isAdmin}
 				<AdminProductControls
@@ -509,7 +561,7 @@
 					${Number(product.price).toFixed(2)}
 				</p>
 				{#if onSale}
-					<p class="text-lg text-brand-mid line-through">
+					<p class="text-lg text-brand-mid-text line-through">
 						${Number(product.compare_at_price).toFixed(2)}
 					</p>
 					<span
@@ -613,14 +665,16 @@
 								<span class="min-w-0">
 									<span class="block truncate font-medium text-brand-dark">{pieceLabel(m)}</span>
 									{#if isBundle}
-										<span class="text-xs text-brand-mid"
+										<span class="text-xs text-brand-mid-text"
 											>Bundle{savings ? ` — save $${savings.toFixed(2)}` : ''}</span
 										>
 									{:else if !m.in_stock}
 										<span class="text-xs text-red-600">Sold out</span>
 									{/if}
 								</span>
-								<span class="shrink-0 font-semibold text-brand-brown">${Number(m.price).toFixed(2)}</span>
+								<span class="shrink-0 font-semibold text-brand-brown-text"
+									>${Number(m.price).toFixed(2)}</span
+								>
 							</button>
 						{/each}
 					</div>
@@ -633,7 +687,7 @@
 					<div class="flex items-center justify-between">
 						<h3 class="text-sm font-bold text-brand-dark">Color</h3>
 						{#if selectedColor}
-							<span class="text-sm text-brand-mid">{getColorName(selectedColor)}</span>
+							<span class="text-sm text-brand-mid-text">{getColorName(selectedColor)}</span>
 						{/if}
 					</div>
 					<div class="mt-2 flex items-center space-x-3">
@@ -713,117 +767,102 @@
 	</div>
 </div>
 
-{#if showLightbox}
-	<div
-		class="relative z-50 transition-opacity"
-		aria-labelledby="modal-title"
-		role="dialog"
-		aria-modal="true"
-		transition:fade={{ duration: 200 }}
-	>
-		<div class="fixed inset-0 bg-black/90 transition-opacity"></div>
+<!-- Native modal dialog: the browser handles Escape, traps focus inside
+     while open and returns focus to the image button on close. -->
+<dialog
+	bind:this={lightboxEl}
+	class="m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/90"
+	aria-label="{product.name} photos"
+	onclose={() => (showLightbox = false)}
+	onkeydown={(e) => {
+		if (e.key === 'ArrowLeft') prevImage();
+		else if (e.key === 'ArrowRight') nextImage();
+	}}
+>
+	{#if showLightbox}
+		<!-- Clicking the dark area around the photo closes it (Escape and the
+		     Close button do the same for keyboard users). -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div
+			class="relative flex h-[100dvh] w-screen items-center justify-center p-4"
+			onclick={(e) => {
+				if (e.target === e.currentTarget) closeLightbox();
+			}}
+			ontouchstart={handleTouchStart}
+			ontouchend={handleTouchEnd}
+		>
+			<img
+				src={imageUrl(currentImage, 1600)}
+				srcset={imageSrcset(currentImage, 1600)}
+				sizes="100vw"
+				alt={product.name}
+				class="max-h-[90vh] max-w-full rounded-md object-contain"
+			/>
 
-		<div class="fixed inset-0 z-10 overflow-y-auto">
-			<div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-				<!-- Modal panel -->
-				<div
-					class="relative transform overflow-hidden rounded-[var(--radius-xl)] bg-transparent text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-5xl"
-					transition:scale={{ duration: 300, start: 0.95 }}
-					onclick={closeLightbox}
-					onkeydown={(e) => e.key === 'Enter' && closeLightbox()}
-					role="button"
-					tabindex="0"
+			<button
+				type="button"
+				class="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white"
+				onclick={closeLightbox}
+				aria-label="Close"
+			>
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					fill="none"
+					viewBox="0 0 24 24"
+					stroke-width="1.5"
+					stroke="currentColor"
+					class="h-6 w-6"
+					aria-hidden="true"
 				>
-					<button
-						type="button"
-						class="absolute top-4 right-4 z-20 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 focus:outline-none"
-						onclick={(e) => {
-							e.stopPropagation();
-							closeLightbox();
-						}}
+					<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+				</svg>
+			</button>
+
+			{#if images.length > 1}
+				<button
+					type="button"
+					class="absolute top-1/2 left-4 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white"
+					onclick={prevImage}
+					aria-label="Previous image"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke-width="2"
+						stroke="currentColor"
+						class="h-6 w-6"
+						aria-hidden="true"
 					>
-						<span class="sr-only">Close</span>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 24 24"
-							stroke-width="1.5"
-							stroke="currentColor"
-							class="h-6 w-6"
-						>
-							<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-						</svg>
-					</button>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+					</svg>
+				</button>
+				<button
+					type="button"
+					class="absolute top-1/2 right-4 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white"
+					onclick={nextImage}
+					aria-label="Next image"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke-width="2"
+						stroke="currentColor"
+						class="h-6 w-6"
+						aria-hidden="true"
+					>
+						<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+					</svg>
+				</button>
 
-					<!-- Lightbox Navigation -->
-					{#if images.length > 1}
-						<button
-							type="button"
-							class="absolute top-1/2 left-4 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70"
-							onclick={(e) => {
-								e.stopPropagation();
-								prevImage();
-							}}
-							aria-label="Previous image"
-						>
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								fill="none"
-								viewBox="0 0 24 24"
-								stroke-width="2"
-								stroke="currentColor"
-								class="h-6 w-6"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									d="M15.75 19.5L8.25 12l7.5-7.5"
-								/>
-							</svg>
-						</button>
-						<button
-							type="button"
-							class="absolute top-1/2 right-4 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70"
-							onclick={(e) => {
-								e.stopPropagation();
-								nextImage();
-							}}
-							aria-label="Next image"
-						>
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								fill="none"
-								viewBox="0 0 24 24"
-								stroke-width="2"
-								stroke="currentColor"
-								class="h-6 w-6"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									d="M8.25 4.5l7.5 7.5-7.5 7.5"
-								/>
-							</svg>
-						</button>
-
-						<!-- Image counter -->
-						<div
-							class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-sm text-white"
-						>
-							{currentImageIndex + 1} / {images.length}
-						</div>
-					{/if}
-
-					<img
-						src={currentImage}
-						alt={product.name}
-						class="mx-auto max-h-[90vh] w-auto rounded-md object-contain"
-						onclick={(e) => e.stopPropagation()}
-						onkeydown={() => {}}
-						role="presentation"
-					/>
-				</div>
-			</div>
+				<p
+					class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-2 text-sm text-white"
+					aria-live="polite"
+				>
+					{currentImageIndex + 1} / {images.length}
+				</p>
+			{/if}
 		</div>
-	</div>
-{/if}
+	{/if}
+</dialog>

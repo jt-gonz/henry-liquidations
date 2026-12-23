@@ -218,6 +218,9 @@ export async function POST({ request, url }) {
 			cancel_url: `${url.origin}/checkout/cancel`,
 			// Collect customer email on Stripe's hosted page
 			customer_creation: 'if_required',
+			// Phone is needed to schedule a delivery or reach a pickup customer
+			// (the shipping policy promises a call). Stripe shows it as required.
+			phone_number_collection: { enabled: true },
 			...(fulfillmentMethod === 'ship'
 				? { shipping_address_collection: { allowed_countries: ['US'] } }
 				: {}),

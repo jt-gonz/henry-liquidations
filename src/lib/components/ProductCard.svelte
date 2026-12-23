@@ -4,6 +4,7 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
+	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 
 	/**
 	 * @type {{
@@ -142,7 +143,7 @@
 		<div class="relative aspect-square overflow-hidden bg-brand-bg">
 			{#if showPlaceholder}
 				<div
-					class="flex h-full w-full flex-col items-center justify-center gap-2 bg-brand-light/20 text-brand-mid"
+					class="flex h-full w-full flex-col items-center justify-center gap-2 bg-brand-light/20 text-brand-mid-text"
 				>
 					<svg
 						class="h-10 w-10"
@@ -171,7 +172,9 @@
 					aria-hidden="true"
 				></div>
 				<img
-					src={displayImage}
+					src={imageUrl(displayImage, 640)}
+					srcset={imageSrcset(displayImage, 828)}
+					sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
 					alt={name}
 					class="relative h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105 {imageLoaded
 						? 'opacity-100'

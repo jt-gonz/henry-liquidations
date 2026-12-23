@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
+import { getActiveCategories } from '$lib/server/categories.js';
 
 /**
  * Of a set's members, picks a sensible default to show first: the
@@ -45,17 +46,17 @@ export async function load({ params, url }) {
 	/** @param {string} category */
 	async function loadCategoryLabel(category) {
 		if (!category) return category;
-		const { data } = await supabase
-			.from('categories')
-			.select('label')
-			.eq('value', category)
-			.eq('is_active', true)
-			.maybeSingle();
-		return data?.label ?? category;
+		const categories = await getActiveCategories();
+		return categories.find((c) => c.value === category)?.label ?? category;
 	}
 
-	// ── 1. Is this a set's own slug? ───────────────────────────────
-	const { data: set } = await supabase.from('product_sets').select('*').eq('slug', slug).maybeSingle();
+	// ── 1. Is this a set's own slug, or a plain product's? ─────────
+	// Both lookups are independent, so run them together instead of
+	// waiting for the set lookup to miss before looking up the product.
+	const [{ data: set }, { data: product, error: dbError }] = await Promise.all([
+		supabase.from('product_sets').select('*').eq('slug', slug).maybeSingle(),
+		supabase.from('products').select('*').eq('slug', slug).maybeSingle()
+	]);
 
 	if (set) {
 		const { data: rawMembers, error: membersError } = await supabase
@@ -67,7 +68,10 @@ export async function load({ params, url }) {
 			throw error(404, 'Product not found');
 		}
 
-		const members = await withComputedStock(supabase, rawMembers);
+		const [members, categoryLabel] = await Promise.all([
+			withComputedStock(supabase, rawMembers),
+			loadCategoryLabel(set.category)
+		]);
 		const itemParam = url.searchParams.get('item');
 		const selected = members.find((m) => m.slug === itemParam) ?? pickDefaultMember(members);
 
@@ -75,18 +79,12 @@ export async function load({ params, url }) {
 			members,
 			selectedId: selected.id,
 			set,
-			categoryLabel: await loadCategoryLabel(set.category),
+			categoryLabel,
 			canonicalUrl: `${url.origin}/product/${set.slug}`
 		};
 	}
 
-	// ── 2. Plain product lookup ─────────────────────────────────────
-	const { data: product, error: dbError } = await supabase
-		.from('products')
-		.select('*')
-		.eq('slug', slug)
-		.maybeSingle();
-
+	// ── 2. Plain product lookup (fetched above) ──────────────────────
 	if (dbError || !product) {
 		throw error(404, 'Product not found');
 	}
@@ -111,13 +109,16 @@ export async function load({ params, url }) {
 
 	// ── 3. Standalone product with no set-mates — render exactly as a
 	// normal single product always has. ─────────────────────────────
-	const [withStock] = await withComputedStock(supabase, [product]);
+	const [[withStock], categoryLabel] = await Promise.all([
+		withComputedStock(supabase, [product]),
+		loadCategoryLabel(product.category)
+	]);
 
 	return {
 		members: [withStock],
 		selectedId: withStock.id,
 		set: null,
-		categoryLabel: await loadCategoryLabel(product.category),
+		categoryLabel,
 		canonicalUrl: `${url.origin}${url.pathname}`
 	};
 }

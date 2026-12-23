@@ -2,6 +2,7 @@ import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
 import { buildProductQuery } from '$lib/server/productFilters.js';
 import { prioritizeImages } from '$lib/server/productImages.js';
+import { getActiveCategories } from '$lib/server/categories.js';
 
 const NEW_ARRIVALS_LIMIT = 8;
 
@@ -20,18 +21,14 @@ export async function load({ url }) {
 	const [
 		{ data: quotes, error: quotesError },
 		{ data: newArrivalsPool, error: newArrivalsError },
-		{ data: categories }
+		categories
 	] = await Promise.all([
 		supabase.from('quotes').select('*').order('created_at', { ascending: false }).limit(6),
 		// Fetch a larger pool than needed so products with a broken/missing
 		// image can be pushed to the back rather than shrinking the section.
 		newArrivalsQuery.limit(NEW_ARRIVALS_LIMIT * 3),
 		// Active categories also drive the homepage "Shop by category" tiles.
-		supabase
-			.from('categories')
-			.select('value, label, slug, sort_order')
-			.eq('is_active', true)
-			.order('sort_order', { ascending: true })
+		getActiveCategories()
 	]);
 
 	if (quotesError) {

@@ -1,6 +1,7 @@
 <script>
 	import { goto } from '$app/navigation';
 	import { debounce } from '$lib/utils/debounce.js';
+	import { imageUrl } from '$lib/utils/image.js';
 
 	/**
 	 * @type {{
@@ -29,20 +30,36 @@
 	/** @type {HTMLDivElement | undefined} */
 	let rootEl = $state();
 
+	/** In-flight suggestion request, cancelled when a newer one starts. */
+	/** @type {AbortController | null} */
+	let pending = null;
+
 	const runSearch = debounce(async (/** @type {string} */ query) => {
+		// Cancel the previous request so a slow, older response can't
+		// overwrite results for what the shopper has typed since.
+		pending?.abort();
+		pending = null;
+
 		if (!query.trim()) {
 			results = [];
 			status = 'idle';
 			return;
 		}
 
+		const controller = new AbortController();
+		pending = controller;
 		status = 'loading';
 		try {
-			const res = await fetch(`/api/products?search=${encodeURIComponent(query)}&limit=5`);
+			const res = await fetch(
+				`/api/products?suggest=1&search=${encodeURIComponent(query)}&limit=5`,
+				{ signal: controller.signal }
+			);
 			const json = await res.json();
+			if (controller.signal.aborted) return;
 			results = json.products ?? [];
 			status = results.length > 0 ? 'results' : 'empty';
 		} catch (e) {
+			if (controller.signal.aborted) return;
 			console.error('Search suggestion fetch failed:', e);
 			results = [];
 			status = 'empty';
@@ -70,9 +87,15 @@
 		close();
 	}
 
-	function close() {
+	/** Hide the suggestions only; the search box (and any overlay around it) stays open. */
+	function closeDropdown() {
 		open = false;
 		activeIndex = -1;
+	}
+
+	/** Hide the suggestions and tell the parent the search is done (after navigating or Escape). */
+	function close() {
+		closeDropdown();
 		onClose?.();
 	}
 
@@ -99,11 +122,14 @@
 </script>
 
 <div class="relative w-full" bind:this={rootEl}>
-	<div class="relative">
+	<!-- z-50 keeps the input above the outside-click backdrop (z-40), so
+	     tapping back into the box to edit doesn't count as an outside click. -->
+	<div class="relative z-50">
 		<svg
-			class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-brand-mid"
+			class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-brand-mid-text"
 			viewBox="0 0 20 20"
 			fill="currentColor"
+			aria-hidden="true"
 		>
 			<path
 				fill-rule="evenodd"
@@ -114,7 +140,8 @@
 		<input
 			{id}
 			bind:this={inputEl}
-			type="text"
+			type="search"
+			aria-label="Search products"
 			{placeholder}
 			bind:value
 			oninput={handleInput}
@@ -131,15 +158,16 @@
 			type="button"
 			class="fixed inset-0 z-40 cursor-default"
 			aria-label="Close search suggestions"
-			onclick={close}
+			tabindex="-1"
+			onclick={closeDropdown}
 		></button>
 		<div
 			class="absolute top-full right-0 left-0 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-[var(--radius-xl)] border border-brand-light bg-white py-2 shadow-popover"
 		>
 			{#if status === 'loading'}
-				<p class="px-4 py-3 text-sm text-brand-mid">Searching…</p>
+				<p class="px-4 py-3 text-sm text-brand-mid-text">Searching…</p>
 			{:else if status === 'empty'}
-				<p class="px-4 py-3 text-sm text-brand-mid">No matches for "{value}"</p>
+				<p class="px-4 py-3 text-sm text-brand-mid-text">No matches for "{value}"</p>
 			{:else if status === 'results'}
 				{#each results as result, i (result.id)}
 					<a
@@ -154,7 +182,7 @@
 						>
 							{#if result.image_url?.[0]}
 								<img
-									src={result.image_url[0]}
+									src={imageUrl(result.image_url[0], 96)}
 									alt=""
 									class="h-full w-full object-cover"
 									loading="lazy"
@@ -162,7 +190,7 @@
 							{/if}
 						</span>
 						<span class="min-w-0 flex-1 truncate font-medium text-brand-dark">{result.name}</span>
-						<span class="shrink-0 font-medium text-brand-brown"
+						<span class="shrink-0 font-medium text-brand-brown-text"
 							>${Number(result.price).toFixed(2)}</span
 						>
 					</a>
@@ -173,7 +201,7 @@
 				<a
 					href={seeAllHref()}
 					onclick={close}
-					class="mt-1 block border-t border-brand-light px-4 py-2.5 text-sm font-semibold text-brand-brown hover:text-brand-dark"
+					class="mt-1 block border-t border-brand-light px-4 py-2.5 text-sm font-semibold text-brand-brown-text hover:text-brand-dark"
 				>
 					See all results for "{value}"
 				</a>

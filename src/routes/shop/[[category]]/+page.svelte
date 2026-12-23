@@ -7,6 +7,8 @@
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { SALES_FINAL_LABEL } from '$lib/constants/policy.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { debounce } from '$lib/utils/debounce.js';
 	import { page } from '$app/stores';
@@ -55,6 +57,22 @@
 	let washerDryer = $state(data.filters?.washerDryer ?? false);
 	let sortBy = $state(data.filters?.sort ?? 'newest');
 	let moreFiltersOpen = $state(false);
+
+	// Phones: the filter bar slides away while scrolling down the grid and
+	// comes back on any scroll up, so it doesn't permanently cover a third
+	// of the screen. Larger screens keep it pinned (see the bar's classes).
+	let filterBarHidden = $state(false);
+	$effect(() => {
+		let lastY = window.scrollY;
+		const onScroll = () => {
+			const y = window.scrollY;
+			if (Math.abs(y - lastY) < 8) return;
+			filterBarHidden = y > lastY && y > 300 && !moreFiltersOpen;
+			lastY = y;
+		};
+		window.addEventListener('scroll', onScroll, { passive: true });
+		return () => window.removeEventListener('scroll', onScroll);
+	});
 
 	let currentCategoryLabel = $derived.by(() => {
 		if (washerDryer) return 'Washers & Dryers';
@@ -307,6 +325,12 @@
 	});
 </script>
 
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && moreFiltersOpen) moreFiltersOpen = false;
+	}}
+/>
+
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
@@ -335,7 +359,9 @@
 		{#if currentCategoryLabel !== 'Shop Collection'}
 			<nav aria-label="Breadcrumb" class="mb-3">
 				<ol role="list" class="flex items-center gap-2 text-sm">
-					<li><a href="/shop" class="font-medium text-brand-mid hover:text-brand-dark">Shop</a></li>
+					<li>
+						<a href="/shop" class="font-medium text-brand-mid-text hover:text-brand-dark">Shop</a>
+					</li>
 					<li class="text-brand-light" aria-hidden="true">/</li>
 					<li>
 						<span class="font-medium text-brand-dark" aria-current="page"
@@ -348,22 +374,26 @@
 		<h1 class="text-4xl font-bold tracking-tight text-brand-dark">
 			{currentCategoryLabel}
 		</h1>
-		<p class="mt-4 text-base text-brand-mid">
+		<p class="mt-4 text-base text-brand-mid-text">
 			{pageDescription}
 		</p>
 	</div>
 
 	<!-- ── Top filter bar: search + category pill rail + sort ───────────── -->
 	<div
-		class="sticky top-[73px] z-30 -mx-4 mt-6 space-y-3 bg-brand-bg/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+		class="sticky top-[69px] z-30 -mx-4 mt-6 space-y-3 bg-brand-bg/95 px-4 py-3 backdrop-blur-sm transition-transform duration-200 sm:top-[73px] sm:-mx-6 sm:translate-y-0 sm:px-6 lg:-mx-8 lg:px-8 {filterBarHidden
+			? 'max-sm:-translate-y-full'
+			: ''}"
 	>
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+		<!-- One row at every width (search, filters, sort) to keep the bar short on phones. -->
+		<div class="flex flex-row items-center gap-2 sm:gap-3">
 			<!-- Search -->
 			<div class="relative flex-1">
 				<svg
-					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-brand-mid"
+					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-brand-mid-text"
 					viewBox="0 0 20 20"
 					fill="currentColor"
+					aria-hidden="true"
 				>
 					<path
 						fill-rule="evenodd"
@@ -373,18 +403,19 @@
 				</svg>
 				<input
 					id="search"
-					type="text"
-					placeholder="Search products..."
+					type="search"
+					aria-label="Search products"
+					placeholder="Search…"
 					bind:value={searchQuery}
 					oninput={applyFiltersDebounced}
-					class="block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2.5 pr-9 pl-9 text-sm text-brand-dark placeholder-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+					class="block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2.5 pr-11 pl-9 text-sm text-brand-dark placeholder-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
 				/>
 				{#if searchQuery}
 					<button
 						type="button"
 						onclick={clearSearch}
 						aria-label="Clear search"
-						class="absolute top-1/2 right-2.5 -translate-y-1/2 text-brand-mid hover:text-brand-dark"
+						class="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-brand-mid-text hover:text-brand-dark"
 					>
 						<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
 							<path
@@ -404,16 +435,22 @@
 						variant="outline"
 						size="md"
 						onclick={() => (moreFiltersOpen = !moreFiltersOpen)}
-						class="min-h-11 !bg-white"
+						aria-expanded={moreFiltersOpen}
+						class="min-h-11 min-w-11 !bg-white max-sm:!px-3"
 					>
-						<svg class="h-4 w-4 text-brand-mid" viewBox="0 0 20 20" fill="currentColor">
+						<svg
+							class="h-4 w-4 text-brand-mid-text"
+							viewBox="0 0 20 20"
+							fill="currentColor"
+							aria-hidden="true"
+						>
 							<path
 								fill-rule="evenodd"
 								d="M2.628 1.601C5.028 1.206 7.49 1 10 1s4.973.206 7.372.601a.75.75 0 01.628.74v2.288a2.25 2.25 0 01-.659 1.59l-4.682 4.683a2.25 2.25 0 00-.659 1.59v3.037c0 .684-.31 1.33-.844 1.757l-1.937 1.55A.75.75 0 018 18.25v-5.757a2.25 2.25 0 00-.659-1.591L2.659 6.22A2.25 2.25 0 012 4.629V2.34a.75.75 0 01.628-.74z"
 								clip-rule="evenodd"
 							/>
 						</svg>
-						More filters
+						<span class="max-sm:sr-only">More filters</span>
 						{#if moreFiltersActiveCount > 0}
 							<span class="rounded-full bg-brand-brown px-1.5 py-0.5 text-[10px] text-white"
 								>{moreFiltersActiveCount}</span
@@ -430,7 +467,9 @@
 							onclick={() => (moreFiltersOpen = false)}
 						></button>
 						<div
-							class="absolute top-full right-0 z-50 mt-2 w-72 space-y-5 rounded-[var(--radius-lg)] border border-brand-light bg-white p-5 shadow-xl"
+							role="group"
+							aria-label="More filters"
+							class="absolute top-full right-0 z-50 mt-2 w-72 space-y-5 rounded-[var(--radius-lg)] border border-brand-light bg-white p-5 shadow-xl max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto"
 						>
 							<div>
 								<span
@@ -440,28 +479,30 @@
 								<div class="flex items-center gap-2">
 									<div class="relative flex-1">
 										<span
-											class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-brand-mid"
+											class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-brand-mid-text"
 											>$</span
 										>
 										<input
 											type="number"
 											min="0"
 											placeholder="Min"
+											aria-label="Minimum price"
 											bind:value={minPrice}
 											oninput={applyFiltersDebounced}
 											class="block w-full rounded-[var(--radius-sm)] border border-brand-light bg-brand-bg py-2 pr-2 pl-6 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 										/>
 									</div>
-									<span class="text-brand-mid">–</span>
+									<span class="text-brand-mid-text">–</span>
 									<div class="relative flex-1">
 										<span
-											class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-brand-mid"
+											class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-brand-mid-text"
 											>$</span
 										>
 										<input
 											type="number"
 											min="0"
 											placeholder="Max"
+											aria-label="Maximum price"
 											bind:value={maxPrice}
 											oninput={applyFiltersDebounced}
 											class="block w-full rounded-[var(--radius-sm)] border border-brand-light bg-brand-bg py-2 pr-2 pl-6 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
@@ -501,7 +542,7 @@
 					id="sort-by"
 					bind:value={sortBy}
 					onchange={handleSortChange}
-					class="min-h-11 rounded-[var(--radius-md)] border border-brand-light bg-white px-3 py-2.5 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+					class="min-h-11 max-w-32 rounded-[var(--radius-md)] border border-brand-light bg-white px-3 py-2.5 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none sm:max-w-none"
 				>
 					<option value="newest">Newest</option>
 					<option value="price_asc">Price: Low to High</option>
@@ -552,14 +593,16 @@
 	<!-- Active filter chips — always visible, one tap to remove -->
 	{#if hasActiveFilters}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
-			<span class="text-xs font-semibold tracking-wide text-brand-mid uppercase">Filtering by</span>
+			<span class="text-xs font-semibold tracking-wide text-brand-mid-text uppercase"
+				>Filtering by</span
+			>
 			{#each activeFilterChips as chip (chip.key)}
 				<Chip label={chip.label} removable onRemove={chip.remove} />
 			{/each}
 			<button
 				type="button"
 				onclick={clearFilters}
-				class="text-xs font-medium text-brand-mid underline decoration-dotted underline-offset-2 hover:text-brand-dark"
+				class="text-xs font-medium text-brand-mid-text underline decoration-dotted underline-offset-2 hover:text-brand-dark"
 			>
 				Clear all
 			</button>
@@ -568,7 +611,7 @@
 
 	<!-- ── Product Grid ───────────────────────────────────────────────── -->
 	<div class="mt-6">
-		<p class="mb-4 text-sm text-brand-mid">
+		<p class="mb-4 text-sm text-brand-mid-text">
 			{#if total > 0}
 				Showing <span class="font-medium text-brand-dark">{products.length}</span> of
 				<span class="font-medium text-brand-dark">{total}</span> products
@@ -577,12 +620,12 @@
 
 		{#if products.length === 0}
 			<div class="flex flex-col items-center gap-5 py-16 text-center">
-				<p class="text-brand-mid">No products match your criteria.</p>
+				<p class="text-brand-mid-text">No products match your criteria.</p>
 				{#if hasActiveFilters}
 					<Button variant="outline" onclick={clearFilters}>Clear all filters</Button>
 				{/if}
 				<div class="flex flex-wrap justify-center gap-2">
-					<span class="w-full text-xs font-semibold tracking-wide text-brand-mid uppercase">
+					<span class="w-full text-xs font-semibold tracking-wide text-brand-mid-text uppercase">
 						Or browse a category
 					</span>
 					{#each categories.slice(0, 6) as cat (cat.id)}
@@ -610,6 +653,8 @@
 						created_at={product.created_at}
 						colors={product.colors}
 						priority={i < 4}
+						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}
 						bundle_component_ids={product.bundle_component_ids}
@@ -622,11 +667,11 @@
 			{#if hasMore}
 				<div bind:this={sentinel} class="flex justify-center py-8">
 					{#if loading}
-						<p class="text-sm text-brand-mid">Loading more products...</p>
+						<p class="text-sm text-brand-mid-text">Loading more products...</p>
 					{/if}
 				</div>
 			{:else if products.length > 0}
-				<p class="py-8 text-center text-sm text-brand-light">
+				<p class="py-8 text-center text-sm text-brand-mid-text">
 					You've seen all {products.length} products.
 				</p>
 			{/if}

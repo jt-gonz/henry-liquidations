@@ -12,7 +12,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"test": "node --test scripts/delivery.test.js scripts/delivery-quote.test.js scripts/setup.test.js scripts/security-checkout.test.js scripts/admin-products.test.js"
+		"test": "node --test scripts/delivery.test.js scripts/delivery-quote.test.js scripts/setup.test.js scripts/security-checkout.test.js scripts/delivery-address.test.js scripts/admin-products.test.js"
 	},
 	"devDependencies": {
 		"@dotenvx/dotenvx": "^1.52.0",
@@ -41,8 +41,10 @@
 		"vite": "^7.3.1"
 	},
 	"dependencies": {
+		"@fontsource-variable/inter": "^5.3.2",
 		"@supabase/supabase-js": "^2.95.3",
 		"@vercel/analytics": "^2.0.1",
+		"@vercel/functions": "^4.0.4",
 		"stripe": "^20.3.1",
 		"us-zips": "2022.9.1"
 	}

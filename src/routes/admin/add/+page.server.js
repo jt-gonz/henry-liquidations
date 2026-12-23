@@ -131,6 +131,10 @@ export const actions = {
 				.from('product-images')
 				.upload(fileName, imageFile, {
 					contentType: imageFile.type,
+					// File names are unique per upload (slug + timestamp), so the
+					// file at a given URL never changes — let browsers and the CDN
+					// keep it for a year instead of Supabase's 1-hour default.
+					cacheControl: '31536000',
 					upsert: false
 				});
 

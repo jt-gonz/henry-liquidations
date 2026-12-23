@@ -15,7 +15,7 @@
 
 const APPLIANCE_PATTERN = /appliance/;
 const FURNITURE_PATTERN =
-	/bedroom|living room|dining|occasional|accent|recliner|tv stand|sofa|sectional|furniture/;
+	/bedroom|bunk bed|day bed|living room|dining|occasional|accent|recliner|tv stand|sofa|sectional|stool|furniture/;
 
 /**
  * @param {string | null | undefined} category

@@ -100,7 +100,7 @@
 						<tr>
 							<td class="py-3 pr-3 pl-4 text-gray-700"><strong>In-Store Pickup</strong></td>
 							<td class="px-3 py-3 text-gray-600">Ready in 24 hours</td>
-							<td class="px-3 py-3 font-semibold text-brand-mid">Free</td>
+							<td class="px-3 py-3 font-semibold text-brand-mid-text">Free</td>
 						</tr>
 					</tbody>
 				</table>
@@ -207,17 +207,17 @@
 			</p>
 			<ul class="mt-3 space-y-2 text-base text-gray-600">
 				<li class="flex items-center gap-2">
-					<span class="text-brand-mid">📧</span>
+					<span class="text-brand-mid-text">📧</span>
 					<a
 						href="mailto:support@henrysliquidation.com"
-						class="text-brand-mid underline hover:text-brand-dark"
+						class="text-brand-mid-text underline hover:text-brand-dark"
 					>
 						support@henrysliquidation.com
 					</a>
 				</li>
 				<li class="flex items-center gap-2">
-					<span class="text-brand-mid">📞</span>
-					<a href="tel:+17659772492" class="text-brand-mid underline hover:text-brand-dark">
+					<span class="text-brand-mid-text">📞</span>
+					<a href="tel:+17659772492" class="text-brand-mid-text underline hover:text-brand-dark">
 						(765) 977-2492
 					</a>
 				</li>
