@@ -1,10 +1,9 @@
 import { json, text } from '@sveltejs/kit';
 import Stripe from 'stripe';
-import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$env/static/private';
+import { env } from '$env/dynamic/private';
+import { stripe } from '$lib/server/stripe.js';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { fulfillCheckoutSession } from '$lib/server/fulfillOrder.js';
-
-const stripe = new Stripe(STRIPE_SECRET_KEY);
 
 /**
  * POST /api/webhooks/stripe
@@ -22,6 +21,13 @@ const stripe = new Stripe(STRIPE_SECRET_KEY);
  * @type {import('./$types').RequestHandler}
  */
 export async function POST({ request }) {
+	// An empty secret would accept forged events, so refuse to run without one.
+	const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
+	if (!webhookSecret) {
+		console.error('STRIPE_WEBHOOK_SECRET is not set');
+		return text('Webhook is not configured', { status: 500 });
+	}
+
 	const body = await request.text();
 	const signature = request.headers.get('stripe-signature');
 
@@ -32,7 +38,7 @@ export async function POST({ request }) {
 	/** @type {Stripe.Event} */
 	let event;
 	try {
-		event = stripe.webhooks.constructEvent(body, signature, STRIPE_WEBHOOK_SECRET);
+		event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
 	} catch (err) {
 		console.error('Webhook signature verification failed:', /** @type {Error} */ (err).message);
 		return text('Invalid signature', { status: 400 });

@@ -31,3 +31,10 @@ test('production without a recognisable live key cannot take real payments', () 
 		assert.equal(canTakeRealPayments(key, 'production'), false);
 	}
 });
+
+test('no key means no checkout anywhere', () => {
+	for (const env of ['production', 'preview', undefined]) {
+		assert.equal(canTakeRealPayments('', env), false);
+		assert.equal(canTakeRealPayments(undefined, env), false);
+	}
+});

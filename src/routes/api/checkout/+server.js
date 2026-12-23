@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import Stripe from 'stripe';
-import { STRIPE_SECRET_KEY } from '$env/static/private';
+import { stripe } from '$lib/server/stripe.js';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { getColorName } from '$lib/constants/colors.js';
 import { computeAvailability, fetchComponentsById, checkCartStock } from '$lib/server/stock.js';
@@ -8,8 +8,6 @@ import { getFulfillmentShipping } from '$lib/server/deliveryQuote.js';
 import { validateCartItems } from '$lib/server/cartValidation.js';
 import { computeSetup, setupStripeLines, setupMetadata } from '$lib/server/setupQuote.js';
 import { TAX_CODES, pickupCustomerParams } from '$lib/server/salesTax.js';
-
-const stripe = new Stripe(STRIPE_SECRET_KEY);
 
 /** Stripe's limit on a single metadata value. */
 const STRIPE_METADATA_VALUE_MAX = 500;
