@@ -4,6 +4,8 @@
 	import { clearCart } from '$lib/stores/cart.js';
 	import { track } from '@vercel/analytics';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
+	import { STORE_HOURS } from '$lib/constants/hours.js';
 
 	onMount(() => {
 		// Track successful purchase
@@ -32,8 +34,30 @@
 		</svg>
 	</div>
 	<h1 class="mt-6 text-3xl font-bold text-brand-dark">Thank you for your purchase!</h1>
-	<p class="mt-4 text-lg text-brand-mid-text">
-		Your order has been placed successfully. We'll have it ready for you shortly.
-	</p>
-	<Button href="/" size="lg" pill class="mt-10">Continue Shopping</Button>
+	<p class="mt-4 text-lg text-brand-mid-text">Your order has been placed.</p>
+
+	<div class="mt-8 rounded-lg border border-brand-light p-4 text-left text-brand-mid-text">
+		<h2 class="text-lg font-bold text-brand-dark">What happens next</h2>
+		<h3 class="mt-3 font-semibold text-brand-dark">If you chose delivery</h3>
+		<p class="mt-1">Our local team will contact you to schedule a drop-off time.</p>
+		<h3 class="mt-3 font-semibold text-brand-dark">If you chose pickup</h3>
+		<p class="mt-1">
+			Please call before you come so we can have your order ready. Bring a valid photo ID.
+		</p>
+	</div>
+
+	<div class="mt-6 text-sm text-brand-mid-text">
+		<p class="font-semibold text-brand-dark">{STORE_ADDRESS}</p>
+		<ul class="mt-1">
+			{#each STORE_HOURS as h (h.label)}
+				<li>{h.label}: {h.display}</li>
+			{/each}
+		</ul>
+		<a
+			href="tel:{STORE_PHONE_TEL}"
+			class="inline-flex min-h-11 items-center text-base font-semibold text-brand-brown-text underline"
+			>Call {STORE_PHONE_DISPLAY}</a
+		>
+	</div>
+	<Button href="/" size="lg" pill class="mt-8">Continue Shopping</Button>
 </div>

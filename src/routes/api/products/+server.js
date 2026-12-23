@@ -127,5 +127,10 @@ async function suggest(url, limit) {
 	const products = [...(data ?? [])].sort(
 		(a, b) => Number(hasReliableImage(b)) - Number(hasReliableImage(a))
 	);
+	// An empty dropdown offers these as somewhere else to go.
+	if (products.length === 0) {
+		const categories = await getActiveCategories();
+		return json({ products, categories: categories.map(({ label, slug }) => ({ label, slug })) });
+	}
 	return json({ products });
 }

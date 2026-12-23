@@ -1,3 +1,5 @@
+import { parseSearchTerms } from './searchTerms.js';
+
 /**
  * Shared product-listing filter/sort logic, used by the shop page load,
  * the infinite-scroll API, and the homepage's product pool queries — kept
@@ -39,14 +41,6 @@ export { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
  */
 function escapeOrValue(value) {
 	return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
-
-/**
- * Escapes POSIX regex metacharacters so a literal word can be dropped into a `~*` pattern.
- * @param {string} value
- */
-function escapeRegex(value) {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
@@ -146,27 +140,23 @@ export function buildProductQuery(client, filters = {}, options = {}) {
 	}
 
 	if (filters.search && filters.search.length > 0) {
-		// Match word-by-word (AND across words, OR across columns) instead of
-		// the whole phrase as one substring, so "bed queen" and "queen bed"
-		// both surface "Queen Bed Frame" regardless of word order. Each
-		// .or() call below becomes its own AND'd condition — chaining them
-		// is what gives the AND-of-ORs shape.
-		const words = filters.search.split(/\s+/).filter(Boolean).slice(0, 8);
+		// AND across the query's words, OR across each word's synonyms and
+		// columns (see searchTerms.js). Each .or() call is its own AND'd
+		// condition, so word order doesn't matter.
+		const groups = parseSearchTerms(filters.search);
 
-		for (const word of words) {
-			const likePattern = escapeOrValue(`%${word}%`);
-			// Category is matched as a whole word, not a plain substring —
-			// category values are underscore-joined collection names (e.g.
-			// "BEDROOM_COLLECTION"), and a substring match would make a common
-			// word like "bed" match nearly every bedroom product. Boundaries are
-			// start/end-of-string or an underscore (not `\y`, which treats `_`
-			// as a word character and so would never match "bedroom" inside
-			// "BEDROOM_COLLECTION"). Whole-word matching still lets "recliner"
-			// surface "RECLINER_COLLECTION" without needing the exact product name.
-			const categoryPattern = escapeOrValue(`(^|_)${escapeRegex(word)}($|_)`);
-			query = query.or(
-				`name.ilike.${likePattern},description.ilike.${likePattern},category.imatch.${categoryPattern}`
-			);
+		// Nothing searchable (only filler or punctuation): match nothing
+		// rather than the whole catalog.
+		if (groups.length === 0) query = query.in('id', []);
+
+		for (const { pattern, inDescription, category } of groups) {
+			const value = escapeOrValue(pattern);
+			const conditions = [`name.imatch.${value}`];
+			if (inDescription) conditions.push(`description.imatch.${value}`);
+			// Category values are underscore-joined (LIVING_ROOMS), so their
+			// patterns bound words with `_`, which `\m` treats as a letter.
+			if (category) conditions.push(`category.imatch.${escapeOrValue(category)}`);
+			query = query.or(conditions.join(','));
 		}
 
 		// A bundle's name is every one of its pieces strung together

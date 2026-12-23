@@ -5,15 +5,17 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
-	import { SALES_FINAL_LABEL, EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
+	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { page } from '$app/stores';
 
 	let { data } = $props();
 	let quotes = $derived(/** @type {any[]} */ (data.quotes) ?? []);
 	let newArrivals = $derived(/** @type {any[]} */ (data.newArrivals) ?? []);
+	let washerDryers = $derived(/** @type {any[]} */ (data.washerDryers) ?? []);
 	// Hero collage pulls real inventory photos instead of stock photography —
 	// only arrivals that actually have an image are eligible.
 	let heroProducts = $derived(newArrivals.filter((p) => p.image_url?.[0]).slice(0, 3));
@@ -124,17 +126,25 @@
 				stop by our Lafayette showroom.
 			</p>
 			<div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mt-10 sm:gap-x-6 sm:gap-y-4">
-				<Button href="/shop" pill size="lg" class="min-h-11 !px-4 !text-sm sm:!px-5 sm:!text-base"
-					>Shop Collection</Button
+				<Button
+					href="/shop/{WASHER_DRYER_SLUG}"
+					pill
+					size="lg"
+					class="min-h-11 !px-4 !text-sm sm:!px-5 sm:!text-base">Shop washers &amp; dryers</Button
 				>
 				<Button
-					href="tel:+17659772492"
+					href={categories.some((c) => c.slug === 'bedrooms') ? '/shop/bedrooms' : '/shop'}
 					pill
 					size="lg"
 					variant="outline"
-					class="min-h-11 !px-4 !text-sm sm:!px-5 sm:!text-base">Call (765) 977-2492</Button
+					class="min-h-11 !px-4 !text-sm sm:!px-5 sm:!text-base">Shop furniture</Button
 				>
 			</div>
+			<a
+				href="tel:+17659772492"
+				class="mt-2 inline-flex min-h-11 items-center font-semibold text-brand-brown-text underline underline-offset-2 hover:text-brand-dark"
+				>Call (765) 977-2492</a
+			>
 		</div>
 		{#if heroProducts.length > 0}
 			<div
@@ -193,6 +203,47 @@
 		{/if}
 	</div>
 
+	{#if washerDryers.length > 0}
+		<section
+			class="mx-auto max-w-7xl px-6 pb-16 sm:pb-20 lg:px-8"
+			aria-labelledby="washers-heading"
+		>
+			<h2
+				id="washers-heading"
+				class="text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl"
+			>
+				Washers &amp; Dryers
+			</h2>
+			<div class="mt-6 grid grid-cols-2 gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-4">
+				{#each washerDryers as product, i (product.id)}
+					<ProductCard
+						id={product.id}
+						name={product.name}
+						slug={product.slug}
+						price={Number(product.price)}
+						compare_at_price={product.compare_at_price != null
+							? Number(product.compare_at_price)
+							: null}
+						image_url={product.image_url}
+						category={product.categoryLabel || product.category}
+						in_stock={product.in_stock}
+						available_quantity={product.available_quantity}
+						created_at={product.created_at}
+						colors={product.colors}
+						priority={i < 2}
+						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+						productSet={product.product_sets}
+					/>
+				{/each}
+			</div>
+			<a
+				href="/shop/{WASHER_DRYER_SLUG}"
+				class="mt-6 block py-3 text-center text-sm font-bold text-brand-brown-text transition-colors hover:text-brand-dark"
+				>See all washers &amp; dryers →</a
+			>
+		</section>
+	{/if}
+
 	<!-- New Arrivals -->
 	{#if newArrivals.length > 0}
 		<section class="mx-auto max-w-7xl px-6 pb-20 lg:px-8">
@@ -226,9 +277,7 @@
 						available_quantity={product.available_quantity}
 						created_at={product.created_at}
 						colors={product.colors}
-						priority={i < 4}
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
-						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
 					/>
 				{/each}
@@ -241,7 +290,7 @@
 		</section>
 	{/if}
 
-	<!-- Shop by category: replaces the old Washers & Dryers grid, which repeated the New Arrivals items -->
+	<!-- Shop by category -->
 	<section class="bg-brand-accent/10 py-12 sm:py-20" aria-labelledby="categories-heading">
 		<div class="mx-auto max-w-7xl px-6 lg:px-8">
 			<p class="text-base leading-7 font-semibold text-brand-brown-text">Browse the store</p>
@@ -252,6 +301,24 @@
 				Shop by Category
 			</h2>
 			<ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+				<li>
+					<a
+						href="/shop/{WASHER_DRYER_SLUG}"
+						class="group flex min-h-24 flex-col justify-end gap-2.5 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
+					>
+						<CategoryIcon
+							category={WASHER_DRYER_SLUG}
+							class="h-6 w-6 shrink-0 text-brand-brown-text transition-colors group-hover:text-brand-brown sm:h-7 sm:w-7"
+						/>
+						<span class="flex items-end justify-between gap-1">
+							<span
+								class="min-w-0 text-sm font-bold text-brand-dark group-hover:text-brand-brown-text sm:text-base"
+								>Washers &amp; Dryers</span
+							>
+							<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
+						</span>
+					</a>
+				</li>
 				{#each categories as category (category.slug)}
 					<li>
 						<a
@@ -272,24 +339,6 @@
 						</a>
 					</li>
 				{/each}
-				<li>
-					<a
-						href="/shop/{WASHER_DRYER_SLUG}"
-						class="group flex min-h-24 flex-col justify-end gap-2.5 rounded-[var(--radius-xl)] bg-brand-bg p-3 shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30 sm:p-5"
-					>
-						<CategoryIcon
-							category={WASHER_DRYER_SLUG}
-							class="h-6 w-6 shrink-0 text-brand-brown-text transition-colors group-hover:text-brand-brown sm:h-7 sm:w-7"
-						/>
-						<span class="flex items-end justify-between gap-1">
-							<span
-								class="min-w-0 text-sm font-bold text-brand-dark group-hover:text-brand-brown-text sm:text-base"
-								>Washers &amp; Dryers</span
-							>
-							<span aria-hidden="true" class="shrink-0 text-brand-brown-text">→</span>
-						</span>
-					</a>
-				</li>
 			</ul>
 		</div>
 	</section>
@@ -376,6 +425,7 @@
 							</div>
 						{/each}
 					</dl>
+					<HolidayHours />
 				</div>
 
 				<!-- Address -->

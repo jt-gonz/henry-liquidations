@@ -17,6 +17,7 @@ export const COLOR_NAMES = {
 	// Grays
 	'#000000': 'Black',
 	'#333333': 'Dark Gray',
+	'#36454F': 'Charcoal',
 	'#666666': 'Medium Gray',
 	'#808080': 'Gray',
 	'#999999': 'Light Gray',
@@ -27,11 +28,15 @@ export const COLOR_NAMES = {
 	'#F5F5F5': 'White Smoke',
 	'#F5F5DC': 'Beige',
 	'#FFFFFF': 'White',
+	'#FFFFF0': 'Ivory',
+	'#EAE0C8': 'Pearl',
 
 	// Browns
 	'#373D20': 'Olive Drab',
 
 	'#766153': 'Taupe',
+	'#964B00': 'Brown',
+	'#C2B280': 'Sand',
 	'#BCBD8B': 'Sage',
 	'#8B4513': 'Saddle Brown',
 	'#A0522D': 'Sienna',

@@ -4,6 +4,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import SearchBar from '$lib/components/SearchBar.svelte';
 	import Logo from '$lib/components/Logo.svelte';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 
 	/** @type {{ class?: string }} */
 	let { class: className = '' } = $props();
@@ -116,8 +117,28 @@
 					</button>
 
 					<a
+						href="tel:{STORE_PHONE_TEL}"
+						aria-label="Call {STORE_PHONE_DISPLAY}"
+						class="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 hover:text-white sm:hidden"
+					>
+						<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+							<path
+								fill-rule="evenodd"
+								d="M2 3.5A1.5 1.5 0 013.5 2h1.148a1.5 1.5 0 011.465 1.175l.716 3.223a1.5 1.5 0 01-1.052 1.767l-.933.267c-.41.117-.643.555-.48.95a11.542 11.542 0 006.254 6.254c.395.163.833-.07.95-.48l.267-.933a1.5 1.5 0 011.767-1.052l3.223.716A1.5 1.5 0 0118 15.352V16.5a1.5 1.5 0 01-1.5 1.5H15c-1.149 0-2.263-.15-3.326-.43A13.022 13.022 0 012.43 8.326 13.019 13.019 0 012 5V3.5z"
+								clip-rule="evenodd"
+							/>
+						</svg>
+					</a>
+					<a
+						href="tel:{STORE_PHONE_TEL}"
+						class="hidden items-center rounded-full px-3 py-2 text-base font-medium whitespace-nowrap text-white/90 transition-colors hover:text-white lg:inline-flex"
+					>
+						{STORE_PHONE_DISPLAY}
+					</a>
+
+					<a
 						href="/"
-						class="inline-flex min-h-11 items-center rounded-full px-2.5 py-2 text-sm font-medium text-white/90 transition-colors hover:text-white sm:min-h-0 sm:px-3 sm:text-base {isActive(
+						class="hidden min-h-11 items-center rounded-full px-2.5 py-2 text-sm font-medium text-white/90 transition-colors hover:text-white sm:inline-flex sm:min-h-0 sm:px-3 sm:text-base {isActive(
 							'/'
 						)
 							? 'bg-white/10 text-white'

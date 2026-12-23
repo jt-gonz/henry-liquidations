@@ -7,13 +7,20 @@
 	import { getColorName } from '$lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
 	import { replaceState } from '$app/navigation';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
+	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
+	import FulfilmentInfo from '$lib/components/product/FulfilmentInfo.svelte';
+	import StickyBuyBar from '$lib/components/product/StickyBuyBar.svelte';
 
 	/** @type {{ data: { members: any[], selectedId: string, set: any, categoryLabel: string, canonicalUrl: string } }} */
 	let { data } = $props();
 	let members = $derived(data.members);
 	let categoryLabel = $derived(data.categoryLabel);
 	let canonicalUrl = $derived(data.canonicalUrl ?? '');
-	let added = $state(false);
+	// Which piece + color was just added; a different choice can be added again.
+	let addedKey = $state(/** @type {string | null} */ (null));
+	/** @type {HTMLDivElement | undefined} */
+	let buyEl = $state();
 
 	// Which member is currently shown/purchasable. Re-syncs only when
 	// `data` itself changes (a real navigation to a different product),
@@ -22,6 +29,7 @@
 	let selectedId = $state(data.selectedId);
 	$effect(() => {
 		selectedId = data.selectedId;
+		addedKey = null;
 	});
 	let product = $derived(members.find((m) => m.id === selectedId) ?? members[0]);
 
@@ -72,6 +80,7 @@
 	function selectMember(id) {
 		if (id === selectedId) return;
 		selectedId = id;
+		addedKey = null;
 		const m = members.find((x) => x.id === id);
 		if (!m) return;
 		const url = new URL(window.location.href);
@@ -176,6 +185,9 @@
 		selectedColor = product.colors?.[0] ?? null;
 	});
 
+	let cartKey = $derived(`${product.id}:${selectedColor}`);
+	let added = $derived(addedKey === cartKey);
+
 	// Lightbox (native <dialog>, opened with showModal()).
 	let showLightbox = $state(false);
 	/** @type {HTMLDialogElement | undefined} */
@@ -229,6 +241,8 @@
 	}
 
 	function handleAddToCart() {
+		// The button stays focusable after adding, so ignore repeat taps.
+		if (added) return;
 		addToCart({
 			id: product.id,
 			name: product.name,
@@ -247,10 +261,7 @@
 			color: selectedColor ?? 'none'
 		});
 
-		added = true;
-		setTimeout(() => {
-			added = false;
-		}, 2000);
+		addedKey = cartKey;
 	}
 
 	/** @type {Record<string, string>} */
@@ -292,7 +303,7 @@
 </svelte:head>
 
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-	<nav aria-label="Breadcrumb" class="mb-8">
+	<nav aria-label="Breadcrumb" class="mb-4 sm:mb-8">
 		<ol role="list" class="flex items-center space-x-2">
 			<li>
 				<a href="/shop" class="text-sm font-medium text-brand-mid-text hover:text-brand-dark"
@@ -482,7 +493,7 @@
 		</div>
 
 		<!-- Product Info -->
-		<div class="mt-10 px-4 sm:mt-16 sm:px-0 lg:mt-0">
+		<div class="mt-6 sm:mt-10 lg:mt-0">
 			<!-- When this is a set, the heading is the set's own name (e.g.
 			     "White Bedroom Set") with the selected piece as a subtitle —
 			     the piece selector below is what actually picks the item. -->
@@ -506,7 +517,7 @@
 				</p>
 			{/if}
 
-			<div class="mt-3 flex items-end gap-4">
+			<div class="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
 				<p class="text-3xl font-medium tracking-tight text-brand-brown">
 					${Number(product.price).toFixed(2)}
 				</p>
@@ -551,48 +562,6 @@
 				</div>
 			</div>
 
-			<!-- Description with formatted newlines -->
-			<div class="mt-6 space-y-4 text-base text-gray-600">
-				{#if product.description}
-					<div class="leading-relaxed whitespace-pre-line">
-						{@html formatDescription(product.description)}
-					</div>
-				{:else}
-					<p>No description available.</p>
-				{/if}
-			</div>
-
-			<!-- Category Tag (below description) -->
-			{#if categoryLabel}
-				<div class="mt-4">
-					<span
-						class="inline-flex items-center rounded-full bg-brand-bg px-3 py-1 text-xs font-semibold tracking-wide text-brand-dark uppercase"
-					>
-						{categoryLabel}
-					</span>
-				</div>
-			{/if}
-
-			<!-- Dimensions -->
-			{#if product.dimensions}
-				<div class="mt-6 border-t border-brand-light pt-4">
-					<h3 class="text-sm font-bold text-brand-dark">Dimensions</h3>
-					<ul class="mt-2 space-y-1 text-sm text-gray-600">
-						{#if product.dimensions.width}
-							<li>Width: {product.dimensions.width}{unitLabels[product.dimensions.unit] ?? '"'}</li>
-						{/if}
-						{#if product.dimensions.height}
-							<li>
-								Height: {product.dimensions.height}{unitLabels[product.dimensions.unit] ?? '"'}
-							</li>
-						{/if}
-						{#if product.dimensions.depth}
-							<li>Depth: {product.dimensions.depth}{unitLabels[product.dimensions.unit] ?? '"'}</li>
-						{/if}
-					</ul>
-				</div>
-			{/if}
-
 			<!-- Piece / bundle selector — only for sets with more than one
 			     member. Picking one swaps price/description/stock/images
 			     and retargets Add to Cart, no page reload. -->
@@ -613,13 +582,13 @@
 									: 'border-brand-light hover:border-brand-mid'}"
 							>
 								<span class="min-w-0">
-									<span class="block truncate font-medium text-brand-dark">{pieceLabel(m)}</span>
-									{#if isBundle}
+									<span class="block font-medium text-brand-dark">{pieceLabel(m)}</span>
+									{#if !m.in_stock}
+										<span class="text-xs text-red-600">Sold out</span>
+									{:else if isBundle}
 										<span class="text-xs text-brand-mid-text"
 											>Bundle{savings ? ` — save $${savings.toFixed(2)}` : ''}</span
 										>
-									{:else if !m.in_stock}
-										<span class="text-xs text-red-600">Sold out</span>
 									{/if}
 								</span>
 								<span class="shrink-0 font-semibold text-brand-brown-text"
@@ -663,18 +632,20 @@
 			{/if}
 
 			<!-- Add to Cart -->
-			<div class="mt-8 flex">
+			<div class="mt-6">
 				{#if product.in_stock}
-					<div class="flex flex-1 flex-col sm:flex-row sm:items-center sm:gap-6">
+					<div bind:this={buyEl}>
 						<button
+							type="button"
 							onclick={handleAddToCart}
-							class="flex max-w-xs flex-1 items-center justify-center rounded-md border border-transparent bg-brand-brown px-8 py-3 text-base font-medium text-white transition-colors duration-200 hover:bg-brand-dark focus:ring-2 focus:ring-brand-brown focus:ring-offset-2 focus:ring-offset-brand-bg focus:outline-none sm:w-full {added
-								? 'bg-green-600 hover:bg-green-700'
-								: ''}"
+							aria-disabled={added}
+							class="flex min-h-12 w-full items-center justify-center rounded-md border border-transparent px-8 py-3 text-base font-medium text-white transition-colors duration-200 focus:ring-2 focus:ring-brand-brown focus:ring-offset-2 focus:ring-offset-brand-bg focus:outline-none sm:max-w-sm {added
+								? 'cursor-default bg-green-700'
+								: 'bg-brand-brown hover:bg-brand-dark'}"
 						>
 							{#if added}
 								<span class="flex items-center gap-2">
-									<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+									<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 										<path
 											fill-rule="evenodd"
 											d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -689,20 +660,89 @@
 						</button>
 					</div>
 				{:else}
-					<button
-						disabled
-						class="flex w-full cursor-not-allowed items-center justify-center rounded-md border border-transparent bg-brand-bg px-8 py-3 text-base font-medium text-gray-400"
+					<p class="font-semibold text-brand-dark">This item has sold.</p>
+					<a
+						href="/shop"
+						class="mt-2 flex min-h-12 w-full items-center justify-center rounded-md bg-brand-brown px-8 py-3 text-base font-medium text-white hover:bg-brand-dark sm:max-w-sm"
+						>Browse similar items</a
 					>
-						Sold Out
-					</button>
+				{/if}
+
+				<div role="status">
+					{#if added}
+						<div
+							class="mt-3 rounded-[var(--radius-lg)] border border-green-700 bg-green-50 p-4 sm:max-w-sm"
+						>
+							<p class="font-semibold text-brand-dark">{product.name} is in your cart.</p>
+							<a
+								href="/cart"
+								class="mt-3 flex min-h-11 items-center justify-center rounded-md bg-brand-dark px-4 py-2 text-base font-medium text-white hover:bg-brand-brown"
+								>View cart and check out</a
+							>
+							<a
+								href="/shop"
+								class="mt-1 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-brown-text underline"
+								>Keep shopping</a
+							>
+						</div>
+					{/if}
+				</div>
+
+				{#if product.in_stock && EXCHANGE_ONLY_LABEL}
+					<p class="mt-3 text-sm text-brand-mid-text">{EXCHANGE_ONLY_LABEL}.</p>
+				{/if}
+				<a
+					href="tel:{STORE_PHONE_TEL}"
+					class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-brown-text underline"
+					>Questions? Call {STORE_PHONE_DISPLAY}</a
+				>
+			</div>
+
+			{#if product.in_stock}
+				<FulfilmentInfo />
+			{/if}
+
+			<!-- Description with formatted newlines -->
+			<div class="mt-8 space-y-4 border-t border-brand-light pt-6 text-base text-gray-600">
+				{#if product.description}
+					<div class="leading-relaxed whitespace-pre-line">
+						{@html formatDescription(product.description)}
+					</div>
+				{:else}
+					<p>No description available.</p>
 				{/if}
 			</div>
 
-			<p class="mt-4 text-sm text-gray-600">
-				<a href="/delivery" class="font-semibold text-brand-brown-text underline"
-					>Delivery &amp; setup prices</a
-				>
-			</p>
+			<!-- Category Tag (below description) -->
+			{#if categoryLabel}
+				<div class="mt-4">
+					<span
+						class="inline-flex items-center rounded-full bg-brand-bg px-3 py-1 text-xs font-semibold tracking-wide text-brand-dark uppercase"
+					>
+						{categoryLabel}
+					</span>
+				</div>
+			{/if}
+
+			<!-- Dimensions -->
+			{#if product.dimensions}
+				<div class="mt-6 border-t border-brand-light pt-4">
+					<h3 class="text-sm font-bold text-brand-dark">Dimensions</h3>
+					<ul class="mt-2 space-y-1 text-sm text-gray-600">
+						{#if product.dimensions.width}
+							<li>Width: {product.dimensions.width}{unitLabels[product.dimensions.unit] ?? '"'}</li>
+						{/if}
+						{#if product.dimensions.height}
+							<li>
+								Height: {product.dimensions.height}{unitLabels[product.dimensions.unit] ?? '"'}
+							</li>
+						{/if}
+						{#if product.dimensions.depth}
+							<li>Depth: {product.dimensions.depth}{unitLabels[product.dimensions.unit] ?? '"'}</li>
+						{/if}
+					</ul>
+				</div>
+			{/if}
 
 			<section aria-labelledby="details-heading" class="mt-12 border-t border-brand-light pt-10">
 				<h2 id="details-heading" class="text-sm font-bold text-brand-dark">Additional Details</h2>
@@ -716,6 +756,17 @@
 		</div>
 	</div>
 </div>
+
+{#if product.in_stock}
+	<StickyBuyBar
+		target={buyEl}
+		name={product.name}
+		price={Number(product.price)}
+		{added}
+		hidden={showLightbox}
+		onadd={handleAddToCart}
+	/>
+{/if}
 
 <!-- Native modal dialog: the browser handles Escape, traps focus inside
      while open and returns focus to the image button on close. -->

@@ -11,7 +11,11 @@
 	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
-	import { OPENING_HOURS_SPEC } from '$lib/constants/hours.js';
+	import {
+		OPENING_HOURS_SPEC,
+		holidayHoursStatus,
+		specialHoursSpec
+	} from '$lib/constants/hours.js';
 	import { PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
 
 	injectAnalytics();
@@ -37,6 +41,8 @@
 		!isAdminRoute && $page.url.pathname !== '/login' && !!PUBLIC_CLARITY_PROJECT_ID
 	);
 
+	const specialHours = specialHoursSpec(holidayHoursStatus().upcoming);
+
 	// Sitewide LocalBusiness structured data — NAP matches Footer.svelte.
 	let localBusinessJsonLd = $derived(
 		JSON.stringify({
@@ -57,7 +63,8 @@
 				postalCode: '47904',
 				addressCountry: 'US'
 			},
-			openingHoursSpecification: OPENING_HOURS_SPEC
+			openingHoursSpecification: OPENING_HOURS_SPEC,
+			specialOpeningHoursSpecification: specialHours.length ? specialHours : undefined
 		})
 	);
 </script>

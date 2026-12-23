@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { newYearNumber } from '$lib/constants/seasonal.js';
+	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 
 	/** @type {{ holiday: 'christmas' | 'newyear' }} */
 	let { holiday } = $props();
@@ -35,13 +36,15 @@
 					icon: '🎄',
 					title: "Merry Christmas from Henry's!",
 					body: 'Find something for every home this holiday season.',
-					cta: 'Shop the season'
+					cta: 'Shop washers & dryers',
+					href: resolve('/shop/[[category]]', { category: WASHER_DRYER_SLUG })
 				}
 			: {
 					icon: '🎉',
 					title: `Happy New Year from Henry's!`,
 					body: `Start ${year} with a fresh look for less.`,
-					cta: 'Shop new arrivals'
+					cta: 'Shop new arrivals',
+					href: resolve('/shop')
 				}
 	);
 
@@ -58,7 +61,7 @@
 				<strong class="font-semibold">{copy.title}</strong>
 				<span class="hidden sm:inline">{copy.body}</span>
 				<a
-					href={resolve('/shop')}
+					href={copy.href}
 					class="ml-1 font-semibold whitespace-nowrap underline underline-offset-2"
 					>{copy.cta}<span aria-hidden="true">&nbsp;→</span></a
 				>
