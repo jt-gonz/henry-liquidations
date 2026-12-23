@@ -561,9 +561,12 @@
 			</div>
 		</div>
 
-		<!-- Category pill rail — Washers & Dryers pinned first, our best-seller -->
+		<!-- Category pill rail — All first, then Washers & Dryers, our best-seller -->
 		<div class="relative -mx-4 sm:-mx-6 lg:-mx-8">
 			<div class="flex gap-2 overflow-x-auto px-4 pb-1 sm:px-6 lg:px-8">
+				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')}>
+					<CategoryIcon category="ALL" class="h-4 w-4 shrink-0" />
+				</Chip>
 				<Chip
 					label="Washers & Dryers"
 					active={washerDryer}
@@ -571,9 +574,6 @@
 					href={categoryHref(WASHER_DRYER_SLUG)}
 				>
 					<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
-				</Chip>
-				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')}>
-					<CategoryIcon category="ALL" class="h-4 w-4 shrink-0" />
 				</Chip>
 				{#each categories as cat (cat.id)}
 					<Chip
