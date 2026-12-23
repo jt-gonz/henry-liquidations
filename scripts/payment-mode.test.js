@@ -19,8 +19,15 @@ test('previews and local dev keep test checkout', () => {
 	}
 });
 
-test('only the test key prefixes count', () => {
-	for (const key of ['', undefined, 'pk_test_abc', 'x_sk_test_abc']) {
-		assert.equal(canTakeRealPayments(key, 'production'), true);
+test('production without a recognisable live key cannot take real payments', () => {
+	for (const key of [
+		'',
+		undefined,
+		'pk_live_abc',
+		'x_sk_live_abc',
+		' sk_test_abc',
+		'"sk_test_abc"'
+	]) {
+		assert.equal(canTakeRealPayments(key, 'production'), false);
 	}
 });
