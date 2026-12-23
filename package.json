@@ -12,7 +12,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"test": "node --test scripts/delivery.test.js scripts/delivery-quote.test.js scripts/setup.test.js scripts/security-checkout.test.js scripts/delivery-address.test.js scripts/sales-tax.test.js"
+		"test": "node --test scripts/delivery.test.js scripts/delivery-quote.test.js scripts/setup.test.js scripts/security-checkout.test.js scripts/delivery-address.test.js scripts/admin-products.test.js scripts/sales-tax.test.js"
 	},
 	"devDependencies": {
 		"@dotenvx/dotenvx": "^1.52.0",

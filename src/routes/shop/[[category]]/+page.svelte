@@ -12,6 +12,7 @@
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { debounce } from '$lib/utils/debounce.js';
 	import { page } from '$app/stores';
+	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
 
 	let { data } = $props();
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
@@ -35,6 +36,11 @@
 	// not, which is exactly the gap this seeding closes.
 	/** @type {(import('$lib/types/database.js').ProductRow & { categoryLabel?: string, available_quantity?: number | null, product_sets?: { slug: string, name: string, member_count: number } | null })[]} */
 	let products = $state(data.products ?? []);
+	// Products an admin just deleted from this page (see AdminProductControls)
+	// disappear at once; Undo brings them back.
+	let visibleProducts = $derived(
+		$hiddenProductIds.size ? products.filter((p) => !$hiddenProductIds.has(p.id)) : products
+	);
 	let total = $state(/** @type {any} */ (data).total ?? 0);
 	let hasMore = $state(data.hasMore ?? false);
 	/** @type {string | null} */
@@ -631,7 +637,7 @@
 			</div>
 		{:else}
 			<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-				{#each products as product, i (product.id)}
+				{#each visibleProducts as product, i (product.id)}
 					<ProductCard
 						id={product.id}
 						name={product.name}
@@ -650,6 +656,9 @@
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
 						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
+						stock_quantity={product.stock_quantity}
+						bundle_component_ids={product.bundle_component_ids}
+						isAdmin={!!$page.data?.isAdmin}
 					/>
 				{/each}
 			</div>
