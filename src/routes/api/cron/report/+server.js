@@ -4,7 +4,7 @@ import { supabaseAdmin } from '$lib/server/supabase.js';
 import { getReportStats } from '$lib/server/reportStats.js';
 import { toISODate } from '$lib/server/reportPeriods.js';
 import { renderReportEmail } from '$lib/server/reportEmail.js';
-import { sendEmail } from '$lib/server/resend.js';
+import { deliverEmail, emailSettings } from '$lib/server/mailer.js';
 
 const SITE_NAME = "Henry's Liquidation Store";
 
@@ -34,13 +34,16 @@ export async function GET({ request, url }) {
 		return new Response('Unauthorized', { status: 401 });
 	}
 
-	// The email side (Resend account + domain verification) isn't set up
-	// yet — fail fast with a clear reason rather than computing stats we
-	// can't do anything with, or inserting a 'reports' row with no real
-	// recipient.
-	if (!env.REPORT_TO_EMAIL || !env.RESEND_FROM_EMAIL) {
+	// If no email sender is set up (Gmail app password, or Resend), fail fast
+	// with a clear reason rather than computing stats we can't do anything
+	// with, or inserting a 'reports' row with no real recipient.
+	const settings = emailSettings(env);
+	if (!env.REPORT_TO_EMAIL || !settings) {
 		return json(
-			{ error: 'Report email is not configured yet (RESEND_FROM_EMAIL / REPORT_TO_EMAIL).' },
+			{
+				error:
+					'Report email is not configured yet (REPORT_TO_EMAIL, plus GMAIL_USER / GMAIL_APP_PASSWORD or RESEND_API_KEY / RESEND_FROM_EMAIL).'
+			},
 			{ status: 503 }
 		);
 	}
@@ -77,7 +80,7 @@ export async function GET({ request, url }) {
 		const html = renderReportEmail({ siteName: SITE_NAME, kind: bounds.kind, label: bounds.label, metrics });
 		const subject = `${bounds.kind} report — ${SITE_NAME} — ${bounds.label}`;
 
-		await sendEmail({ from: env.RESEND_FROM_EMAIL, to: env.REPORT_TO_EMAIL, subject, html });
+		await deliverEmail(settings, { to: env.REPORT_TO_EMAIL, subject, html });
 
 		await supabaseAdmin.from('reports').insert({
 			period_type: period,
@@ -90,7 +93,12 @@ export async function GET({ request, url }) {
 
 		return json({ sent: true, period, label: bounds.label });
 	} catch (err) {
-		console.error('Owner report generation/send failed:', err);
+		// Mail errors can quote the recipient, so strip addresses before logging.
+		const message = String(/** @type {any} */ (err)?.message ?? err).replace(
+			/[^\s"'<>]+@[^\s"'<>]+/g,
+			'[email]'
+		);
+		console.error('Owner report generation/send failed:', message);
 		await supabaseAdmin.from('reports').insert({
 			period_type: period,
 			period_start: periodStartISO,
@@ -98,7 +106,7 @@ export async function GET({ request, url }) {
 			metrics: metrics ?? {},
 			recipient: env.REPORT_TO_EMAIL,
 			status: 'failed',
-			error_message: String(/** @type {any} */ (err)?.message ?? err)
+			error_message: message
 		});
 		return json({ error: 'Failed to generate or send report.' }, { status: 500 });
 	}

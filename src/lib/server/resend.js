@@ -8,10 +8,10 @@ import { env } from '$env/dynamic/private';
  * this key is optional until the Resend account is set up, and the static
  * form fails the entire production build if a referenced var is unset.
  *
- * @param {{ from: string, to: string, subject: string, html: string }} params
+ * @param {{ from: string, to: string, subject: string, html: string, text?: string }} params
  * @returns {Promise<{ id: string }>}
  */
-export async function sendEmail({ from, to, subject, html }) {
+export async function sendEmail({ from, to, subject, html, text }) {
 	if (!env.RESEND_API_KEY) {
 		throw new Error('RESEND_API_KEY is not configured.');
 	}
@@ -22,7 +22,7 @@ export async function sendEmail({ from, to, subject, html }) {
 			Authorization: `Bearer ${env.RESEND_API_KEY}`,
 			'Content-Type': 'application/json'
 		},
-		body: JSON.stringify({ from, to, subject, html })
+		body: JSON.stringify({ from, to, subject, html, text })
 	});
 
 	const body = await res.json();

@@ -1,4 +1,5 @@
 import { percentChange } from '$lib/server/reportStats.js';
+import { escapeHtml } from './escapeHtml.js';
 
 const COLORS = {
 	dark: '#2b2420',
@@ -59,11 +60,6 @@ function rankedList(rows, labelKey, valueKey, formatValue = count) {
 		)
 		.join('');
 	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody>${items}</tbody></table>`;
-}
-
-/** @param {string} s */
-function escapeHtml(s) {
-	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /**
