@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	HOLIDAY_HOURS,
-	STORE_HOURS,
 	holidayHoursStatus,
+	openStatus,
 	specialHoursSpec
 } from '../src/lib/constants/hours.js';
 import { legacyShopPath } from '../src/lib/utils/legacyRedirect.js';
@@ -17,16 +17,25 @@ const entries = [
 	{ date: '2027-05-31', label: 'C', display: 'Call us' }
 ];
 
-test('2026 holidays keep the regular hours for their weekday', () => {
-	assert.equal(HOLIDAY_HOURS.length, 4);
-	for (const e of HOLIDAY_HOURS) {
-		const day = at(`${e.date}T12:00:00Z`).toLocaleDateString('en-US', {
-			timeZone: 'UTC',
-			weekday: 'long'
-		});
-		const regular = STORE_HOURS.find((h) => h.days.includes(day));
-		assert.deepEqual([e.opens, e.closes], [regular.opens, regular.closes], e.label);
-	}
+test('2026 holiday hours match what the owner confirmed', () => {
+	assert.deepEqual(
+		HOLIDAY_HOURS.map((e) => [e.date, e.closed ? 'closed' : `${e.opens}-${e.closes}`]),
+		[
+			['2026-12-24', '10:00-15:00'],
+			['2026-12-25', 'closed'],
+			['2026-12-31', '10:00-15:00'],
+			['2027-01-01', 'closed']
+		]
+	);
+});
+
+test('open status follows the holiday hours', () => {
+	const text = (iso) => openStatus(at(iso))?.text;
+	assert.equal(text('2026-12-24T01:30:00Z'), 'Closed now, opens tomorrow at 10 AM'); // Dec 23, 8:30 PM
+	assert.equal(text('2026-12-24T16:00:00Z'), 'Open today until 3 PM');
+	assert.equal(text('2026-12-24T20:00:00Z'), 'Closed now'); // closed on Christmas
+	assert.equal(text('2026-12-25T17:00:00Z'), 'Closed now, opens tomorrow at 10 AM');
+	assert.equal(text('2027-01-01T17:00:00Z'), 'Closed now, opens tomorrow at 10 AM');
 });
 
 test('confirmed stays true after the last holiday, but not next year', () => {

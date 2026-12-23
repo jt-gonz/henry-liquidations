@@ -97,7 +97,8 @@ test('holiday hours appear in season', () => {
 	const { html, text } = renderPickupReadyEmail({ items, now: new Date('2026-12-23T17:00:00Z') });
 	for (const body of [html, text]) {
 		assert.ok(body.includes('Holiday hours'));
-		assert.ok(body.includes('Christmas Eve, Thu, Dec 24: 10 AM – 7 PM'));
+		assert.ok(body.includes('Christmas Eve, Thu, Dec 24: 10 AM – 3 PM'));
+		assert.ok(body.includes('Christmas Day, Fri, Dec 25: Closed'));
 	}
 });
 

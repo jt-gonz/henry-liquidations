@@ -8,6 +8,7 @@
 		STORE_EMAIL,
 		formatUsd
 	} from '$lib/constants/delivery.js';
+	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 
@@ -156,6 +157,7 @@
 						<li>{h.label}: {h.display}</li>
 					{/each}
 				</ul>
+				<HolidayHours />
 				<p class="text-sm text-gray-500 italic">
 					Please bring your order confirmation email and a valid photo ID.
 				</p>

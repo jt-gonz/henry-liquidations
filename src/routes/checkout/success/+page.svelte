@@ -5,6 +5,7 @@
 	import { track } from '@vercel/analytics';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
+	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 
 	onMount(() => {
@@ -53,6 +54,7 @@
 				<li>{h.label}: {h.display}</li>
 			{/each}
 		</ul>
+		<HolidayHours />
 		<a
 			href="tel:{STORE_PHONE_TEL}"
 			class="inline-flex min-h-11 items-center text-base font-semibold text-brand-brown-text underline"

@@ -41,14 +41,14 @@ export const OPENING_HOURS_SPEC = STORE_HOURS.map((h) => ({
  * @typedef {{ date: string, label: string, closed?: true, opens?: string, closes?: string, display?: string }} HolidayEntry
  */
 
-// Confirmed by the owner on Dec 23, 2026: regular hours on every holiday.
-// Update this each year, e.g. { date: 'YYYY-MM-DD', label: 'Name of day', closed: true }.
+// From the owner, Dec 23, 2026: the holiday flyer, with the open hours corrected
+// to 10 AM to 3 PM. Update this each year.
 /** @type {HolidayEntry[]} */
 export const HOLIDAY_HOURS = [
-	{ date: '2026-12-24', label: 'Christmas Eve', opens: '10:00', closes: '19:00' },
-	{ date: '2026-12-25', label: 'Christmas Day', opens: '10:00', closes: '20:00' },
-	{ date: '2026-12-31', label: "New Year's Eve", opens: '10:00', closes: '19:00' },
-	{ date: '2027-01-01', label: "New Year's Day", opens: '10:00', closes: '20:00' }
+	{ date: '2026-12-24', label: 'Christmas Eve', opens: '10:00', closes: '15:00' },
+	{ date: '2026-12-25', label: 'Christmas Day', closed: true },
+	{ date: '2026-12-31', label: "New Year's Eve", opens: '10:00', closes: '15:00' },
+	{ date: '2027-01-01', label: "New Year's Day", closed: true }
 ];
 
 /**
