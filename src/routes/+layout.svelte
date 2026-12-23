@@ -13,6 +13,8 @@
 	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
+	import { env } from '$env/dynamic/public';
+	import { googleAdsConfig, sendCallClick, startGoogleAds } from '$lib/utils/googleAds.js';
 	import {
 		OPENING_HOURS_SPEC,
 		holidayHoursStatus,
@@ -43,6 +45,19 @@
 		!isAdminRoute && $page.url.pathname !== '/login' && !!PUBLIC_CLARITY_PROJECT_ID
 	);
 
+	// Google Ads conversion tracking (see $lib/utils/googleAds.js). Same pages as
+	// Clarity, and inert until PUBLIC_GOOGLE_ADS_ID is set.
+	const googleAds = googleAdsConfig(env);
+	let showGoogleAds = $derived(!isAdminRoute && $page.url.pathname !== '/login');
+	$effect(() => {
+		if (showGoogleAds) startGoogleAds(googleAds, window);
+	});
+
+	/** @param {MouseEvent} event */
+	function handleClick(event) {
+		if (showGoogleAds) sendCallClick(googleAds, window, event);
+	}
+
 	const specialHours = specialHoursSpec(holidayHoursStatus().upcoming);
 
 	// Sitewide LocalBusiness structured data — NAP matches Footer.svelte.
@@ -69,6 +84,8 @@
 		})
 	);
 </script>
+
+<svelte:window onclick={handleClick} />
 
 <svelte:head>
 	<!-- Baseline fallback — routes with their own <svelte:head> override these per-field. -->

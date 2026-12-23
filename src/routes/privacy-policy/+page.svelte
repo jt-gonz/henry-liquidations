@@ -26,7 +26,7 @@
 
 <div class="mx-auto max-w-3xl px-6 py-16 sm:px-8">
 	<h1 class="text-4xl font-bold tracking-tight text-brand-dark sm:text-5xl">Privacy Policy</h1>
-	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> November 2026</p>
+	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> December 2026</p>
 	<p class="mt-4 text-base leading-7 text-gray-600">
 		This page explains what information <strong class="text-brand-dark"
 			>Henry's Liquidation Store</strong
@@ -96,6 +96,19 @@
 						class="text-brand-mid-text underline hover:text-brand-dark">Vercel's Privacy Policy</a
 					>.
 				</li>
+				<li>
+					<strong class="text-brand-dark">Ad measurement (Google Ads).</strong> When we advertise on
+					Google, a Google tag tells us whether an ad led to a purchase or a tap on our phone
+					number. For a purchase it sends Google the order amount and an order reference, never your
+					name, email, or address. See
+					<a
+						href="https://policies.google.com/technologies/partner-sites"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="text-brand-mid-text underline hover:text-brand-dark"
+						>how Google uses information from sites that use its services</a
+					>.
+				</li>
 			</ul>
 		</section>
 
@@ -105,8 +118,9 @@
 			<p class="mt-3 text-base leading-7 text-gray-600">
 				We use a small number of cookies: one anonymous id (described above) that lets us count
 				unique visitors without identifying you, your shopping cart (stored in your browser, not on
-				our servers), and cookies set by Microsoft Clarity to recognize a return visit within the
-				same session. We don't use advertising or cross-site retargeting cookies.
+				our servers), cookies set by Microsoft Clarity to recognize a return visit within the same
+				session, and Google Ads cookies that remember you arrived from one of our ads. We don't use
+				cookies to retarget you with ads on other sites.
 			</p>
 		</section>
 
@@ -135,6 +149,7 @@
 				<li><strong class="text-brand-dark">Supabase</strong> — our database host</li>
 				<li><strong class="text-brand-dark">Vercel</strong> — our web host</li>
 				<li><strong class="text-brand-dark">Microsoft Clarity</strong> — behavior analytics</li>
+				<li><strong class="text-brand-dark">Google Ads</strong> — ad measurement</li>
 			</ul>
 			<p class="mt-3 text-base leading-7 text-gray-600">
 				We don't sell, rent, or trade your information to any third party for marketing purposes.
