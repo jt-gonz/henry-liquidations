@@ -15,6 +15,7 @@
 		STORE_PHONE_TEL,
 		formatUsd
 	} from '$lib/constants/delivery.js';
+	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import { imageUrl } from '$lib/utils/image.js';
@@ -725,6 +726,7 @@
 									<li>{h.label}: {h.display}</li>
 								{/each}
 							</ul>
+							<HolidayHours />
 						</div>
 					{/if}
 					<p class="mt-2 text-center text-sm text-brand-mid-text">{EXCHANGE_ONLY_LABEL}</p>
