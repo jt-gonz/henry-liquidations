@@ -1,7 +1,12 @@
 // Run with: node --test scripts/holiday-hours.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLIDAY_HOURS, holidayHoursStatus, specialHoursSpec } from '../src/lib/constants/hours.js';
+import {
+	HOLIDAY_HOURS,
+	STORE_HOURS,
+	holidayHoursStatus,
+	specialHoursSpec
+} from '../src/lib/constants/hours.js';
 import { legacyShopPath } from '../src/lib/utils/legacyRedirect.js';
 
 const at = (iso) => new Date(iso);
@@ -12,8 +17,22 @@ const entries = [
 	{ date: '2027-05-31', label: 'C', display: 'Call us' }
 ];
 
-test('ships with no holiday entries', () => {
-	assert.deepEqual(HOLIDAY_HOURS, []);
+test('2026 holidays keep the regular hours for their weekday', () => {
+	assert.equal(HOLIDAY_HOURS.length, 4);
+	for (const e of HOLIDAY_HOURS) {
+		const day = at(`${e.date}T12:00:00Z`).toLocaleDateString('en-US', {
+			timeZone: 'UTC',
+			weekday: 'long'
+		});
+		const regular = STORE_HOURS.find((h) => h.days.includes(day));
+		assert.deepEqual([e.opens, e.closes], [regular.opens, regular.closes], e.label);
+	}
+});
+
+test('confirmed stays true after the last holiday, but not next year', () => {
+	const jan2 = holidayHoursStatus(at('2027-01-02T17:00:00Z'));
+	assert.deepEqual([jan2.inWindow, jan2.season.length, jan2.confirmed], [true, 0, true]);
+	assert.equal(holidayHoursStatus(at('2027-12-24T17:00:00Z')).confirmed, false);
 });
 
 test('window is Dec 23 to Jan 2 in Indianapolis time', () => {

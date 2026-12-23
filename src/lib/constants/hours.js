@@ -41,13 +41,20 @@ export const OPENING_HOURS_SPEC = STORE_HOURS.map((h) => ({
  * @typedef {{ date: string, label: string, closed?: true, opens?: string, closes?: string, display?: string }} HolidayEntry
  */
 
-// The owner fills this in, e.g. { date: 'YYYY-MM-DD', label: 'Name of day', closed: true }.
+// Confirmed by the owner on Dec 23, 2026: regular hours on every holiday.
+// Update this each year, e.g. { date: 'YYYY-MM-DD', label: 'Name of day', closed: true }.
 /** @type {HolidayEntry[]} */
-export const HOLIDAY_HOURS = [];
+export const HOLIDAY_HOURS = [
+	{ date: '2026-12-24', label: 'Christmas Eve', opens: '10:00', closes: '19:00' },
+	{ date: '2026-12-25', label: 'Christmas Day', opens: '10:00', closes: '20:00' },
+	{ date: '2026-12-31', label: "New Year's Eve", opens: '10:00', closes: '19:00' },
+	{ date: '2027-01-01', label: "New Year's Day", opens: '10:00', closes: '20:00' }
+];
 
 /**
  * Holiday notice state in the store's time zone. The season runs Dec 23 to Jan 2.
  * `upcoming` is every entry from today on; `season` is those within this season.
+ * `confirmed` is whether this season has any entries, past ones included.
  * @param {Date} [now]
  * @param {HolidayEntry[]} [entries]
  */
@@ -60,8 +67,10 @@ export function holidayHoursStatus(now = new Date(), entries = HOLIDAY_HOURS) {
 		.filter((e) => e.date >= today)
 		.sort((a, b) => a.date.localeCompare(b.date));
 	const seasonEnd = `${month === 12 ? year + 1 : year}-01-02`;
+	const seasonStart = `${month === 12 ? year : year - 1}-12-23`;
+	const confirmed = entries.some((e) => e.date >= seasonStart && e.date <= seasonEnd);
 	const season = inWindow ? upcoming.filter((e) => e.date <= seasonEnd) : [];
-	return { inWindow, upcoming, season };
+	return { inWindow, upcoming, season, confirmed };
 }
 
 /**
