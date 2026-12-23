@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '$lib/server/supabase.js';
+import { supabaseAdmin } from '#lib/server/supabase.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

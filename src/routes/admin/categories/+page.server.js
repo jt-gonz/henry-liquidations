@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
-import { clearCategoriesCache } from '$lib/server/categories.js';
-import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { slugify } from '$lib/server/slugify.js';
-import { WASHER_DRYER_SLUG } from '$lib/server/productFilters.js';
+import { clearCategoriesCache } from '#lib/server/categories.js';
+import { supabase, supabaseAdmin } from '#lib/server/supabase.js';
+import { slugify } from '#lib/server/slugify.js';
+import { WASHER_DRYER_SLUG } from '#lib/server/productFilters.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load() {

@@ -1,10 +1,8 @@
-<!-- Seasonal announcement bar with a string of lights. Shown only while a
-     holiday theme is active (see $lib/constants/seasonal.js). -->
 <script>
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { newYearNumber } from '$lib/constants/seasonal.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { newYearNumber } from '#lib/constants/seasonal.js';
+	import { WASHER_DRYER_SLUG } from '#lib/constants/shop.js';
 
 	/** @type {{ holiday: 'christmas' | 'newyear' }} */
 	let { holiday } = $props();
@@ -44,12 +42,15 @@
 					title: `Happy New Year from Henry's!`,
 					body: `Start ${year} with a fresh look for less.`,
 					cta: 'Shop new arrivals',
-					href: resolve('/shop')
+					href: resolve('shop')
 				}
 	);
 
 	const BULBS = 48;
 </script>
+
+<!-- Seasonal announcement bar with a string of lights. Shown only while a
+     holiday theme is active (see $lib/constants/seasonal.js). -->
 
 {#if !dismissed}
 	<div class="holiday-banner {holiday}" role="region" aria-label="Holiday announcement">
@@ -77,7 +78,7 @@
 			<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 				<path
 					d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"
-				/>
+				></path>
 			</svg>
 		</button>
 	</div>

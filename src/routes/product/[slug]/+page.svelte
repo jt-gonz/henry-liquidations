@@ -1,21 +1,19 @@
-<!-- Product Detail Page — also serves as a set's grouped page when
-     data.members has more than one entry (see +page.server.js) -->
 <script>
-	import { jsonLd } from '$lib/utils/jsonLd.js';
-	import { formatDescriptionHtml } from '$lib/utils/description.js';
-	import { conditionForCategory } from '$lib/constants/condition.js';
-	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
-	import { addToCart } from '$lib/stores/cart.js';
-	import { getColorName } from '$lib/constants/colors.js';
+	import { jsonLd } from '#lib/utils/jsonLd.js';
+	import { formatDescriptionHtml } from '#lib/utils/description.js';
+	import { conditionForCategory } from '#lib/constants/condition.js';
+	import { imageUrl, imageSrcset } from '#lib/utils/image.js';
+	import { addToCart } from '#lib/stores/cart.js';
+	import { getColorName } from '#lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
-	import { replaceState, goto } from '$app/navigation';
-	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
-	import FulfilmentInfo from '$lib/components/product/FulfilmentInfo.svelte';
-	import StickyBuyBar from '$lib/components/product/StickyBuyBar.svelte';
-	import { page } from '$app/stores';
-	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
-	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
+	import { goto } from '$app/navigation';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
+	import { EXCHANGE_ONLY_LABEL } from '#lib/constants/policy.js';
+	import FulfilmentInfo from '#lib/components/product/FulfilmentInfo.svelte';
+	import StickyBuyBar from '#lib/components/product/StickyBuyBar.svelte';
+	import { page } from '$app/state';
+	import AdminProductControls from '#lib/components/admin/AdminProductControls.svelte';
+	import { hiddenProductIds } from '#lib/stores/adminUndo.js';
 
 	/** @type {{ data: { members: any[], selectedId: string, set: any, categoryLabel: string, canonicalUrl: string } }} */
 	let { data } = $props();
@@ -53,7 +51,7 @@
 			return { ...m, available_quantity: min, in_stock: min > 0 };
 		});
 	});
-	let isAdmin = $derived(!!$page.data?.isAdmin);
+	let isAdmin = $derived(!!page.data?.isAdmin);
 	$effect(() => {
 		if (isAdmin && data.members.every((m) => $hiddenProductIds.has(m.id))) {
 			goto('/shop');
@@ -133,7 +131,7 @@
 		if (!m) return;
 		const url = new URL(window.location.href);
 		url.searchParams.set('item', m.slug);
-		replaceState(url, {});
+		goto(url, { shallow: true, replace: true });
 	}
 
 	let productCondition = $derived(conditionForCategory(product.category));
@@ -316,6 +314,9 @@
 	const unitLabels = { in: '"', cm: ' cm', ft: ' ft' };
 </script>
 
+<!-- Product Detail Page — also serves as a set's grouped page when
+     data.members has more than one entry (see +page.server.js) -->
+
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
@@ -354,7 +355,7 @@
 					viewBox="0 0 20 20"
 					aria-hidden="true"
 				>
-					<path d="M5.555 17.776l8-16 .894.448-8 16-.894-.448z" />
+					<path d="M5.555 17.776l8-16 .894.448-8 16-.894-.448z"></path>
 				</svg>
 			</li>
 			<li>
@@ -411,7 +412,7 @@
 									stroke-linecap="round"
 									stroke-linejoin="round"
 									d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M21 8.25V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V8.25A2.25 2.25 0 015.25 6h13.5A2.25 2.25 0 0121 8.25z"
-								/>
+								></path>
 							</svg>
 							<span class="text-sm font-medium">No Image Available</span>
 						</span>
@@ -433,7 +434,7 @@
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"
-							/>
+							></path>
 						</svg>
 					</span>
 				</button>
@@ -455,11 +456,8 @@
 							class="h-5 w-5"
 							aria-hidden="true"
 						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M15.75 19.5L8.25 12l7.5-7.5"
-							/>
+							<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"
+							></path>
 						</svg>
 					</button>
 					<button
@@ -477,7 +475,8 @@
 							class="h-5 w-5"
 							aria-hidden="true"
 						>
-							<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+							<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"
+							></path>
 						</svg>
 					</button>
 				{/if}
@@ -511,7 +510,7 @@
 											stroke-linecap="round"
 											stroke-linejoin="round"
 											d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M21 8.25V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V8.25A2.25 2.25 0 015.25 6h13.5A2.25 2.25 0 0121 8.25z"
-										/>
+										></path>
 									</svg>
 								</div>
 							{:else}
@@ -699,7 +698,7 @@
 											fill-rule="evenodd"
 											d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
 											clip-rule="evenodd"
-										/>
+										></path>
 									</svg>
 									Added to Cart
 								</span>
@@ -864,7 +863,7 @@
 					class="h-6 w-6"
 					aria-hidden="true"
 				>
-					<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+					<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
 				</svg>
 			</button>
 
@@ -884,7 +883,8 @@
 						class="h-6 w-6"
 						aria-hidden="true"
 					>
-						<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+						<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"
+						></path>
 					</svg>
 				</button>
 				<button
@@ -902,7 +902,8 @@
 						class="h-6 w-6"
 						aria-hidden="true"
 					>
-						<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+						<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"
+						></path>
 					</svg>
 				</button>
 

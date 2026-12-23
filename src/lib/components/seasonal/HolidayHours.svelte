@@ -1,7 +1,7 @@
 <!-- Holiday hours note shown under the regular hours, Dec 23 to Jan 2 only. -->
 <script>
-	import { holidayHoursStatus } from '$lib/constants/hours.js';
-	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
+	import { holidayHoursStatus } from '#lib/constants/hours.js';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
 
 	/** @type {{ tone?: 'light' | 'dark' }} */
 	let { tone = 'light' } = $props();
@@ -26,7 +26,7 @@
 		return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
 	};
 
-	/** @param {import('$lib/constants/hours.js').HolidayEntry} e */
+	/** @param {import('#lib/constants/hours.js').HolidayEntry} e */
 	const hoursText = (e) => {
 		if (e.closed) return 'Closed';
 		if (e.display) return e.display;

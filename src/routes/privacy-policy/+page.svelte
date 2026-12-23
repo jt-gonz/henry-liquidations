@@ -1,23 +1,28 @@
-<!-- Privacy Policy -->
 <script>
-	import { page } from '$app/stores';
-	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
+	import { page } from '$app/state';
+	import { DEFAULT_OG_IMAGE } from '#lib/constants/seo.js';
 
 	const pageTitle = "Privacy Policy | Henry's Liquidation Store";
 	const pageDescription =
 		"How Henry's Liquidation Store collects, uses, and protects your information.";
-	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
+	let ogImage = $derived(page.url.origin + DEFAULT_OG_IMAGE);
 </script>
+
+<!-- Privacy Policy -->
 
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
-	<link rel="canonical" href={$page.url.origin + '/privacy-policy'} />
+
+	<link rel="canonical" href={page.url.origin + '/privacy-policy'} />
+
 	<meta property="og:title" content={pageTitle} />
 	<meta property="og:description" content={pageDescription} />
 	<meta property="og:type" content="website" />
 	<meta property="og:image" content={ogImage} />
-	<meta property="og:url" content={$page.url.origin + '/privacy-policy'} />
+
+	<meta property="og:url" content={page.url.origin + '/privacy-policy'} />
+
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content={pageTitle} />
 	<meta name="twitter:description" content={pageDescription} />

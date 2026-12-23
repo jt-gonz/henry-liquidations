@@ -1,30 +1,29 @@
-<!-- Shop Page: top filter bar (search + category pills + sort) over the product grid -->
 <script>
-	import { jsonLd } from '$lib/utils/jsonLd.js';
+	import { jsonLd } from '#lib/utils/jsonLd.js';
 	import { goto } from '$app/navigation';
-	import ProductCard from '$lib/components/ProductCard.svelte';
-	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
-	import Chip from '$lib/components/ui/Chip.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
-	import { conditionForCategory } from '$lib/constants/condition.js';
-	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
-	import { debounce } from '$lib/utils/debounce.js';
-	import { page } from '$app/stores';
-	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
+	import ProductCard from '#lib/components/ProductCard.svelte';
+	import CategoryIcon from '#lib/components/CategoryIcon.svelte';
+	import Chip from '#lib/components/ui/Chip.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { WASHER_DRYER_SLUG } from '#lib/constants/shop.js';
+	import { conditionForCategory } from '#lib/constants/condition.js';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
+	import { DEFAULT_OG_IMAGE } from '#lib/constants/seo.js';
+	import { debounce } from '#lib/utils/debounce.js';
+	import { page } from '$app/state';
+	import { hiddenProductIds } from '#lib/stores/adminUndo.js';
 
 	let { data } = $props();
-	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
+	let ogImage = $derived(page.url.origin + DEFAULT_OG_IMAGE);
 
 	/** @type {{ id: string, value: string, label: string, slug: string, sort_order: number, is_active: boolean }[]} */
-	let categories = $derived(/** @type {any} */ (data).categories ?? []);
+	let categories = $derived(/** @type {any} */ (data.categories ?? []));
+
 	let pageTitle = $derived(
 		/** @type {any} */ (data).pageTitle ?? "Shop Collection | Henry's Liquidation Store"
 	);
 	let pageDescription = $derived(
-		/** @type {any} */ (data).pageDescription ??
-			'Browse our full collection of liquidation furniture and appliances.'
+		/** @type {any} */ (data).pageDescription ?? 'Browse our full collection of liquidation furniture and appliances.'
 	);
 	let canonicalUrl = $derived(/** @type {any} */ (data).canonicalUrl ?? '');
 
@@ -34,7 +33,7 @@
 	// grid, category label, and breadcrumb instead of a blank "Shop
 	// Collection" shell. $state initial values run during SSR; $effect does
 	// not, which is exactly the gap this seeding closes.
-	/** @type {(import('$lib/types/database.js').ProductRow & { categoryLabel?: string, available_quantity?: number | null, product_sets?: { slug: string, name: string, member_count: number } | null })[]} */
+	/** @type {(import('#lib/types/database.js').ProductRow & { categoryLabel?: string, available_quantity?: number | null, product_sets?: { slug: string, name: string, member_count: number } | null })[]} */
 	let products = $state(data.products ?? []);
 	// Products an admin just deleted from this page (see AdminProductControls)
 	// disappear at once; Undo brings them back.
@@ -188,7 +187,7 @@
 	// navigation (not a hard reload) so it stays smooth even when several
 	// filters change in quick succession.
 	function applyFilters() {
-		goto(categoryHref(categorySlug), { keepFocus: true, noScroll: true });
+		goto(categoryHref(categorySlug), { reset: false });
 	}
 
 	function handleAvailabilityChange() {
@@ -211,7 +210,7 @@
 		inStock = 'true';
 		searchQuery = '';
 		moreFiltersOpen = false;
-		goto(categoryHref(categorySlug), { keepFocus: true });
+		goto(categoryHref(categorySlug));
 	}
 
 	async function loadMore() {
@@ -291,14 +290,14 @@
 			chips.push({
 				key: 'washerDryer',
 				label: 'Washers & Dryers',
-				remove: () => goto(categoryHref(''), { keepFocus: true, noScroll: true })
+				remove: () => goto(categoryHref(''), { reset: false })
 			});
 		} else if (selectedCategory) {
 			const label = categories.find((c) => c.value === selectedCategory)?.label ?? selectedCategory;
 			chips.push({
 				key: 'category',
 				label,
-				remove: () => goto(categoryHref(''), { keepFocus: true, noScroll: true })
+				remove: () => goto(categoryHref(''), { reset: false })
 			});
 		}
 
@@ -334,6 +333,8 @@
 		return chips;
 	});
 </script>
+
+<!-- Shop Page: top filter bar (search + category pills + sort) over the product grid -->
 
 <svelte:window
 	onkeydown={(e) => {
@@ -374,9 +375,9 @@
 					</li>
 					<li class="text-brand-light" aria-hidden="true">/</li>
 					<li>
-						<span class="font-medium text-brand-dark" aria-current="page"
-							>{currentCategoryLabel}</span
-						>
+						<span class="font-medium text-brand-dark" aria-current="page">
+							{currentCategoryLabel}
+						</span>
 					</li>
 				</ol>
 			</nav>
@@ -409,7 +410,7 @@
 						fill-rule="evenodd"
 						d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
 						clip-rule="evenodd"
-					/>
+					></path>
 				</svg>
 				<input
 					id="search"
@@ -432,7 +433,7 @@
 								fill-rule="evenodd"
 								d="M5.28 4.22a.75.75 0 00-1.06 1.06L8.94 10l-4.72 4.72a.75.75 0 101.06 1.06L10 11.06l4.72 4.72a.75.75 0 101.06-1.06L11.06 10l4.72-4.72a.75.75 0 00-1.06-1.06L10 8.94 5.28 4.22z"
 								clip-rule="evenodd"
-							/>
+							></path>
 						</svg>
 					</button>
 				{/if}
@@ -458,13 +459,13 @@
 								fill-rule="evenodd"
 								d="M2.628 1.601C5.028 1.206 7.49 1 10 1s4.973.206 7.372.601a.75.75 0 01.628.74v2.288a2.25 2.25 0 01-.659 1.59l-4.682 4.683a2.25 2.25 0 00-.659 1.59v3.037c0 .684-.31 1.33-.844 1.757l-1.937 1.55A.75.75 0 018 18.25v-5.757a2.25 2.25 0 00-.659-1.591L2.659 6.22A2.25 2.25 0 012 4.629V2.34a.75.75 0 01.628-.74z"
 								clip-rule="evenodd"
-							/>
+							></path>
 						</svg>
 						<span class="max-sm:sr-only">More filters</span>
 						{#if moreFiltersActiveCount > 0}
-							<span class="rounded-full bg-brand-brown px-1.5 py-0.5 text-[10px] text-white"
-								>{moreFiltersActiveCount}</span
-							>
+							<span class="rounded-full bg-brand-brown px-1.5 py-0.5 text-[10px] text-white">
+								{moreFiltersActiveCount}
+							</span>
 						{/if}
 					</Button>
 
@@ -484,14 +485,16 @@
 							<div>
 								<span
 									class="mb-1.5 block text-xs font-semibold tracking-wide text-brand-dark uppercase"
-									>Price Range</span
 								>
+									Price Range
+								</span>
 								<div class="flex items-center gap-2">
 									<div class="relative flex-1">
 										<span
 											class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-brand-mid-text"
-											>$</span
 										>
+											$
+										</span>
 										<input
 											type="number"
 											min="0"
@@ -506,8 +509,9 @@
 									<div class="relative flex-1">
 										<span
 											class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-brand-mid-text"
-											>$</span
 										>
+											$
+										</span>
 										<input
 											type="number"
 											min="0"
@@ -603,9 +607,9 @@
 	<!-- Active filter chips — always visible, one tap to remove -->
 	{#if hasActiveFilters}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
-			<span class="text-xs font-semibold tracking-wide text-brand-mid-text uppercase"
-				>Filtering by</span
-			>
+			<span class="text-xs font-semibold tracking-wide text-brand-mid-text uppercase">
+				Filtering by
+			</span>
 			{#each activeFilterChips as chip (chip.key)}
 				<Chip label={chip.label} removable onRemove={chip.remove} />
 			{/each}
@@ -644,9 +648,9 @@
 					<p class="text-brand-mid-text">No products match your criteria.</p>
 				{/if}
 				{#if hasActiveFilters}
-					<Button variant="outline" class="min-h-11" onclick={clearFilters}
-						>Clear all filters</Button
-					>
+					<Button variant="outline" class="min-h-11" onclick={clearFilters}>
+						Clear all filters
+					</Button>
 				{/if}
 				<div class="flex flex-wrap justify-center gap-2">
 					<span class="w-full text-xs font-semibold tracking-wide text-brand-mid-text uppercase">
@@ -685,7 +689,7 @@
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}
 						bundle_component_ids={product.bundle_component_ids}
-						isAdmin={!!$page.data?.isAdmin}
+						isAdmin={!!page.data?.isAdmin}
 					/>
 				{/each}
 			</div>

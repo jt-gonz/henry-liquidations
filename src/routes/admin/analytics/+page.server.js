@@ -1,4 +1,4 @@
-import { getDashboardStats } from '$lib/server/analyticsStats.js';
+import { getDashboardStats } from '#lib/server/analyticsStats.js';
 
 /**
  * Load traffic + customer behavior stats for the admin analytics dashboard.

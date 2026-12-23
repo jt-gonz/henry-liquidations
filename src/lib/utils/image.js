@@ -1,5 +1,5 @@
-import { dev } from '$app/environment';
-import { PUBLIC_SUPABASE_URL } from '$env/static/public';
+import { dev } from '$app/env';
+import { PUBLIC_SUPABASE_URL } from '$app/env/public';
 
 /**
  * Responsive product images via Vercel Image Optimization.

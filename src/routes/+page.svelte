@@ -1,18 +1,17 @@
-<!-- Home Page: Landing / welcome page -->
 <script>
-	import { jsonLd } from '$lib/utils/jsonLd.js';
-	import ProductCard from '$lib/components/ProductCard.svelte';
-	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
-	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
-	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
-	import { conditionForCategory } from '$lib/constants/condition.js';
-	import { STORE_HOURS } from '$lib/constants/hours.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
-	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
-	import { page } from '$app/stores';
-	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
+	import { jsonLd } from '#lib/utils/jsonLd.js';
+	import ProductCard from '#lib/components/ProductCard.svelte';
+	import CategoryIcon from '#lib/components/CategoryIcon.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { imageUrl, imageSrcset } from '#lib/utils/image.js';
+	import { DEFAULT_OG_IMAGE } from '#lib/constants/seo.js';
+	import { EXCHANGE_ONLY_LABEL } from '#lib/constants/policy.js';
+	import { conditionForCategory } from '#lib/constants/condition.js';
+	import { STORE_HOURS } from '#lib/constants/hours.js';
+	import { WASHER_DRYER_SLUG } from '#lib/constants/shop.js';
+	import HolidayHours from '#lib/components/seasonal/HolidayHours.svelte';
+	import { page } from '$app/state';
+	import { hiddenProductIds } from '#lib/stores/adminUndo.js';
 
 	let { data } = $props();
 	let quotes = $derived(/** @type {any[]} */ (data.quotes) ?? []);
@@ -22,14 +21,16 @@
 	let washerDryers = $derived(
 		/** @type {any[]} */ ((data.washerDryers) ?? []).filter((p) => !$hiddenProductIds.has(p.id))
 	);
+
 	// Hero collage pulls real inventory photos instead of stock photography —
 	// only arrivals that actually have an image are eligible.
 	let heroProducts = $derived(newArrivals.filter((p) => p.image_url?.[0]).slice(0, 3));
+
 	let categories = $derived(
 		/** @type {{ value: string, slug: string, label: string }[]} */ (data.categories) ?? []
 	);
 	let canonicalUrl = $derived(/** @type {any} */ (data).canonicalUrl ?? '');
-	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
+	let ogImage = $derived(page.url.origin + DEFAULT_OG_IMAGE);
 
 	let websiteJsonLd = $derived(
 		jsonLd({
@@ -85,6 +86,8 @@
 	});
 </script>
 
+<!-- Home Page: Landing / welcome page -->
+
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
@@ -119,7 +122,7 @@
 							fill-rule="evenodd"
 							d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.387 1.445-.966 2.274-1.765C15.302 15.088 17 12.843 17 10a7 7 0 10-14 0c0 2.843 1.698 5.088 3.354 6.585a13.731 13.731 0 002.274 1.765 11.842 11.842 0 00.757.433 5.741 5.741 0 00.281.14l.018.008.006.003zM10 11.25a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5z"
 							clip-rule="evenodd"
-						/>
+						></path>
 					</svg>
 					<span>Lafayette, IN · Visit our store</span>
 				</a>
@@ -220,6 +223,7 @@
 			>
 				Washers &amp; Dryers
 			</h2>
+
 			<div class="mt-6 grid grid-cols-2 gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-4">
 				{#each washerDryers as product, i (product.id)}
 					<ProductCard
@@ -241,7 +245,7 @@
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}
 						bundle_component_ids={product.bundle_component_ids}
-						isAdmin={!!$page.data?.isAdmin}
+						isAdmin={!!page.data?.isAdmin}
 					/>
 				{/each}
 			</div>
@@ -290,7 +294,7 @@
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}
 						bundle_component_ids={product.bundle_component_ids}
-						isAdmin={!!$page.data?.isAdmin}
+						isAdmin={!!page.data?.isAdmin}
 					/>
 				{/each}
 			</div>
@@ -312,6 +316,7 @@
 			>
 				Shop by Category
 			</h2>
+
 			<ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
 				<li>
 					<a
@@ -462,12 +467,12 @@
 								fill-rule="evenodd"
 								d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z"
 								clip-rule="evenodd"
-							/>
+							></path>
 							<path
 								fill-rule="evenodd"
 								d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z"
 								clip-rule="evenodd"
-							/>
+							></path>
 						</svg>
 					</a>
 				</div>
@@ -556,8 +561,8 @@
 								fill-rule="evenodd"
 								d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
 								clip-rule="evenodd"
-							/></svg
-						>
+							></path>
+						</svg>
 					</button>
 					<button
 						onclick={nextSlide}
@@ -569,8 +574,8 @@
 								fill-rule="evenodd"
 								d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
 								clip-rule="evenodd"
-							/></svg
-						>
+							></path>
+						</svg>
 					</button>
 				{/if}
 
@@ -589,8 +594,8 @@
 									fill-rule="evenodd"
 									d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
 									clip-rule="evenodd"
-								/></svg
-							>
+								></path>
+							</svg>
 						</button>
 						{#each quotes as _, i}
 							<button
@@ -620,8 +625,8 @@
 									fill-rule="evenodd"
 									d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
 									clip-rule="evenodd"
-								/></svg
-							>
+								></path>
+							</svg>
 						</button>
 						{#if !reducedMotion}
 							<button

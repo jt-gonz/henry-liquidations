@@ -6,7 +6,7 @@
 		DELIVERY_TIERS,
 		STORE_ADDRESS,
 		formatUsd
-	} from '$lib/constants/delivery.js';
+	} from '#lib/constants/delivery.js';
 
 	const ZIP_KEY = 'delivery-zip';
 	const minFee = Math.min(...DELIVERY_TIERS.map((t) => t.price));

@@ -1,6 +1,6 @@
 <script>
 	import { resolve } from '$app/paths';
-	import { scheduleDelete } from '$lib/stores/adminUndo.js';
+	import { scheduleDelete } from '#lib/stores/adminUndo.js';
 
 	/**
 	 * Small admin-only toolbar for one product on the storefront: stock
@@ -141,7 +141,7 @@
 	<span class="ml-auto flex items-center gap-1.5">
 		<a
 			href={resolve('/admin/edit/[id]', { id: product.id })}
-			data-sveltekit-preload-data="off"
+			data-sveltekit-preload-data="false"
 			class="rounded border border-amber-400 bg-white px-2 py-1 hover:bg-amber-100"
 			onclick={(e) => e.stopPropagation()}>Edit</a
 		>

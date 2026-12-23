@@ -1,5 +1,5 @@
 <script>
-	import { pendingDeletes, deleteError, undoDelete } from '$lib/stores/adminUndo.js';
+	import { pendingDeletes, deleteError, undoDelete } from '#lib/stores/adminUndo.js';
 </script>
 
 <!-- Admin-only: "Deleted … Undo" toasts for storefront deletes still in

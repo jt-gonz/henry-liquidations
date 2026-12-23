@@ -1,11 +1,11 @@
 <!-- Checkout Success Page -->
 <script>
 	import { onMount } from 'svelte';
-	import { clearCart } from '$lib/stores/cart.js';
+	import { clearCart } from '#lib/stores/cart.js';
 	import { track } from '@vercel/analytics';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { STORE_HOURS } from '$lib/constants/hours.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
+	import { STORE_HOURS } from '#lib/constants/hours.js';
 
 	onMount(() => {
 		// Track successful purchase

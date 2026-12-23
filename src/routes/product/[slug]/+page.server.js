@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
-import { supabase } from '$lib/server/supabase.js';
-import { withComputedStock } from '$lib/server/stock.js';
-import { getActiveCategories } from '$lib/server/categories.js';
+import { supabase } from '#lib/server/supabase.js';
+import { withComputedStock } from '#lib/server/stock.js';
+import { getActiveCategories } from '#lib/server/categories.js';
 
 /**
  * Of a set's members, picks a sensible default to show first: the

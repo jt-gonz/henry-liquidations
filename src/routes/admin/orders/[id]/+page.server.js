@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { supabaseAdmin } from '$lib/server/supabase.js';
+import { supabaseAdmin } from '#lib/server/supabase.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ params }) {

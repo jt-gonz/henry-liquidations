@@ -1,33 +1,49 @@
 <script>
-	import { jsonLd } from '$lib/utils/jsonLd.js';
+	import { jsonLd } from '#lib/utils/jsonLd.js';
 	// Self-hosted Inter (variable weight). The CSS only declares the font;
 	// each language subset downloads on demand via unicode-range. The Latin
 	// file is preloaded below since every page needs it.
 	import '@fontsource-variable/inter/wght.css';
 	import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 	import './layout.css';
-	import Navbar from '$lib/components/Navbar.svelte';
-	import Footer from '$lib/components/Footer.svelte';
-	import AdminUndoToast from '$lib/components/admin/AdminUndoToast.svelte';
-	import HolidayBanner from '$lib/components/seasonal/HolidayBanner.svelte';
-	import { activeHoliday } from '$lib/constants/seasonal.js';
-	import { injectAnalytics } from '@vercel/analytics/sveltekit';
-	import { page } from '$app/stores';
+	import Navbar from '#lib/components/Navbar.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import AdminUndoToast from '#lib/components/admin/AdminUndoToast.svelte';
+	import HolidayBanner from '#lib/components/seasonal/HolidayBanner.svelte';
+	import { activeHoliday } from '#lib/constants/seasonal.js';
+	import { inject, pageview } from '@vercel/analytics';
+	import { browser } from '$app/env';
+	import { page } from '$app/state';
 	import {
 		OPENING_HOURS_SPEC,
 		holidayHoursStatus,
 		specialHoursSpec
-	} from '$lib/constants/hours.js';
-	import { PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
+	} from '#lib/constants/hours.js';
+	import { PUBLIC_CLARITY_PROJECT_ID } from '$app/env/public';
 
-	injectAnalytics();
+	// Vercel Web Analytics. `@vercel/analytics/sveltekit` still imports
+	// `$app/stores`, which SvelteKit 3 removed, so this does the same job with
+	// the framework-neutral API: one page view per route change.
+	if (browser) {
+		inject(
+			{
+				disableAutoTrack: true,
+				framework: 'sveltekit',
+				basePath: import.meta.env.VITE_VERCEL_OBSERVABILITY_BASEPATH
+			},
+			import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG
+		);
+	}
+	$effect(() => {
+		if (page.route.id) pageview({ route: page.route.id, path: page.url.pathname });
+	});
 
 	let { children } = $props();
 
 	// Admin is an internal tool, not a marketing page — the full storefront
 	// footer (About Us blurb, contact info, etc.) is unnecessary scroll
 	// length and noise there.
-	let isAdminRoute = $derived($page.url.pathname.startsWith('/admin'));
+	let isAdminRoute = $derived(page.url.pathname.startsWith('/admin'));
 	let showFooter = $derived(!isAdminRoute);
 
 	// Christmas / New Year's theme — date-driven, storefront only.
@@ -40,7 +56,7 @@
 	// excludes /admin and /login, same posture as page_views tracking in
 	// hooks.server.js — and inert until PUBLIC_CLARITY_PROJECT_ID is set.
 	let showClarity = $derived(
-		!isAdminRoute && $page.url.pathname !== '/login' && !!PUBLIC_CLARITY_PROJECT_ID
+		!isAdminRoute && page.url.pathname !== '/login' && !!PUBLIC_CLARITY_PROJECT_ID
 	);
 
 	const specialHours = specialHoursSpec(holidayHoursStatus().upcoming);
@@ -51,9 +67,9 @@
 			'@context': 'https://schema.org',
 			'@type': 'FurnitureStore',
 			name: "Henry's Liquidation Store",
-			url: $page.url.origin + '/',
-			logo: $page.url.origin + '/icon-512.png',
-			image: $page.url.origin + '/icon-512.png',
+			url: page.url.origin + '/',
+			logo: page.url.origin + '/icon-512.png',
+			image: page.url.origin + '/icon-512.png',
 			telephone: '+1-765-977-2492',
 			email: 'support@henrysliquidation.com',
 			priceRange: '$$',
@@ -78,10 +94,15 @@
 		name="description"
 		content="Shop furniture and appliances at liquidation prices in Lafayette, IN."
 	/>
+
 	<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4" />
+
 	<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4" />
+
 	<link rel="icon" type="image/x-icon" href="/favicon.ico?v=4" />
+
 	<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
+
 	<link
 		rel="apple-touch-icon-precomposed"
 		sizes="180x180"
@@ -108,10 +129,9 @@
 		<HolidayBanner {holiday} />
 	{/if}
 	<Navbar />
-	<main class="flex-1">
-		{@render children()}
-	</main>
-	{#if $page.data?.isAdmin}
+	<main class="flex-1">{@render children()}</main>
+
+	{#if page.data?.isAdmin}
 		<AdminUndoToast />
 	{/if}
 	{#if showFooter}

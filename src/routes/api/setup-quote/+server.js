@@ -1,6 +1,5 @@
-import { json } from '@sveltejs/kit';
-import { supabase } from '$lib/server/supabase.js';
-import { handleSetupQuote } from '$lib/server/setupQuoteHandler.js';
+import { supabase } from '#lib/server/supabase.js';
+import { handleSetupQuote } from '#lib/server/setupQuoteHandler.js';
 
 /**
  * POST /api/setup-quote
@@ -17,7 +16,7 @@ export async function POST({ request }) {
 	try {
 		body = await request.json();
 	} catch {
-		return json({ error: 'Invalid request body.' }, { status: 400 });
+		return Response.json({ error: 'Invalid request body.' }, { status: 400 });
 	}
 
 	const { status, body: payload } = await handleSetupQuote(body, async (ids) => {
@@ -31,5 +30,5 @@ export async function POST({ request }) {
 		}
 		return new Map(data.map((p) => [p.id, p]));
 	});
-	return json(payload, { status });
+	return Response.json(payload, { status });
 }

@@ -1,10 +1,10 @@
 <script>
-	import { page } from '$app/stores';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { page } from '$app/state';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
+	import { WASHER_DRYER_SLUG } from '#lib/constants/shop.js';
 
-	let status = $derived($page.status);
+	let status = $derived(page.status);
 	let isNotFound = $derived(status === 404);
 </script>
 

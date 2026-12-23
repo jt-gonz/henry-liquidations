@@ -1,5 +1,5 @@
-import { supabaseAdmin } from '$lib/server/supabase.js';
-import { getPeriodBounds, toISODate } from '$lib/server/reportPeriods.js';
+import { supabaseAdmin } from '#lib/server/supabase.js';
+import { getPeriodBounds, toISODate } from '#lib/server/reportPeriods.js';
 
 /**
  * Fetches the owner-report metrics for one period, via the

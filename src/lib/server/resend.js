@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { RESEND_API_KEY } from '$app/env/private';
 
 /**
  * Sends an email via the Resend HTTP API directly (no SDK dependency —
@@ -12,14 +12,14 @@ import { env } from '$env/dynamic/private';
  * @returns {Promise<{ id: string }>}
  */
 export async function sendEmail({ from, to, subject, html }) {
-	if (!env.RESEND_API_KEY) {
+	if (!RESEND_API_KEY) {
 		throw new Error('RESEND_API_KEY is not configured.');
 	}
 
 	const res = await fetch('https://api.resend.com/emails', {
 		method: 'POST',
 		headers: {
-			Authorization: `Bearer ${env.RESEND_API_KEY}`,
+			Authorization: `Bearer ${RESEND_API_KEY}`,
 			'Content-Type': 'application/json'
 		},
 		body: JSON.stringify({ from, to, subject, html })

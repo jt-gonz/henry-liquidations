@@ -1,14 +1,14 @@
 import { error, redirect } from '@sveltejs/kit';
-import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { withComputedStock } from '$lib/server/stock.js';
+import { supabase, supabaseAdmin } from '#lib/server/supabase.js';
+import { withComputedStock } from '#lib/server/stock.js';
 import {
 	parseProductFilters,
 	buildProductQuery,
 	WASHER_DRYER_SLUG
-} from '$lib/server/productFilters.js';
-import { hasReliableImage } from '$lib/server/productImages.js';
-import { getActiveCategories } from '$lib/server/categories.js';
-import { runAfterResponse } from '$lib/server/background.js';
+} from '#lib/server/productFilters.js';
+import { hasReliableImage } from '#lib/server/productImages.js';
+import { getActiveCategories } from '#lib/server/categories.js';
+import { runAfterResponse } from '#lib/server/background.js';
 
 const PAGE_SIZE = 12;
 const SITE_NAME = "Henry's Liquidation Store";

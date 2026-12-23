@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '$lib/server/supabase.js';
+import { supabaseAdmin } from '#lib/server/supabase.js';
 
 const PAGE_SIZE = 25;
 

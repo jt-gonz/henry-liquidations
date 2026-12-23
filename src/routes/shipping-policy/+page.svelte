@@ -1,26 +1,31 @@
-<!-- Shipping & Delivery Policy -->
 <script>
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { DELIVERY_TIERS, DELIVERY_LIMIT_MILES, formatUsd } from '$lib/constants/delivery.js';
-	import { STORE_HOURS } from '$lib/constants/hours.js';
-	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
+	import { DELIVERY_TIERS, DELIVERY_LIMIT_MILES, formatUsd } from '#lib/constants/delivery.js';
+	import { STORE_HOURS } from '#lib/constants/hours.js';
+	import { DEFAULT_OG_IMAGE } from '#lib/constants/seo.js';
 
 	const pageTitle = "Shipping & Delivery Policy | Henry's Liquidation Store";
 	const pageDescription =
 		'Read our delivery policy, including processing times, delivery prices by distance, setup and in-store pickup.';
-	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
+	let ogImage = $derived(page.url.origin + DEFAULT_OG_IMAGE);
 </script>
+
+<!-- Shipping & Delivery Policy -->
 
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
-	<link rel="canonical" href={$page.url.origin + '/shipping-policy'} />
+
+	<link rel="canonical" href={page.url.origin + '/shipping-policy'} />
+
 	<meta property="og:title" content={pageTitle} />
 	<meta property="og:description" content={pageDescription} />
 	<meta property="og:type" content="website" />
 	<meta property="og:image" content={ogImage} />
-	<meta property="og:url" content={$page.url.origin + '/shipping-policy'} />
+
+	<meta property="og:url" content={page.url.origin + '/shipping-policy'} />
+
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content={pageTitle} />
 	<meta name="twitter:description" content={pageDescription} />
@@ -40,7 +45,8 @@
 
 	<p class="mt-4 text-base leading-7 text-gray-600">
 		Looking for delivery and setup prices or a ZIP code estimate? See
-		<a href={resolve('/delivery')} class="font-semibold text-brand-brown-text underline"
+
+		<a href={resolve('delivery')} class="font-semibold text-brand-brown-text underline"
 			>Delivery &amp; Setup Prices</a
 		>.
 	</p>
@@ -117,7 +123,8 @@
 				distance from our store, as shown in the table above. We deliver up to {DELIVERY_LIMIT_MILES}
 				miles from our store; beyond that, please call us. Optional setup (delivery orders only) can be
 				added in your cart for items that qualify. For setup prices and a ZIP code estimate, see
-				<a href={resolve('/delivery')} class="font-semibold text-brand-brown-text underline"
+
+				<a href={resolve('delivery')} class="font-semibold text-brand-brown-text underline"
 					>Delivery &amp; Setup Prices</a
 				>. The store confirms the final delivery price.
 			</p>
@@ -126,7 +133,9 @@
 					Delivery to your ZIP code is priced at checkout from the delivery prices above. If we
 					can't price your ZIP code online, please call us.
 				</li>
+
 				<li>Our local team will contact you to schedule a drop-off time.</li>
+
 				<li>
 					Setup is optional, is available on delivery orders only, and is chosen in your cart. Items
 					that do not qualify for online setup show "Call to add setup".

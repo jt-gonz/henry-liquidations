@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { getActiveCategories } from '$lib/server/categories.js';
-import { legacyShopPath } from '$lib/utils/legacyRedirect.js';
+import { getActiveCategories } from '#lib/server/categories.js';
+import { legacyShopPath } from '#lib/utils/legacyRedirect.js';
 
 // URL from the store's previous website.
 export async function GET({ params }) {

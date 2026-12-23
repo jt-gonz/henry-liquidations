@@ -53,7 +53,9 @@
 			<p class="mt-1 text-2xl font-bold text-brand-dark">
 				{fmtNumber(stats.traffic.uniqueVisitors30d)}
 			</p>
-			<p class="mt-1 text-xs text-brand-mid">{fmtNumber(stats.traffic.uniqueVisitors7d)} in last 7d</p>
+			<p class="mt-1 text-xs text-brand-mid">
+				{fmtNumber(stats.traffic.uniqueVisitors7d)} in last 7d
+			</p>
 		</div>
 
 		<div class="rounded-lg bg-white p-4 shadow ring-1 ring-brand-light/50">

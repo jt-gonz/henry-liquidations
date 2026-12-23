@@ -1,8 +1,8 @@
-import { supabase } from '$lib/server/supabase.js';
-import { withComputedStock } from '$lib/server/stock.js';
-import { buildProductQuery } from '$lib/server/productFilters.js';
-import { prioritizeImages } from '$lib/server/productImages.js';
-import { getActiveCategories } from '$lib/server/categories.js';
+import { supabase } from '#lib/server/supabase.js';
+import { withComputedStock } from '#lib/server/stock.js';
+import { buildProductQuery } from '#lib/server/productFilters.js';
+import { prioritizeImages } from '#lib/server/productImages.js';
+import { getActiveCategories } from '#lib/server/categories.js';
 
 const NEW_ARRIVALS_LIMIT = 8;
 const WASHER_DRYER_LIMIT = 4;

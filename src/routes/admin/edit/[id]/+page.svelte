@@ -1,8 +1,8 @@
 <script>
 	import { enhance } from '$app/forms';
-	import ImageManager from '$lib/components/admin/ImageManager.svelte';
-	import ColorPicker from '$lib/components/admin/ColorPicker.svelte';
-	import { formatBytes } from '$lib/utils/imageCompression.js';
+	import ImageManager from '#lib/components/admin/ImageManager.svelte';
+	import ColorPicker from '#lib/components/admin/ColorPicker.svelte';
+	import { formatBytes } from '#lib/utils/imageCompression.js';
 
 	/** @typedef {{ id: string, name: string, slug: string, description: string, price: number, category: string, image_url: string[], in_stock: boolean, dimensions: { width?: number, height?: number, depth?: number, unit?: string } | null, colors: string[] | null, created_at: string, stock_quantity: number | null, bundle_component_ids: string[] | null }} Product */
 	/** @typedef {{ id: string, value: string, label: string, sort_order: number, is_active: boolean }} Category */
@@ -70,7 +70,9 @@
 <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
 	<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<h1 class="text-2xl font-bold text-brand-dark">Edit Product</h1>
-		<a href="/admin/inventory" class="text-sm font-medium text-brand-mid hover:text-brand-dark">Cancel</a>
+		<a href="/admin/inventory" class="text-sm font-medium text-brand-mid hover:text-brand-dark"
+			>Cancel</a
+		>
 	</div>
 
 	{#if anyForm?.error}
@@ -179,8 +181,8 @@
 
 				{#if product.bundle_component_ids?.length}
 					<div class="rounded-md bg-brand-bg px-3 py-2 text-sm text-brand-mid">
-						This is a bundle — its stock is computed automatically from its component
-						products, not set directly. Manage quantities from
+						This is a bundle — its stock is computed automatically from its component products, not
+						set directly. Manage quantities from
 						<a href="/admin/inventory" class="underline hover:text-brand-dark">Inventory</a>.
 					</div>
 				{:else}

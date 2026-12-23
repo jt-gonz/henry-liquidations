@@ -1,5 +1,5 @@
 <script>
-	import { getColorName } from '$lib/constants/colors.js';
+	import { getColorName } from '#lib/constants/colors.js';
 
 	/** @type {{ colors: string[], name?: string }} */
 	let { colors = $bindable([]), name = 'colors' } = $props();

@@ -1,13 +1,12 @@
-import { json } from '@sveltejs/kit';
 import Stripe from 'stripe';
-import { stripe } from '$lib/server/stripe.js';
-import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { getColorName } from '$lib/constants/colors.js';
-import { computeAvailability, fetchComponentsById, checkCartStock } from '$lib/server/stock.js';
-import { getFulfillmentShipping } from '$lib/server/deliveryQuote.js';
-import { validateCartItems } from '$lib/server/cartValidation.js';
-import { computeSetup, setupStripeLines, setupMetadata } from '$lib/server/setupQuote.js';
-import { TAX_CODES, pickupCustomerParams } from '$lib/server/salesTax.js';
+import { stripe } from '#lib/server/stripe.js';
+import { supabase, supabaseAdmin } from '#lib/server/supabase.js';
+import { getColorName } from '#lib/constants/colors.js';
+import { computeAvailability, fetchComponentsById, checkCartStock } from '#lib/server/stock.js';
+import { getFulfillmentShipping } from '#lib/server/deliveryQuote.js';
+import { validateCartItems } from '#lib/server/cartValidation.js';
+import { computeSetup, setupStripeLines, setupMetadata } from '#lib/server/setupQuote.js';
+import { TAX_CODES, pickupCustomerParams } from '#lib/server/salesTax.js';
 
 /** Stripe's limit on a single metadata value. */
 const STRIPE_METADATA_VALUE_MAX = 500;
@@ -33,12 +32,12 @@ export async function POST({ request, url }) {
 	try {
 		body = await request.json();
 	} catch {
-		return json({ error: 'Invalid request body.' }, { status: 400 });
+		return Response.json({ error: 'Invalid request body.' }, { status: 400 });
 	}
 
 	const checkedItems = validateCartItems(body?.items);
 	if (!checkedItems.ok) {
-		return json({ error: checkedItems.error }, { status: 400 });
+		return Response.json({ error: checkedItems.error }, { status: 400 });
 	}
 	const cartItems = checkedItems.items;
 
@@ -46,7 +45,7 @@ export async function POST({ request, url }) {
 	const zip = body?.zip;
 
 	if (fulfillmentMethod === 'ship' && !zip) {
-		return json({ error: 'A ZIP code is required for shipping.' }, { status: 400 });
+		return Response.json({ error: 'A ZIP code is required for shipping.' }, { status: 400 });
 	}
 
 	// ── 1. Look up authentic prices from the database ────────────
@@ -61,7 +60,7 @@ export async function POST({ request, url }) {
 
 	if (dbError || !rawProducts) {
 		console.error('Checkout DB error:', dbError?.message);
-		return json({ error: 'Failed to verify products.' }, { status: 500 });
+		return Response.json({ error: 'Failed to verify products.' }, { status: 500 });
 	}
 
 	// Bundle-aware availability: a bundle's stored in_stock can lag behind
@@ -82,12 +81,12 @@ export async function POST({ request, url }) {
 	// items without a stock count are one-of-a-kind (max 1).
 	for (const item of cartItems) {
 		if (!productMap.has(item.id)) {
-			return json({ error: `Product not found: ${item.id}` }, { status: 400 });
+			return Response.json({ error: `Product not found: ${item.id}` }, { status: 400 });
 		}
 	}
 	const stockCheck = checkCartStock(cartItems, productMap, componentsById);
 	if (!stockCheck.ok) {
-		return json(
+		return Response.json(
 			{
 				error:
 					stockCheck.available === 0
@@ -106,17 +105,17 @@ export async function POST({ request, url }) {
 		const product = productMap.get(item.id);
 
 		if (!product) {
-			return json({ error: `Product not found: ${item.id}` }, { status: 400 });
+			return Response.json({ error: `Product not found: ${item.id}` }, { status: 400 });
 		}
 		if (!product.in_stock) {
-			return json({ error: `"${product.name}" is no longer available.` }, { status: 400 });
+			return Response.json({ error: `"${product.name}" is no longer available.` }, { status: 400 });
 		}
 		if (
 			product.available_quantity !== null &&
 			product.available_quantity !== undefined &&
 			item.quantity > product.available_quantity
 		) {
-			return json(
+			return Response.json(
 				{
 					error:
 						product.available_quantity === 0
@@ -157,7 +156,7 @@ export async function POST({ request, url }) {
 	let shippingZip = null;
 	const fulfillmentShipping = await getFulfillmentShipping(fulfillmentMethod, zip);
 	if (!fulfillmentShipping.ok) {
-		return json({ error: fulfillmentShipping.error }, { status: 400 });
+		return Response.json({ error: fulfillmentShipping.error }, { status: 400 });
 	}
 	if (fulfillmentShipping.shipping) {
 		shippingFee = fulfillmentShipping.shipping.fee;
@@ -185,7 +184,7 @@ export async function POST({ request, url }) {
 		floor: body?.floor
 	});
 	if (!setupResult.ok) {
-		return json({ error: setupResult.error }, { status: 400 });
+		return Response.json({ error: setupResult.error }, { status: 400 });
 	}
 	for (const l of setupStripeLines(setupResult.setup)) {
 		lineItems.push({
@@ -266,13 +265,13 @@ export async function POST({ request, url }) {
 				await stripe.checkout.sessions.expire(session.id).catch((/** @type {unknown} */ e) => {
 					console.error('Failed to expire checkout session:', e);
 				});
-				return json({ error: 'Failed to create checkout session.' }, { status: 500 });
+				return Response.json({ error: 'Failed to create checkout session.' }, { status: 500 });
 			}
 		}
 
-		return json({ url: session.url });
+		return Response.json({ url: session.url });
 	} catch (err) {
 		console.error('Stripe session creation failed:', err);
-		return json({ error: 'Failed to create checkout session.' }, { status: 500 });
+		return Response.json({ error: 'Failed to create checkout session.' }, { status: 500 });
 	}
 }

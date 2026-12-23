@@ -2,8 +2,8 @@
 <script>
 	import { onMount } from 'svelte';
 	import { track } from '@vercel/analytics';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
 
 	onMount(() => {
 		// Track checkout cancellation

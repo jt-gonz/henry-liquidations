@@ -95,10 +95,14 @@
 						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6"
 						>Display Name</th
 					>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
 						>Database Value</th
 					>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
 						>Sort Order</th
 					>
 					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
@@ -118,9 +122,7 @@
 				{:else}
 					{#each categories.sort((a, b) => a.sort_order - b.sort_order) as category (category.id)}
 						<tr class="transition-colors hover:bg-brand-bg/50">
-							<td
-								class="py-4 pr-3 pl-4 text-sm font-bold text-brand-dark sm:pl-6"
-							>
+							<td class="py-4 pr-3 pl-4 text-sm font-bold text-brand-dark sm:pl-6">
 								{category.label}
 								<div class="mt-1 text-xs text-gray-500 md:hidden">
 									{category.value}
@@ -145,9 +147,7 @@
 									>
 								{/if}
 							</td>
-							<td
-								class="relative py-4 pr-4 pl-3 text-right text-sm font-medium sm:pr-6"
-							>
+							<td class="relative py-4 pr-4 pl-3 text-right text-sm font-medium sm:pr-6">
 								<div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
 									<button
 										onclick={() => openEditModal(category)}
@@ -198,7 +198,7 @@
 	>
 		<!-- Background overlay -->
 		<div
-			class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+			class="bg-opacity-75 fixed inset-0 bg-gray-500 transition-opacity"
 			aria-hidden="true"
 			onclick={closeModal}
 		></div>

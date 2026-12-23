@@ -1,6 +1,6 @@
 <!-- Admin Order Detail -->
 <script>
-	import Badge from '$lib/components/ui/Badge.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
 
 	let { data } = $props();
 

@@ -90,11 +90,23 @@
 		<table class="min-w-full divide-y divide-brand-light">
 			<thead class="bg-brand-bg">
 				<tr>
-					<th scope="col" class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Label</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell">ZIP Range</th>
+					<th
+						scope="col"
+						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Label</th
+					>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
+						>ZIP Range</th
+					>
 					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Fee</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell">Sort Order</th>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
+						>Sort Order</th
+					>
+					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
+					>
 					<th scope="col" class="relative py-3.5 pr-4 pl-3 sm:pr-6">
 						<span class="sr-only">Actions</span>
 					</th>
@@ -113,11 +125,15 @@
 							<td class="py-4 pr-3 pl-4 text-sm font-bold text-brand-dark sm:pl-6">
 								{rate.label}
 								<div class="mt-1 text-xs text-gray-500 sm:hidden">
-									{rate.is_fallback ? 'Fallback (everywhere else)' : `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
+									{rate.is_fallback
+										? 'Fallback (everywhere else)'
+										: `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
 								</div>
 							</td>
 							<td class="hidden px-3 py-4 font-mono text-xs text-gray-600 sm:table-cell">
-								{rate.is_fallback ? '— (fallback)' : `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
+								{rate.is_fallback
+									? '— (fallback)'
+									: `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
 							</td>
 							<td class="px-3 py-4 text-sm font-medium text-brand-brown">
 								${Number(rate.fee).toFixed(2)}
@@ -127,9 +143,15 @@
 							</td>
 							<td class="px-3 py-4 text-sm">
 								{#if rate.is_active}
-									<span class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset">Active</span>
+									<span
+										class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset"
+										>Active</span
+									>
 								{:else}
-									<span class="inline-flex items-center rounded-full bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-500/10 ring-inset">Inactive</span>
+									<span
+										class="inline-flex items-center rounded-full bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-500/10 ring-inset"
+										>Inactive</span
+									>
 								{/if}
 							</td>
 							<td class="relative py-4 pr-4 pl-3 text-right text-sm font-medium sm:pr-6">
@@ -170,13 +192,26 @@
 
 <!-- Add/Edit Modal -->
 {#if showModal}
-	<div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-		<div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" onclick={closeModal}></div>
+	<div
+		class="fixed inset-0 z-50 overflow-y-auto"
+		aria-labelledby="modal-title"
+		role="dialog"
+		aria-modal="true"
+	>
+		<div
+			class="bg-opacity-75 fixed inset-0 bg-gray-500 transition-opacity"
+			aria-hidden="true"
+			onclick={closeModal}
+		></div>
 
 		<div class="flex min-h-screen items-center justify-center px-4 py-6 text-center sm:p-0">
-			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true"
+				>&#8203;</span
+			>
 
-			<div class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+			<div
+				class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg"
+			>
 				<form method="POST" action={editingRate ? '?/update' : '?/create'}>
 					{#if editingRate}
 						<input type="hidden" name="id" value={editingRate.id} />
@@ -217,7 +252,9 @@
 							{#if !newIsFallback}
 								<div class="grid grid-cols-2 gap-3">
 									<div>
-										<label for="zip_start" class="block text-sm font-medium text-gray-700">Start ZIP</label>
+										<label for="zip_start" class="block text-sm font-medium text-gray-700"
+											>Start ZIP</label
+										>
 										<input
 											type="text"
 											name="zip_start"
@@ -232,7 +269,9 @@
 										/>
 									</div>
 									<div>
-										<label for="zip_end" class="block text-sm font-medium text-gray-700">End ZIP</label>
+										<label for="zip_end" class="block text-sm font-medium text-gray-700"
+											>End ZIP</label
+										>
 										<input
 											type="text"
 											name="zip_end"

@@ -1,9 +1,8 @@
-<!-- Delivery & Setup Prices -->
 <script>
 	import { enhance } from '$app/forms';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
+	import { DEFAULT_OG_IMAGE } from '#lib/constants/seo.js';
 	import {
 		DELIVERY_TIERS,
 		DELIVERY_LIMIT_MILES,
@@ -11,8 +10,13 @@
 		STORE_PHONE_DISPLAY,
 		STORE_PHONE_TEL,
 		formatUsd
-	} from '$lib/constants/delivery.js';
-	import { BED_SETUP, SEATING_SETUP, DINING_SETUP, UPPER_FLOOR_SETUP } from '$lib/constants/setup.js';
+	} from '#lib/constants/delivery.js';
+	import {
+		BED_SETUP,
+		SEATING_SETUP,
+		DINING_SETUP,
+		UPPER_FLOOR_SETUP
+	} from '#lib/constants/setup.js';
 
 	/** @type {{ form?: any }} */
 	let { form } = $props();
@@ -22,18 +26,24 @@
 	const pageTitle = "Delivery & Setup Prices | Henry's Liquidation Store";
 	const pageDescription =
 		"Delivery and setup prices from Henry's Liquidation Store in Lafayette, IN, plus a ZIP code delivery estimate.";
-	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
+	let ogImage = $derived(page.url.origin + DEFAULT_OG_IMAGE);
 </script>
+
+<!-- Delivery & Setup Prices -->
 
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
-	<link rel="canonical" href={$page.url.origin + '/delivery'} />
+
+	<link rel="canonical" href={page.url.origin + '/delivery'} />
+
 	<meta property="og:title" content={pageTitle} />
 	<meta property="og:description" content={pageDescription} />
 	<meta property="og:type" content="website" />
 	<meta property="og:image" content={ogImage} />
-	<meta property="og:url" content={$page.url.origin + '/delivery'} />
+
+	<meta property="og:url" content={page.url.origin + '/delivery'} />
+
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content={pageTitle} />
 	<meta name="twitter:description" content={pageDescription} />
@@ -48,7 +58,8 @@
 		These are the delivery and setup prices posted in our store at
 		<strong class="text-brand-dark">{STORE_ADDRESS}</strong>. Use the estimator to see which
 		delivery price applies to your ZIP code. See also our
-		<a href={resolve('/shipping-policy')} class="font-semibold text-brand-brown-text underline"
+
+		<a href={resolve('shipping-policy')} class="font-semibold text-brand-brown-text underline"
 			>Shipping &amp; Delivery Policy</a
 		>.
 	</p>
@@ -173,8 +184,8 @@
 				</table>
 			</div>
 			<p class="mt-3 text-sm leading-6 text-gray-600">
-				We deliver up to {DELIVERY_LIMIT_MILES} miles from our store. Distances are straight-line;
-				beyond {DELIVERY_LIMIT_MILES} miles please call us.
+				We deliver up to {DELIVERY_LIMIT_MILES} miles from our store. Distances are straight-line; beyond
+				{DELIVERY_LIMIT_MILES} miles please call us.
 			</p>
 			<!-- TODO(owner): the sign has no 10-20 mile tier; $90 is an owner decision. -->
 		</section>
@@ -255,10 +266,10 @@
 
 			<h3 class="mt-6 text-base font-semibold text-brand-dark">Upper floors</h3>
 			<p class="mt-2 text-base leading-7 text-gray-600">
-				Second floor setup is {formatUsd(UPPER_FLOOR_SETUP.secondFloor)} (added once to the
-				order's setup). Third floor or higher it is
-				{formatUsd(UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece)} per piece instead. A piece is each
-				unit of furniture that is set up.
+				Second floor setup is {formatUsd(UPPER_FLOOR_SETUP.secondFloor)} (added once to the order's setup).
+				Third floor or higher it is
+				{formatUsd(UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece)} per piece instead. A piece is each unit
+				of furniture that is set up.
 			</p>
 			<!-- TODO(owner): confirm that $190 and "$20 per piece" are the intended charges (second floor
 			     flat $190; third floor or higher $20 per piece instead of the $190) and the meaning of

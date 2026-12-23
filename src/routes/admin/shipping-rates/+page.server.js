@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { supabaseAdmin } from '$lib/server/supabase.js';
+import { supabaseAdmin } from '#lib/server/supabase.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load() {
@@ -60,7 +60,9 @@ export const actions = {
 			return fail(400, { error: parsed.error });
 		}
 
-		const { error } = await /** @type {any} */ (supabaseAdmin).from('shipping_rates').insert([parsed]);
+		const { error } = await /** @type {any} */ (supabaseAdmin)
+			.from('shipping_rates')
+			.insert([parsed]);
 
 		if (error) {
 			if (error.code === '23505') {

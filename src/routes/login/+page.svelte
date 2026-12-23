@@ -1,6 +1,6 @@
 <!-- Login Page -->
 <script>
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 
 	let { form } = $props();
 </script>

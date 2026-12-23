@@ -1,12 +1,12 @@
 import { redirect } from '@sveltejs/kit';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { createClient } from '@supabase/supabase-js';
-import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
-import { supabaseAdmin } from '$lib/server/supabase.js';
-import { isBotUserAgent } from '$lib/server/botDetection.js';
-import { isAdminUser } from '$lib/server/auth.js';
-import { env } from '$env/dynamic/private';
-import { runAfterResponse } from '$lib/server/background.js';
+import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$app/env/public';
+import { supabaseAdmin } from '#lib/server/supabase.js';
+import { isBotUserAgent } from '#lib/server/botDetection.js';
+import { isAdminUser } from '#lib/server/auth.js';
+import { ADMIN_EMAILS } from '$app/env/private';
+import { runAfterResponse } from '#lib/server/background.js';
 
 /** Cookie options — secure only in production (HTTP in dev won't send Secure cookies) */
 const cookieOpts = {
@@ -71,7 +71,7 @@ function getOrSetVisitorId(event) {
  * 2. Protect `/admin` routes — redirect to `/login` unless the session
  *    belongs to an admin (app_metadata.role or ADMIN_EMAILS).
  *
- * @type {import('@sveltejs/kit').Handle}
+ * @type {import('@sveltejs/kit/hooks').Handle}
  */
 export async function handle({ event, resolve }) {
 	// ── 1. Rehydrate session from cookies ──────────────────────────
@@ -90,7 +90,7 @@ export async function handle({ event, resolve }) {
 			refresh_token: refreshToken
 		});
 
-		if (!error && data.session && isAdminUser(data.session.user, env.ADMIN_EMAILS)) {
+		if (!error && data.session && isAdminUser(data.session.user, ADMIN_EMAILS)) {
 			user = data.session.user;
 
 			// If the tokens were refreshed, update the cookies

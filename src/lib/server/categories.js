@@ -1,4 +1,4 @@
-import { supabase } from '$lib/server/supabase.js';
+import { supabase } from '#lib/server/supabase.js';
 
 /**
  * How long a server instance reuses the active-categories list before

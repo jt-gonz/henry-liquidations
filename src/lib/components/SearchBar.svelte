@@ -1,10 +1,10 @@
 <script>
 	import { goto } from '$app/navigation';
-	import { debounce } from '$lib/utils/debounce.js';
-	import { imageUrl } from '$lib/utils/image.js';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { debounce } from '#lib/utils/debounce.js';
+	import { imageUrl } from '#lib/utils/image.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '#lib/constants/delivery.js';
+	import { WASHER_DRYER_SLUG } from '#lib/constants/shop.js';
 
 	/**
 	 * @type {{

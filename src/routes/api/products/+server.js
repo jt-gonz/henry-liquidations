@@ -1,9 +1,8 @@
-import { json } from '@sveltejs/kit';
-import { supabase } from '$lib/server/supabase.js';
-import { withComputedStock } from '$lib/server/stock.js';
-import { parseProductFilters, buildProductQuery } from '$lib/server/productFilters.js';
-import { hasReliableImage } from '$lib/server/productImages.js';
-import { getActiveCategories } from '$lib/server/categories.js';
+import { supabase } from '#lib/server/supabase.js';
+import { withComputedStock } from '#lib/server/stock.js';
+import { parseProductFilters, buildProductQuery } from '#lib/server/productFilters.js';
+import { hasReliableImage } from '#lib/server/productImages.js';
+import { getActiveCategories } from '#lib/server/categories.js';
 
 /**
  * GET /api/products?limit=12&cursor=<sortValue>|<id>&category=Living+Room&minPrice=10&maxPrice=500&inStock=true&search=sofa&sort=newest&washerDryer=true
@@ -67,7 +66,7 @@ export async function GET({ url }) {
 
 	if (error) {
 		console.error('Products API error:', error.message);
-		return json(
+		return Response.json(
 			{ products: [], limit, total: 0, hasMore: false, nextCursor: null },
 			{ status: 500 }
 		);
@@ -100,7 +99,13 @@ export async function GET({ url }) {
 	// already computed from the real DB order), just their order within it.
 	productsWithLabels.sort((a, b) => Number(hasReliableImage(b)) - Number(hasReliableImage(a)));
 
-	return json({ products: productsWithLabels, limit, total, hasMore: !!nextCursor, nextCursor });
+	return Response.json({
+		products: productsWithLabels,
+		limit,
+		total,
+		hasMore: !!nextCursor,
+		nextCursor
+	});
 }
 
 /**
@@ -111,7 +116,7 @@ export async function GET({ url }) {
  */
 async function suggest(url, limit) {
 	const filters = parseProductFilters(url.searchParams);
-	if (!filters.search) return json({ products: [] });
+	if (!filters.search) return Response.json({ products: [] });
 
 	const { query } = buildProductQuery(supabase, filters, {
 		select: 'id, name, slug, price, image_url',
@@ -121,7 +126,7 @@ async function suggest(url, limit) {
 
 	if (error) {
 		console.error('Products suggest error:', error.message);
-		return json({ products: [] }, { status: 500 });
+		return Response.json({ products: [] }, { status: 500 });
 	}
 
 	const products = [...(data ?? [])].sort(
@@ -130,7 +135,10 @@ async function suggest(url, limit) {
 	// An empty dropdown offers these as somewhere else to go.
 	if (products.length === 0) {
 		const categories = await getActiveCategories();
-		return json({ products, categories: categories.map(({ label, slug }) => ({ label, slug })) });
+		return Response.json({
+			products,
+			categories: categories.map(({ label, slug }) => ({ label, slug }))
+		});
 	}
-	return json({ products });
+	return Response.json({ products });
 }

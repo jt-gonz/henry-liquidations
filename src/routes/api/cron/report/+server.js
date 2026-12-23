@@ -1,10 +1,9 @@
-import { json } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import { supabaseAdmin } from '$lib/server/supabase.js';
-import { getReportStats } from '$lib/server/reportStats.js';
-import { toISODate } from '$lib/server/reportPeriods.js';
-import { renderReportEmail } from '$lib/server/reportEmail.js';
-import { sendEmail } from '$lib/server/resend.js';
+import { CRON_SECRET, REPORT_TO_EMAIL, RESEND_FROM_EMAIL } from '$app/env/private';
+import { supabaseAdmin } from '#lib/server/supabase.js';
+import { getReportStats } from '#lib/server/reportStats.js';
+import { toISODate } from '#lib/server/reportPeriods.js';
+import { renderReportEmail } from '#lib/server/reportEmail.js';
+import { sendEmail } from '#lib/server/resend.js';
 
 const SITE_NAME = "Henry's Liquidation Store";
 
@@ -30,7 +29,7 @@ const SCHEDULE_TO_PERIOD = {
  */
 export async function GET({ request, url }) {
 	const authHeader = request.headers.get('authorization');
-	if (!env.CRON_SECRET || authHeader !== `Bearer ${env.CRON_SECRET}`) {
+	if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
 		return new Response('Unauthorized', { status: 401 });
 	}
 
@@ -38,8 +37,8 @@ export async function GET({ request, url }) {
 	// yet — fail fast with a clear reason rather than computing stats we
 	// can't do anything with, or inserting a 'reports' row with no real
 	// recipient.
-	if (!env.REPORT_TO_EMAIL || !env.RESEND_FROM_EMAIL) {
-		return json(
+	if (!REPORT_TO_EMAIL || !RESEND_FROM_EMAIL) {
+		return Response.json(
 			{ error: 'Report email is not configured yet (RESEND_FROM_EMAIL / REPORT_TO_EMAIL).' },
 			{ status: 503 }
 		);
@@ -51,7 +50,7 @@ export async function GET({ request, url }) {
 	);
 
 	if (period !== 'week' && period !== 'month' && period !== 'quarter') {
-		return json({ error: 'Could not determine report period.' }, { status: 400 });
+		return Response.json({ error: 'Could not determine report period.' }, { status: 400 });
 	}
 
 	const { bounds, metrics } = await getReportStats(period);
@@ -70,25 +69,30 @@ export async function GET({ request, url }) {
 		.maybeSingle();
 
 	if (existing) {
-		return json({ skipped: true, reason: 'already sent for this period' });
+		return Response.json({ skipped: true, reason: 'already sent for this period' });
 	}
 
 	try {
-		const html = renderReportEmail({ siteName: SITE_NAME, kind: bounds.kind, label: bounds.label, metrics });
+		const html = renderReportEmail({
+			siteName: SITE_NAME,
+			kind: bounds.kind,
+			label: bounds.label,
+			metrics
+		});
 		const subject = `${bounds.kind} report — ${SITE_NAME} — ${bounds.label}`;
 
-		await sendEmail({ from: env.RESEND_FROM_EMAIL, to: env.REPORT_TO_EMAIL, subject, html });
+		await sendEmail({ from: RESEND_FROM_EMAIL, to: REPORT_TO_EMAIL, subject, html });
 
 		await supabaseAdmin.from('reports').insert({
 			period_type: period,
 			period_start: periodStartISO,
 			period_end: periodEndISO,
 			metrics,
-			recipient: env.REPORT_TO_EMAIL,
+			recipient: REPORT_TO_EMAIL,
 			status: 'sent'
 		});
 
-		return json({ sent: true, period, label: bounds.label });
+		return Response.json({ sent: true, period, label: bounds.label });
 	} catch (err) {
 		console.error('Owner report generation/send failed:', err);
 		await supabaseAdmin.from('reports').insert({
@@ -96,10 +100,10 @@ export async function GET({ request, url }) {
 			period_start: periodStartISO,
 			period_end: periodEndISO,
 			metrics: metrics ?? {},
-			recipient: env.REPORT_TO_EMAIL,
+			recipient: REPORT_TO_EMAIL,
 			status: 'failed',
 			error_message: String(/** @type {any} */ (err)?.message ?? err)
 		});
-		return json({ error: 'Failed to generate or send report.' }, { status: 500 });
+		return Response.json({ error: 'Failed to generate or send report.' }, { status: 500 });
 	}
 }

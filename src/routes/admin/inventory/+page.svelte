@@ -14,9 +14,7 @@
 	const PAGE_SIZE = 25;
 	let page = $state(1);
 
-	let categories = $derived(
-		Array.from(new Set(products.map((p) => p.category))).sort()
-	);
+	let categories = $derived(Array.from(new Set(products.map((p) => p.category))).sort());
 
 	let filtered = $derived(
 		products.filter((p) => {
@@ -62,7 +60,7 @@
 
 	/** @param {any} product */
 	function draftValue(product) {
-		return quantityDrafts[product.id] ?? (product.stock_quantity ?? '');
+		return quantityDrafts[product.id] ?? product.stock_quantity ?? '';
 	}
 </script>
 
@@ -138,9 +136,14 @@
 		<table class="min-w-full divide-y divide-brand-light">
 			<thead class="bg-brand-bg">
 				<tr>
-					<th class="py-3 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Product</th>
-					<th class="hidden px-3 py-3 text-left text-sm font-bold text-brand-dark sm:table-cell">Category</th>
-					<th class="hidden px-3 py-3 text-left text-sm font-bold text-brand-dark sm:table-cell">Price</th>
+					<th class="py-3 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Product</th
+					>
+					<th class="hidden px-3 py-3 text-left text-sm font-bold text-brand-dark sm:table-cell"
+						>Category</th
+					>
+					<th class="hidden px-3 py-3 text-left text-sm font-bold text-brand-dark sm:table-cell"
+						>Price</th
+					>
 					<th class="px-3 py-3 text-left text-sm font-bold text-brand-dark">Stock</th>
 					<th class="px-3 py-3 text-left text-sm font-bold text-brand-dark">Status</th>
 					<th class="relative px-3 py-3"><span class="sr-only">Actions</span></th>
@@ -158,7 +161,9 @@
 						<tr>
 							<td class="py-3 pr-3 pl-4 sm:pl-6">
 								<div class="flex items-center gap-3">
-									<div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md border border-brand-light bg-brand-bg">
+									<div
+										class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md border border-brand-light bg-brand-bg"
+									>
 										{#if product.image_url?.[0]}
 											<img src={product.image_url[0]} alt="" class="h-full w-full object-cover" />
 										{/if}
@@ -178,13 +183,18 @@
 									</div>
 								</div>
 							</td>
-							<td class="hidden px-3 py-3 text-sm text-brand-mid sm:table-cell">{product.category}</td>
+							<td class="hidden px-3 py-3 text-sm text-brand-mid sm:table-cell"
+								>{product.category}</td
+							>
 							<td class="hidden px-3 py-3 text-sm font-medium text-brand-brown sm:table-cell">
 								${Number(product.price).toFixed(2)}
 							</td>
 							<td class="px-3 py-3">
 								{#if product.is_bundle}
-									<span class="text-sm text-brand-mid" title="Computed from component stock — not directly editable">
+									<span
+										class="text-sm text-brand-mid"
+										title="Computed from component stock — not directly editable"
+									>
 										{product.available_quantity} (auto)
 									</span>
 								{:else if product.stock_quantity !== null}
@@ -229,11 +239,15 @@
 							</td>
 							<td class="px-3 py-3">
 								{#if product.in_stock}
-									<span class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset">
+									<span
+										class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset"
+									>
 										In Stock
 									</span>
 								{:else}
-									<span class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-red-600/10 ring-inset">
+									<span
+										class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-red-600/10 ring-inset"
+									>
 										Sold
 									</span>
 								{/if}

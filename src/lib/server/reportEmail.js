@@ -1,4 +1,4 @@
-import { percentChange } from '$lib/server/reportStats.js';
+import { percentChange } from '#lib/server/reportStats.js';
 
 const COLORS = {
 	dark: '#2b2420',
@@ -12,7 +12,8 @@ const COLORS = {
 };
 
 /** @param {number} n */
-const money = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n) =>
+	`$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** @param {number} n */
 const count = (n) => Number(n).toLocaleString('en-US');
 
@@ -22,7 +23,8 @@ const count = (n) => Number(n).toLocaleString('en-US');
  */
 function deltaBadge(current, prev) {
 	const pct = percentChange(current, prev);
-	if (pct === null) return `<span style="color:${COLORS.mid};font-size:13px;">new this period</span>`;
+	if (pct === null)
+		return `<span style="color:${COLORS.mid};font-size:13px;">new this period</span>`;
 	const sign = pct >= 0 ? '+' : '';
 	const color = pct >= 0 ? COLORS.good : COLORS.bad;
 	return `<span style="color:${color};font-size:13px;font-weight:600;">${sign}${pct.toFixed(0)}% vs. prior period</span>`;
@@ -63,7 +65,11 @@ function rankedList(rows, labelKey, valueKey, formatValue = count) {
 
 /** @param {string} s */
 function escapeHtml(s) {
-	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	return s
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
 }
 
 /**
@@ -89,12 +95,13 @@ function statCell(label, value, deltaHtml) {
  *   siteName: string,
  *   kind: string,
  *   label: string,
- *   metrics: import('$lib/server/reportStats.js').ReportMetrics
+ *   metrics: import('#lib/server/reportStats.js').ReportMetrics
  * }} params
  */
 export function renderReportEmail({ siteName, kind, label, metrics }) {
 	const { traffic, orders, search } = metrics;
-	const conversionRate = traffic.uniqueVisitors > 0 ? (orders.orderCount / traffic.uniqueVisitors) * 100 : 0;
+	const conversionRate =
+		traffic.uniqueVisitors > 0 ? (orders.orderCount / traffic.uniqueVisitors) * 100 : 0;
 	const conversionRatePrev =
 		traffic.uniqueVisitorsPrev > 0 ? (orders.orderCountPrev / traffic.uniqueVisitorsPrev) * 100 : 0;
 

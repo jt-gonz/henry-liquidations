@@ -1,21 +1,21 @@
 <!-- Cart Page -->
 <script>
-	import { cart, removeFromCart, updateQuantity, clearCart } from '$lib/stores/cart.js';
+	import { cart, removeFromCart, updateQuantity, clearCart } from '#lib/stores/cart.js';
 	import { onMount } from 'svelte';
-	import { getColorName } from '$lib/constants/colors.js';
+	import { getColorName } from '#lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { parseZip } from '$lib/utils/zip.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { parseZip } from '#lib/utils/zip.js';
 	import {
 		DELIVERY_TIERS,
 		STORE_ADDRESS,
 		STORE_PHONE_DISPLAY,
 		STORE_PHONE_TEL,
 		formatUsd
-	} from '$lib/constants/delivery.js';
-	import { STORE_HOURS } from '$lib/constants/hours.js';
-	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
-	import { imageUrl } from '$lib/utils/image.js';
+	} from '#lib/constants/delivery.js';
+	import { STORE_HOURS } from '#lib/constants/hours.js';
+	import { EXCHANGE_ONLY_LABEL } from '#lib/constants/policy.js';
+	import { imageUrl } from '#lib/utils/image.js';
 
 	let { data } = $props();
 

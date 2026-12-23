@@ -1,5 +1,5 @@
-import { supabase } from '$lib/server/supabase.js';
-import { WASHER_DRYER_SLUG } from '$lib/server/productFilters.js';
+import { supabase } from '#lib/server/supabase.js';
+import { WASHER_DRYER_SLUG } from '#lib/server/productFilters.js';
 
 /** @param {string} path @param {string} [lastmod] */
 function urlEntry(path, lastmod) {

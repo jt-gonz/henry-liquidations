@@ -1,7 +1,7 @@
 import { fail, redirect, error } from '@sveltejs/kit';
-import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { trackServerEvent } from '$lib/analytics.js';
-import { slugify } from '$lib/server/slugify.js';
+import { supabase, supabaseAdmin } from '#lib/server/supabase.js';
+import { trackServerEvent } from '#lib/analytics.js';
+import { slugify } from '#lib/server/slugify.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ params }) => {
@@ -70,7 +70,7 @@ export const actions = {
 		const dimH = form.get('dim_height')?.toString();
 		const dimD = form.get('dim_depth')?.toString();
 		const dimUnit = form.get('dim_unit')?.toString() ?? 'in';
-		/** @type {import('$lib/types/database.js').ProductDimensions | null} */
+		/** @type {import('#lib/types/database.js').ProductDimensions | null} */
 		let dimensions = null;
 		if (dimW || dimH || dimD) {
 			dimensions = {
@@ -106,7 +106,7 @@ export const actions = {
 		}
 		const stockQuantity = stockQuantityStr === '' ? null : Math.floor(Number(stockQuantityStr));
 
-		/** @type {import('$lib/types/database.js').ProductUpdate} */
+		/** @type {import('#lib/types/database.js').ProductUpdate} */
 		const updates = {
 			name,
 			description,

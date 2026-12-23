@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
-import { loadZipTable } from '$lib/server/deliveryQuote.js';
-import { parseZip } from '$lib/utils/zip.js';
-import { haversineMiles } from '$lib/utils/distance.js';
-import { STORE_ZIP, deliveryTierForMiles } from '$lib/constants/delivery.js';
+import { loadZipTable } from '#lib/server/deliveryQuote.js';
+import { parseZip } from '#lib/utils/zip.js';
+import { haversineMiles } from '#lib/utils/distance.js';
+import { STORE_ZIP, deliveryTierForMiles } from '#lib/constants/delivery.js';
 
 /** @type {import('./$types').Actions} */
 export const actions = {

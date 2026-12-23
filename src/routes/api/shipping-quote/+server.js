@@ -1,5 +1,4 @@
-import { json } from '@sveltejs/kit';
-import { handleShippingQuote } from '$lib/server/deliveryQuoteHandler.js';
+import { handleShippingQuote } from '#lib/server/deliveryQuoteHandler.js';
 
 /**
  * POST /api/shipping-quote
@@ -16,9 +15,9 @@ export async function POST({ request }) {
 	try {
 		body = await request.json();
 	} catch {
-		return json({ error: 'Invalid request body.' }, { status: 400 });
+		return Response.json({ error: 'Invalid request body.' }, { status: 400 });
 	}
 
 	const { status, body: payload } = await handleShippingQuote(body);
-	return json(payload, { status });
+	return Response.json(payload, { status });
 }

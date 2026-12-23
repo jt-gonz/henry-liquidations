@@ -12,9 +12,7 @@
 	/** Windowed page numbers: first, last, current +/-1, with ellipsis gaps. */
 	let pageNumbers = $derived.by(() => {
 		const pages = new Set([1, totalPages, page, page - 1, page + 1]);
-		return [...pages]
-			.filter((p) => p >= 1 && p <= totalPages)
-			.sort((a, b) => a - b);
+		return [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
 	});
 
 	const linkBase =

@@ -29,7 +29,7 @@ export const WASHER_DRYER_FILTER = {
 // (sitemap.xml, admin/categories) — the canonical definition lives in
 // $lib/constants/shop.js since that path is also importable client-side,
 // unlike this $lib/server/ module.
-export { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+export { WASHER_DRYER_SLUG } from '#lib/constants/shop.js';
 
 /**
  * Escapes a value for safe interpolation into a raw PostgREST `.or()`

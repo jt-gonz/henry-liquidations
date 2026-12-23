@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
-import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { computeAvailability } from '$lib/server/stock.js';
-import { trackServerEvent } from '$lib/analytics.js';
-import { deleteProduct } from '$lib/server/adminProducts.js';
+import { supabase, supabaseAdmin } from '#lib/server/supabase.js';
+import { computeAvailability } from '#lib/server/stock.js';
+import { trackServerEvent } from '#lib/analytics.js';
+import { deleteProduct } from '#lib/server/adminProducts.js';
 
 /**
  * Load every product for the inventory view, with live bundle-aware
@@ -16,7 +16,9 @@ import { deleteProduct } from '$lib/server/adminProducts.js';
 export async function load() {
 	const { data, error } = await supabase
 		.from('products')
-		.select('id, name, slug, price, category, image_url, in_stock, stock_quantity, bundle_component_ids')
+		.select(
+			'id, name, slug, price, category, image_url, in_stock, stock_quantity, bundle_component_ids'
+		)
 		.order('name', { ascending: true });
 
 	if (error) {

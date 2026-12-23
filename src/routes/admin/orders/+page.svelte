@@ -1,8 +1,8 @@
 <!-- Admin Orders -->
 <script>
 	import { goto } from '$app/navigation';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import Pagination from '$lib/components/ui/Pagination.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Pagination from '#lib/components/ui/Pagination.svelte';
 
 	let { data } = $props();
 
@@ -40,12 +40,26 @@
 		<table class="min-w-full divide-y divide-brand-light">
 			<thead class="bg-brand-bg">
 				<tr>
-					<th scope="col" class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Date</th>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Customer</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell">Items</th>
+					<th
+						scope="col"
+						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Date</th
+					>
+					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark"
+						>Customer</th
+					>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
+						>Items</th
+					>
 					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Total</th>
-					<th scope="col" class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell">Fulfillment</th>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th>
+					<th
+						scope="col"
+						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
+						>Fulfillment</th
+					>
+					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
+					>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-brand-light bg-white">

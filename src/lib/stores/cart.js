@@ -6,10 +6,10 @@
  */
 
 import { writable } from 'svelte/store';
-import { browser } from '$app/environment';
+
+import { browser } from '$app/env';
 
 /** @typedef {{ id: string; name: string; price: number; image_url: string; slug: string; quantity: number; color?: string }} CartItem */
-
 const STORAGE_KEY = 'cart';
 
 /**
@@ -80,7 +80,9 @@ export function updateQuantity(id, quantity, color) {
 		removeFromCart(id, color);
 		return;
 	}
-	cart.update((items) => items.map((i) => (i.id === id && i.color === color ? { ...i, quantity } : i)));
+	cart.update((items) =>
+		items.map((i) => (i.id === id && i.color === color ? { ...i, quantity } : i))
+	);
 }
 
 /**
