@@ -1,4 +1,6 @@
 import { redirect } from '@sveltejs/kit';
+import { STRIPE_SECRET_KEY } from '$env/static/private';
+import { canTakeRealPayments } from '$lib/server/paymentMode.js';
 
 /**
  * Admin layout server load — ensures user is authenticated.
@@ -13,6 +15,7 @@ export function load({ locals }) {
 	}
 
 	return {
+		onlinePayments: canTakeRealPayments(STRIPE_SECRET_KEY, process.env.VERCEL_ENV),
 		user: {
 			email: locals.user.email ?? ''
 		}

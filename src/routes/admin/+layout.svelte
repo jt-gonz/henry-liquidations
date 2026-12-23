@@ -24,6 +24,18 @@
 	}
 </script>
 
+{#if data.onlinePayments === false}
+	<div role="alert" class="border-b-4 border-red-700 bg-red-50 px-4 py-4 text-red-900 sm:px-6">
+		<p class="text-base font-bold">
+			The store is in Stripe test mode and cannot take real payments.
+		</p>
+		<p class="mt-1 text-sm">
+			In Vercel's Production environment settings, set STRIPE_SECRET_KEY to the live key, then
+			redeploy. STRIPE_WEBHOOK_SECRET also needs the signing secret of the live mode webhook.
+		</p>
+	</div>
+{/if}
+
 <div class="flex min-h-[80vh] flex-col lg:flex-row">
 	<!-- Floating Menu Button - Mobile Only -->
 	<div class="mt-8 mb-4 flex items-center justify-center lg:hidden">

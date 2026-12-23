@@ -139,7 +139,9 @@ export async function load({ url, params, cookies }) {
 	// (see the Design Signal Playbook). Runs after the response is sent —
 	// runAfterResponse keeps the serverless function alive until the insert
 	// finishes, so the shopper doesn't wait on it.
-	if (filters.search) {
+	// Crawlers request the literal placeholder from the homepage's SearchAction
+	// schema; keep it out of the log.
+	if (filters.search && filters.search !== '{search_term_string}') {
 		runAfterResponse(
 			supabaseAdmin
 				.from('search_queries')

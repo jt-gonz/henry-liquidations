@@ -26,7 +26,7 @@ const SEASONS = {
  * @param {Date} [now]
  * @returns {{ month: number, day: number, year: number }}
  */
-function storeDate(now = new Date()) {
+export function storeDate(now = new Date()) {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		timeZone: STORE_TIME_ZONE,
 		year: 'numeric',

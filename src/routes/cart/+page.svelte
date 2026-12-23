@@ -6,7 +6,21 @@
 	import { track } from '@vercel/analytics';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { parseZip } from '$lib/utils/zip.js';
+	import {
+		DELIVERY_TIERS,
+		STORE_ADDRESS,
+		STORE_PHONE_DISPLAY,
+		STORE_PHONE_TEL,
+		formatUsd
+	} from '$lib/constants/delivery.js';
+	import { STORE_HOURS } from '$lib/constants/hours.js';
+	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import { imageUrl } from '$lib/utils/image.js';
+
+	let { data } = $props();
+
+	const ZIP_KEY = 'delivery-zip';
+	const minDeliveryPrice = Math.min(...DELIVERY_TIERS.map((t) => t.price));
 
 	let items = $derived($cart);
 	let total = $derived(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
@@ -30,9 +44,32 @@
 
 	let fulfillment = $state(/** @type {'pickup' | 'ship'} */ ('pickup'));
 	let zip = $state('');
-	let shippingQuote = $state(/** @type {{ fee: number, label: string } | null} */ (null));
+	let quote = $state(/** @type {{ fee: number, label: string, zip: string } | null} */ (null));
 	let quoteError = $state('');
 	let quoting = $state(false);
+	let quoteRequestId = 0;
+	// A quote only counts while the field still holds the ZIP it was priced for.
+	let shippingQuote = $derived(quote && quote.zip === parseZip(zip) ? quote : null);
+
+	let confirmingClear = $state(false);
+
+	// Live availability by product id; kept out of the persisted cart.
+	/** @type {Map<string, { inStock: boolean, available: number | null }>} */
+	let stock = $state.raw(new Map());
+
+	/** @param {{ id: string, quantity: number }} item */
+	function stockProblem(item) {
+		const s = stock.get(String(item.id));
+		if (!s) return '';
+		if (!s.inStock || s.available === 0) {
+			return 'Sold out. Remove this item to check out.';
+		}
+		if (s.available !== null && item.quantity > s.available) {
+			return `Only ${s.available} left. Lower the quantity to check out.`;
+		}
+		return '';
+	}
+	let hasStockProblem = $derived(items.some((i) => stockProblem(i)));
 
 	// ── Setup (optional, delivery orders only). All eligibility, prices and
 	// totals shown here come from /api/setup-quote (server); checkout
@@ -110,48 +147,73 @@
 	function selectFulfillment(/** @type {'pickup' | 'ship'} */ method) {
 		fulfillment = method;
 		if (method === 'pickup') {
-			shippingQuote = null;
+			quoteRequestId++;
+			quoting = false;
+			quote = null;
 			quoteError = '';
 			setupChoice = {};
 			floor = 'ground';
+		} else if (parseZip(zip) && !shippingQuote) {
+			checkShippingCost();
 		}
 	}
 
+	/** @param {Event} event */
+	function handleZipInput(event) {
+		zip = /** @type {HTMLInputElement} */ (event.currentTarget).value;
+		if (quote && quote.zip === parseZip(zip)) return;
+		quoteRequestId++;
+		quoting = false;
+		quote = null;
+		quoteError = '';
+		if (/^\d{5}$/.test(zip.trim())) checkShippingCost();
+	}
+
 	async function checkShippingCost() {
-		if (!parseZip(zip)) {
+		const requestedZip = parseZip(zip);
+		const requestId = ++quoteRequestId;
+		quote = null;
+		if (!requestedZip) {
+			quoting = false;
 			quoteError = 'Please enter a valid 5-digit ZIP code.';
-			shippingQuote = null;
 			return;
 		}
 
 		quoting = true;
 		quoteError = '';
-		shippingQuote = null;
 
 		try {
 			const res = await fetch('/api/shipping-quote', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ zip })
+				body: JSON.stringify({ zip: requestedZip })
 			});
-			const data = await res.json();
+			const result = await res.json();
+			if (requestId !== quoteRequestId) return;
 
 			if (!res.ok) {
-				quoteError = data.error || 'Could not calculate shipping. Please try again.';
+				quoteError = result.error || 'Could not calculate the delivery fee. Please try again.';
 				return;
 			}
 
-			shippingQuote = { fee: data.fee, label: data.label };
+			quote = { fee: result.fee, label: result.label, zip: requestedZip };
+			try {
+				localStorage.setItem(ZIP_KEY, requestedZip);
+			} catch {
+				// Storage can be blocked; the quote still works.
+			}
 		} catch {
-			quoteError = 'Network error. Please check your connection and try again.';
+			if (requestId === quoteRequestId) {
+				quoteError = 'Network error. Please check your connection and try again.';
+			}
 		} finally {
-			quoting = false;
+			if (requestId === quoteRequestId) quoting = false;
 		}
 	}
 
 	const pageTitle = "Your Cart | Henry's Liquidation Store";
 
-	onMount(async () => {
+	async function syncCart() {
 		if ($cart.length === 0) return;
 
 		try {
@@ -167,10 +229,24 @@
 				/** @type {Map<string, any>} */
 				const productMap = new Map(products.map(/** @param {any} p */ (p) => [String(p.id), p]));
 
+				// A product missing from the response no longer exists, so checkout would refuse it.
+				stock = new Map(
+					$cart.map((i) => {
+						const fresh = productMap.get(String(i.id));
+						return [
+							String(i.id),
+							{
+								inStock: !!fresh?.in_stock,
+								available: fresh?.available_quantity ?? null
+							}
+						];
+					})
+				);
+
 				cart.update((currentItems) => {
 					return currentItems.map((item) => {
 						const fresh = productMap.get(item.id);
-						if (!fresh) return item; // Keep as is if verification fails (or remove?)
+						if (!fresh) return item;
 
 						// Update details
 						return {
@@ -179,7 +255,6 @@
 							name: fresh.name,
 							image_url: fresh.image_url?.[0] ?? item.image_url,
 							slug: fresh.slug
-							// Optional: handle out of stock logic here if desired
 						};
 					});
 				});
@@ -187,7 +262,24 @@
 		} catch (err) {
 			console.error('Failed to sync cart prices:', err);
 		}
+	}
+
+	onMount(() => {
+		try {
+			zip = parseZip(localStorage.getItem(ZIP_KEY)) ?? '';
+		} catch {
+			// Storage can be blocked; the field just starts empty.
+		}
+		syncCart();
 	});
+
+	// Back from Stripe can restore this page from the bfcache mid-redirect.
+	/** @param {PageTransitionEvent} event */
+	function handlePageShow(event) {
+		if (!event.persisted) return;
+		checkingOut = false;
+		syncCart();
+	}
 
 	async function handleCheckout() {
 		checkingOut = true;
@@ -225,16 +317,17 @@
 				})
 			});
 
-			const data = await res.json();
+			const result = await res.json();
 
 			if (!res.ok) {
-				checkoutError = data.error || 'Something went wrong. Please try again.';
+				checkoutError = result.error || 'Something went wrong. Please try again.';
+				syncCart();
 				return;
 			}
 
 			// Redirect to Stripe Checkout
-			if (data.url) {
-				window.location.href = data.url;
+			if (result.url) {
+				window.location.href = result.url;
 				return; // keep spinner active while redirecting
 			}
 
@@ -248,6 +341,8 @@
 		}
 	}
 </script>
+
+<svelte:window onpageshow={handlePageShow} />
 
 <svelte:head>
 	<title>{pageTitle}</title>
@@ -362,6 +457,11 @@
 							</button>
 						</div>
 					</div>
+					{#if stockProblem(item)}
+						<p class="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+							{stockProblem(item)}
+						</p>
+					{/if}
 					{#if fulfillment === 'ship'}
 						{@const opt = optionFor(index)}
 						{#if opt?.eligible}
@@ -402,24 +502,33 @@
 			{/each}
 		</div>
 
-		<!-- Cart Summary -->
-		<div class="mt-6 flex items-center justify-between">
-			<button onclick={() => clearCart()} class="text-sm text-brand-mid-text hover:text-brand-dark">
-				Clear Cart
-			</button>
-			<div class="text-right">
-				<p class="text-sm text-brand-mid-text">{itemCount} item{itemCount === 1 ? '' : 's'}</p>
-				{#if fulfillment === 'ship' && shippingQuote}
-					<p class="text-sm text-brand-mid-text">Subtotal: ${total.toFixed(2)}</p>
-					<p class="text-sm text-brand-mid-text">
-						{shippingQuote.label}: ${shippingQuote.fee.toFixed(2)}
-					</p>
-				{/if}
-				{#if fulfillment === 'ship' && anySetupChosen && setupTotal > 0}
-					<p class="text-sm text-brand-mid-text">Setup: ${setupTotal.toFixed(2)}</p>
-				{/if}
-				<p class="text-xl font-bold text-brand-dark">${orderTotal.toFixed(2)}</p>
-			</div>
+		<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+			{#if confirmingClear}
+				<p class="w-full text-sm text-brand-dark sm:w-auto">Remove everything from your cart?</p>
+				<button
+					onclick={() => {
+						clearCart();
+						confirmingClear = false;
+					}}
+					class="min-h-11 rounded-md border border-red-700 px-4 text-sm font-semibold text-red-700 hover:bg-red-50"
+				>
+					Yes, clear cart
+				</button>
+				<button
+					onclick={() => (confirmingClear = false)}
+					class="min-h-11 rounded-md border border-brand-light px-4 text-sm font-semibold text-brand-dark hover:bg-brand-bg"
+					{@attach (node) => node.focus()}
+				>
+					Keep items
+				</button>
+			{:else}
+				<button
+					onclick={() => (confirmingClear = true)}
+					class="min-h-11 text-sm text-brand-mid-text hover:text-brand-dark"
+				>
+					Clear Cart
+				</button>
+			{/if}
 		</div>
 
 		<!-- Fulfillment: pickup vs ship -->
@@ -458,11 +567,13 @@
 						onchange={() => selectFulfillment('ship')}
 						class="text-brand-brown focus:ring-brand-brown"
 					/>
-					Ship to me
+					Deliver to me (from {formatUsd(minDeliveryPrice)})
 				</label>
 			</div>
 
-			{#if fulfillment === 'ship'}
+			{#if fulfillment === 'pickup'}
+				<p class="mt-3 text-sm text-brand-mid-text">Pick up at {STORE_ADDRESS}.</p>
+			{:else}
 				<div class="mt-3 flex items-end gap-2">
 					<div class="flex-1">
 						<label for="zip" class="mb-1 block text-xs font-medium text-brand-mid-text"
@@ -471,7 +582,8 @@
 						<input
 							type="text"
 							id="zip"
-							bind:value={zip}
+							value={zip}
+							oninput={handleZipInput}
 							inputmode="numeric"
 							maxlength="10"
 							placeholder="e.g. 12345"
@@ -483,15 +595,16 @@
 						disabled={quoting}
 						class="min-h-11 rounded-md border border-brand-dark px-4 py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
 					>
-						{quoting ? 'Checking…' : 'Check shipping cost'}
+						{quoting ? 'Checking…' : 'Check delivery cost'}
 					</button>
 				</div>
-				<p class="mt-2 text-xs text-brand-mid">
-					Use the ZIP code of the delivery address. The fee is based on it, and if the address you
-					enter at payment is in a different ZIP code, we'll contact you about the difference.
+				<p class="mt-2 text-xs text-brand-mid-text">
+					Use the ZIP code of the delivery address. The fee is based on it{data.onlinePayments
+						? ", and if the address you enter at payment is in a different ZIP code, we'll contact you about the difference."
+						: '.'}
 				</p>
 				{#if quoteError}
-					<p class="mt-2 text-sm text-red-700">{quoteError}</p>
+					<p class="mt-2 text-sm text-red-700" role="alert">{quoteError}</p>
 				{/if}
 			{/if}
 		</div>
@@ -529,24 +642,98 @@
 			<p class="mt-3 text-sm text-red-700" role="alert">{setupError}</p>
 		{/if}
 
+		<div class="mt-6 rounded-lg bg-brand-bg p-4" aria-live="polite">
+			<h2 class="text-sm font-bold text-brand-dark">Order summary</h2>
+			<dl class="mt-2 space-y-1 text-sm text-brand-mid-text">
+				<div class="flex justify-between gap-4">
+					<dt>Subtotal ({itemCount} item{itemCount === 1 ? '' : 's'})</dt>
+					<dd>${total.toFixed(2)}</dd>
+				</div>
+				<div class="flex justify-between gap-4">
+					{#if fulfillment === 'pickup'}
+						<dt>In-store pickup</dt>
+						<dd>Free</dd>
+					{:else if shippingQuote}
+						<dt>{shippingQuote.label}</dt>
+						<dd>${shippingQuote.fee.toFixed(2)}</dd>
+					{:else}
+						<dt>Delivery</dt>
+						<dd>{quoting ? 'Checking…' : 'Enter your ZIP code'}</dd>
+					{/if}
+				</div>
+				{#if fulfillment === 'ship' && anySetupChosen && setupTotal > 0}
+					<div class="flex justify-between gap-4">
+						<dt>Setup</dt>
+						<dd>${setupTotal.toFixed(2)}</dd>
+					</div>
+				{/if}
+				<div
+					class="flex justify-between gap-4 border-t border-brand-light pt-2 text-xl font-bold text-brand-dark"
+				>
+					<dt>{fulfillment === 'ship' && !shippingQuote ? 'Total before delivery' : 'Total'}</dt>
+					<dd>${orderTotal.toFixed(2)}</dd>
+				</div>
+			</dl>
+		</div>
+
 		<!-- Checkout -->
 		<div class="mt-6">
-			{#if checkoutError}
-				<p class="mb-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">{checkoutError}</p>
+			{#if data.onlinePayments}
+				{#if checkoutError}
+					<div class="mb-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">
+						<p role="alert">{checkoutError}</p>
+						<a
+							href="tel:{STORE_PHONE_TEL}"
+							class="inline-flex min-h-11 items-center font-semibold underline"
+							>Call {STORE_PHONE_DISPLAY}</a
+						>
+					</div>
+				{/if}
+				<Button
+					onclick={handleCheckout}
+					disabled={checkingOut || hasStockProblem || (fulfillment === 'ship' && !shippingQuote)}
+					size="lg"
+					class="min-h-11 w-full"
+				>
+					{checkingOut
+						? 'Redirecting to Stripe…'
+						: hasStockProblem
+							? 'Fix the marked items to continue'
+							: fulfillment === 'ship' && !shippingQuote
+								? 'Check delivery cost to continue'
+								: `Checkout · $${orderTotal.toFixed(2)}`}
+				</Button>
+				<p class="mt-3 text-center text-sm text-brand-mid-text">
+					Card details are handled by Stripe. The store never sees them.
+				</p>
+			{:else}
+				<div class="rounded-lg border-2 border-brand-brown p-4 text-center">
+					<p class="text-base font-bold text-brand-dark">
+						Online card payment is unavailable right now.
+					</p>
+					<p class="mt-1 text-sm text-brand-mid-text">Your cart is saved. Call us to order.</p>
+					<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="mt-3 min-h-11 w-full">
+						Call {STORE_PHONE_DISPLAY} to order
+					</Button>
+					<p class="mt-3 text-sm text-brand-dark">{STORE_ADDRESS}</p>
+					<ul class="mt-1 text-sm text-brand-mid-text">
+						{#each STORE_HOURS as h (h.label)}
+							<li>{h.label}: {h.display}</li>
+						{/each}
+					</ul>
+				</div>
 			{/if}
-			<Button
-				onclick={handleCheckout}
-				disabled={checkingOut || (fulfillment === 'ship' && !shippingQuote)}
-				size="lg"
-				class="w-full"
-			>
-				{checkingOut
-					? 'Redirecting to Stripe…'
-					: fulfillment === 'ship' && !shippingQuote
-						? 'Check shipping cost to continue'
-						: 'Proceed to Checkout'}
-			</Button>
-			<p class="mt-2 text-center text-xs text-brand-mid-text">Secure checkout powered by Stripe</p>
+			<p class="mt-2 text-center text-sm text-brand-mid-text">{EXCHANGE_ONLY_LABEL}</p>
+			{#if data.onlinePayments}
+				<p class="text-center text-sm text-brand-mid-text">
+					Questions before you buy?
+					<a
+						href="tel:{STORE_PHONE_TEL}"
+						class="inline-flex min-h-11 items-center font-semibold text-brand-brown-text underline"
+						>Call {STORE_PHONE_DISPLAY}</a
+					>
+				</p>
+			{/if}
 		</div>
 	{/if}
 </div>
