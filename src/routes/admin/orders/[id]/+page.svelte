@@ -1,8 +1,9 @@
 <!-- Admin Order Detail -->
 <script>
+	import { enhance } from '$app/forms';
 	import Badge from '$lib/components/ui/Badge.svelte';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	let order = $derived(data.order);
 	let items = $derived(order.items ?? []);
@@ -15,6 +16,34 @@
 	);
 	let salesTax = $derived(Number(order.shipping_address?.sales_tax ?? 0));
 	let grandTotal = $derived(itemsTotal + Number(order.shipping_fee ?? 0) + salesTax);
+
+	let sending = $state(false);
+	let confirmResend = $state(false);
+
+	let isPaidPickup = $derived(
+		order.payment_status === 'paid' && order.fulfillment_method === 'pickup'
+	);
+	let pickupSentAt = $derived(order.shipping_address?.pickup_ready_sent_at);
+	// A warning means the email went out but wasn't recorded: treat it as sent.
+	let pickupSent = $derived(Boolean(pickupSentAt || form?.pickupWarning));
+	let hasEmail = $derived(Boolean(order.customer_email?.includes('@')));
+	let mailtoHref = $derived(
+		data.pickupEmail && hasEmail
+			? `mailto:${encodeURIComponent(order.customer_email).replace('%40', '@')}` +
+					`?subject=${encodeURIComponent(data.pickupEmail.subject)}` +
+					`&body=${encodeURIComponent(data.pickupEmail.text.replace(/\n/g, '\r\n'))}`
+			: null
+	);
+
+	/** @type {import('@sveltejs/kit').SubmitFunction} */
+	const submitPickup = () => {
+		sending = true;
+		return async ({ update }) => {
+			await update();
+			sending = false;
+			confirmResend = false;
+		};
+	};
 
 	/** @param {string} dateStr */
 	function formatDate(dateStr) {
@@ -78,6 +107,94 @@
 			{/if}
 		</div>
 	</div>
+
+	{#if isPaidPickup}
+		<div class="mt-6 rounded-lg bg-white p-4 shadow ring-1 ring-brand-light/50">
+			<h2 class="text-sm font-bold tracking-wide text-brand-mid uppercase">Pickup</h2>
+
+			{#if pickupSentAt}
+				<p class="mt-2 text-sm text-brand-dark" role="status">
+					Pickup email sent {formatDate(pickupSentAt)}
+				</p>
+			{/if}
+			{#if form?.pickupWarning}
+				<p class="mt-2 text-sm font-medium text-red-800" role="alert">{form.pickupWarning}</p>
+			{/if}
+			{#if form?.pickupError}
+				<p class="mt-2 text-sm font-medium text-red-800" role="alert">{form.pickupError}</p>
+			{/if}
+
+			{#if !hasEmail}
+				<p class="mt-2 text-sm text-brand-dark">There's no email address on this order.</p>
+			{:else if !data.emailReady}
+				<p class="mt-2 text-sm text-brand-dark">Automatic email isn't set up yet.</p>
+			{/if}
+
+			<div class="mt-3 flex flex-wrap items-center gap-3">
+				{#if data.emailReady && hasEmail}
+					<form method="POST" action="?/pickupReady" use:enhance={submitPickup}>
+						{#if !pickupSent}
+							<button
+								type="submit"
+								disabled={sending}
+								class="min-h-11 rounded-md bg-brand-brown px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+							>
+								{sending ? 'Sending...' : 'Email customer: ready for pickup'}
+							</button>
+						{:else if confirmResend}
+							<input type="hidden" name="resend" value="true" />
+							<div class="flex flex-wrap gap-3">
+								<button
+									type="submit"
+									disabled={sending}
+									class="min-h-11 rounded-md bg-brand-brown px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+								>
+									{sending ? 'Sending...' : 'Tap again to send'}
+								</button>
+								<button
+									type="button"
+									disabled={sending}
+									onclick={() => (confirmResend = false)}
+									class="min-h-11 px-3 text-sm text-brand-mid underline"
+								>
+									Cancel
+								</button>
+							</div>
+						{:else}
+							<button
+								type="button"
+								onclick={(event) => {
+									// Keep this tap from submitting once the button swaps to type="submit".
+									event.preventDefault();
+									confirmResend = true;
+								}}
+								class="min-h-11 rounded-md px-4 py-2 text-sm font-bold text-brand-dark ring-1 ring-brand-light hover:bg-brand-bg"
+							>
+								Send again
+							</button>
+						{/if}
+					</form>
+				{:else}
+					{#if !data.emailReady && mailtoHref && !pickupSent}
+						<a
+							href={mailtoHref}
+							class="inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-bold text-brand-dark ring-1 ring-brand-light hover:bg-brand-bg"
+						>
+							Write it in your email app
+						</a>
+					{/if}
+					{#if order.shipping_address?.phone}
+						<a
+							href="tel:{order.shipping_address.phone}"
+							class="inline-flex min-h-11 items-center px-3 text-sm font-bold text-brand-dark underline"
+						>
+							Call {order.shipping_address.phone}
+						</a>
+					{/if}
+				{/if}
+			</div>
+		</div>
+	{/if}
 
 	{#if order.shipping_address?.delivery_mismatch}
 		{@const mm = order.shipping_address.delivery_mismatch}
