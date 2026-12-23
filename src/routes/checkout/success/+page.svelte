@@ -3,11 +3,16 @@
 	import { onMount } from 'svelte';
 	import { clearCart } from '$lib/stores/cart.js';
 	import { track } from '@vercel/analytics';
+	import { env } from '$env/dynamic/public';
+	import { googleAdsConfig, sendPurchase } from '$lib/utils/googleAds.js';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 
+	let { data } = $props();
+
 	onMount(() => {
+		sendPurchase(googleAdsConfig(env), window, data.purchase);
 		// Track successful purchase
 		track('purchase_completed', {
 			timestamp: new Date().toISOString()
