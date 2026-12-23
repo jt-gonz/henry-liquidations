@@ -2,6 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { debounce } from '$lib/utils/debounce.js';
 	import { imageUrl } from '$lib/utils/image.js';
+	import Button from '$lib/components/ui/Button.svelte';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
+	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 
 	/**
 	 * @type {{
@@ -22,7 +25,9 @@
 
 	/** @type {{ id: string, name: string, slug: string, price: number, image_url?: string[] }[]} */
 	let results = $state([]);
-	let status = $state(/** @type {'idle' | 'loading' | 'empty' | 'results'} */ ('idle'));
+	let status = $state(/** @type {'idle' | 'loading' | 'empty' | 'results' | 'error'} */ ('idle'));
+	/** @type {{ label: string, slug: string | null }[]} */
+	let categories = $state([]);
 	let open = $state(false);
 	let activeIndex = $state(-1);
 	/** @type {HTMLInputElement | undefined} */
@@ -54,15 +59,17 @@
 				`/api/products?suggest=1&search=${encodeURIComponent(query)}&limit=5`,
 				{ signal: controller.signal }
 			);
+			if (!res.ok) throw new Error(`Search failed: ${res.status}`);
 			const json = await res.json();
 			if (controller.signal.aborted) return;
 			results = json.products ?? [];
+			categories = json.categories ?? [];
 			status = results.length > 0 ? 'results' : 'empty';
 		} catch (e) {
 			if (controller.signal.aborted) return;
 			console.error('Search suggestion fetch failed:', e);
 			results = [];
-			status = 'empty';
+			status = 'error';
 		}
 	}, 250);
 
@@ -167,7 +174,30 @@
 			{#if status === 'loading'}
 				<p class="px-4 py-3 text-sm text-brand-mid-text">Searching…</p>
 			{:else if status === 'empty'}
-				<p class="px-4 py-3 text-sm text-brand-mid-text">No matches for "{value}"</p>
+				<div class="space-y-3 px-4 py-3 text-sm">
+					<p class="break-words text-brand-dark">Nothing online matches "{value.trim()}".</p>
+					<p class="text-brand-mid-text">Call the store to ask what is in the showroom.</p>
+					<Button href="tel:{STORE_PHONE_TEL}" class="min-h-11 w-full">
+						Call {STORE_PHONE_DISPLAY}
+					</Button>
+					<ul class="flex flex-wrap gap-2">
+						{#each [{ label: 'Washers & Dryers', slug: WASHER_DRYER_SLUG }, ...categories.filter((c) => c.slug)] as cat (cat.slug)}
+							<li>
+								<Button
+									variant="outline"
+									pill
+									href="/shop/{cat.slug}"
+									onclick={close}
+									class="min-h-11"
+								>
+									{cat.label}
+								</Button>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{:else if status === 'error'}
+				<p class="px-4 py-3 text-sm text-brand-mid-text">Search suggestions aren't loading.</p>
 			{:else if status === 'results'}
 				{#each results as result, i (result.id)}
 					<a

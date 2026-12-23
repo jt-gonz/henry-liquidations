@@ -8,7 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
-	import { SALES_FINAL_LABEL } from '$lib/constants/policy.js';
+	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { debounce } from '$lib/utils/debounce.js';
 	import { page } from '$app/stores';
@@ -254,6 +254,16 @@
 			inStock !== 'true' ||
 			searchQuery !== '' ||
 			washerDryer
+	);
+
+	/** Whether anything besides the search term is limiting the results. */
+	let narrowed = $derived(
+		Boolean(
+			data.filters?.category ||
+			data.filters?.washerDryer ||
+			data.filters?.minPrice ||
+			data.filters?.maxPrice
+		)
 	);
 
 	/** Only the filters tucked inside the "More filters" popover. */
@@ -619,17 +629,35 @@
 		</p>
 
 		{#if products.length === 0}
-			<div class="flex flex-col items-center gap-5 py-16 text-center">
-				<p class="text-brand-mid-text">No products match your criteria.</p>
+			<div class="flex flex-col items-center gap-5 py-10 text-center sm:py-16">
+				{#if data.filters?.search}
+					<div class="max-w-md space-y-2">
+						<h2 class="text-lg font-semibold break-words text-brand-dark">
+							Nothing online matches "{data.filters.search}"{narrowed ? ' with these filters' : ''}.
+						</h2>
+						<p class="text-brand-mid-text">Call the store to ask what is in the showroom.</p>
+					</div>
+					<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="min-h-11">
+						Call {STORE_PHONE_DISPLAY}
+					</Button>
+				{:else}
+					<p class="text-brand-mid-text">No products match your criteria.</p>
+				{/if}
 				{#if hasActiveFilters}
-					<Button variant="outline" onclick={clearFilters}>Clear all filters</Button>
+					<Button variant="outline" class="min-h-11" onclick={clearFilters}
+						>Clear all filters</Button
+					>
 				{/if}
 				<div class="flex flex-wrap justify-center gap-2">
 					<span class="w-full text-xs font-semibold tracking-wide text-brand-mid-text uppercase">
 						Or browse a category
 					</span>
-					{#each categories.slice(0, 6) as cat (cat.id)}
-						<Chip label={cat.label} href={categoryHref(cat.slug)}>
+					<!-- Plain paths: carrying the search along would land on another empty page. -->
+					<Chip label="Washers & Dryers" href="/shop/{WASHER_DRYER_SLUG}">
+						<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
+					</Chip>
+					{#each categories as cat (cat.id)}
+						<Chip label={cat.label} href="/shop/{cat.slug}">
 							<CategoryIcon category={cat.value} class="h-4 w-4 shrink-0" />
 						</Chip>
 					{/each}
@@ -654,7 +682,6 @@
 						colors={product.colors}
 						priority={i < 4}
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
-						note={SALES_FINAL_LABEL}
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}
 						bundle_component_ids={product.bundle_component_ids}

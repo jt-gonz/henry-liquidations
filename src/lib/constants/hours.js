@@ -1,3 +1,5 @@
+import { storeDate } from './seasonal.js';
+
 /**
  * Store hours, confirmed from the Google Business listing. Single source for
  * the homepage Visit section, the LocalBusiness JSON-LD and the shipping
@@ -34,3 +36,47 @@ export const OPENING_HOURS_SPEC = STORE_HOURS.map((h) => ({
 	opens: h.opens,
 	closes: h.closes
 }));
+
+/**
+ * @typedef {{ date: string, label: string, closed?: true, opens?: string, closes?: string, display?: string }} HolidayEntry
+ */
+
+// The owner fills this in, e.g. { date: 'YYYY-MM-DD', label: 'Name of day', closed: true }.
+/** @type {HolidayEntry[]} */
+export const HOLIDAY_HOURS = [];
+
+/**
+ * Holiday notice state in the store's time zone. The season runs Dec 23 to Jan 2.
+ * `upcoming` is every entry from today on; `season` is those within this season.
+ * @param {Date} [now]
+ * @param {HolidayEntry[]} [entries]
+ */
+export function holidayHoursStatus(now = new Date(), entries = HOLIDAY_HOURS) {
+	const { year, month, day } = storeDate(now);
+	const pad = (/** @type {number} */ n) => String(n).padStart(2, '0');
+	const today = `${year}-${pad(month)}-${pad(day)}`;
+	const inWindow = (month === 12 && day >= 23) || (month === 1 && day <= 2);
+	const upcoming = entries
+		.filter((e) => e.date >= today)
+		.sort((a, b) => a.date.localeCompare(b.date));
+	const seasonEnd = `${month === 12 ? year + 1 : year}-01-02`;
+	const season = inWindow ? upcoming.filter((e) => e.date <= seasonEnd) : [];
+	return { inWindow, upcoming, season };
+}
+
+/**
+ * schema.org specialOpeningHoursSpecification. Closed days use 00:00 to 00:00;
+ * entries with only free-text `display` are left out.
+ * @param {HolidayEntry[]} entries
+ */
+export function specialHoursSpec(entries) {
+	return entries
+		.filter((e) => e.closed || (e.opens && e.closes))
+		.map((e) => ({
+			'@type': 'OpeningHoursSpecification',
+			validFrom: e.date,
+			validThrough: e.date,
+			opens: e.closed ? '00:00' : e.opens,
+			closes: e.closed ? '00:00' : e.closes
+		}));
+}
