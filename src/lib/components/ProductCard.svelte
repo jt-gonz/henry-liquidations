@@ -3,6 +3,7 @@
 	import { track } from '@vercel/analytics';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 
 	/**
@@ -22,6 +23,9 @@
 	 *   condition?: string | null;
 	 *   note?: string | null;
 	 *   productSet?: { slug: string, name: string, member_count: number, min_price?: number | null } | null;
+	 *   stock_quantity?: number | null;
+	 *   bundle_component_ids?: string[] | null;
+	 *   isAdmin?: boolean;
 	 * }}
 	 */
 	let {
@@ -32,15 +36,28 @@
 		compare_at_price = null,
 		image_url,
 		category = '',
-		in_stock = true,
-		available_quantity = null,
+		in_stock: inStockProp = true,
+		available_quantity: availableProp = null,
 		created_at = null,
 		colors = null,
 		priority = false,
 		condition = null,
 		note = null,
-		productSet = null
+		productSet = null,
+		stock_quantity = null,
+		bundle_component_ids = null,
+		isAdmin = false
 	} = $props();
+
+	// An admin's stock change (AdminProductControls below) overrides the
+	// loaded values until the page reloads.
+	let adminOverride = $state(
+		/** @type {{ in_stock: boolean, available_quantity: number | null } | null} */ (null)
+	);
+	let in_stock = $derived(adminOverride?.in_stock ?? inStockProp);
+	let available_quantity = $derived(
+		adminOverride ? adminOverride.available_quantity : availableProp
+	);
 
 	// Cards for a set's primary listing link to the set's own page
 	// (which groups every piece/bundle onto one page) instead of this
@@ -118,8 +135,9 @@
 	}
 </script>
 
+<div class="flex flex-col gap-2">
 <div
-	class="group relative overflow-hidden rounded-xl bg-brand-bg shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30"
+	class="group relative flex-1 overflow-hidden rounded-xl bg-brand-bg shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30"
 >
 	<a {href} class="block">
 		<div class="relative aspect-square overflow-hidden bg-brand-bg">
@@ -260,4 +278,11 @@
 			{added ? 'Added ✓' : 'Add to Cart'}
 		</Button>
 	{/if}
+</div>
+{#if isAdmin}
+	<AdminProductControls
+		product={{ id, name, stock_quantity, in_stock, bundle_component_ids }}
+		onupdate={(f) => (adminOverride = { in_stock: f.in_stock, available_quantity: f.available_quantity })}
+	/>
+{/if}
 </div>
