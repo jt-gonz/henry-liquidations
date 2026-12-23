@@ -2,7 +2,7 @@
      data.members has more than one entry (see +page.server.js) -->
 <script>
 	import { jsonLd } from '$lib/utils/jsonLd.js';
-	import { formatDescriptionHtml } from '$lib/utils/description.js';
+	import { formatDescriptionHtml, splitFeatures } from '$lib/utils/description.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
@@ -14,10 +14,21 @@
 	import FulfilmentInfo from '$lib/components/product/FulfilmentInfo.svelte';
 	import StickyBuyBar from '$lib/components/product/StickyBuyBar.svelte';
 	import { page } from '$app/stores';
+	import PriceTag from '$lib/components/ui/PriceTag.svelte';
+	import ProductCard from '$lib/components/ProductCard.svelte';
+	import { formatPrice } from '$lib/utils/price.js';
+	import { listingFacts } from '$lib/utils/listingFacts.js';
+	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
 	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
 
-	/** @type {{ data: { members: any[], selectedId: string, set: any, categoryLabel: string, canonicalUrl: string } }} */
+	/**
+	 * @type {{ data: {
+	 *   members: any[], selectedId: string, set: any, categoryLabel: string,
+	 *   categorySlug: string | null, canonicalUrl: string,
+	 *   related: any[], relatedIsWasherDryer: boolean
+	 * } }}
+	 */
 	let { data } = $props();
 	// Stock an admin just changed with AdminProductControls, by product id,
 	// applied on top of the loaded data until the next navigation.
@@ -105,11 +116,41 @@
 	/** @param {any} m */
 	function pieceLabel(m) {
 		if (finishPrefix && m.name.toLowerCase().startsWith(finishPrefix.toLowerCase())) {
-			const rest = m.name.slice(finishPrefix.length).trim();
-			return rest || m.name;
+			const rest = m.name.slice(finishPrefix.length);
+			// Only a whole word: "White/Gray Line King Bed" keeps its "White".
+			if (/^\s/.test(rest) && rest.trim()) return rest.trim();
 		}
 		return m.name;
 	}
+	// The set's name without its trailing stock code, e.g. "(U105)".
+	let setLabel = $derived(data.set?.name.replace(/\s*\([a-z]*\d[a-z0-9-]*\)\s*$/i, '') ?? '');
+
+	let optionGroups = $derived(
+		[
+			{ title: 'Sets', items: sortedMembers.filter((m) => m.bundle_component_ids?.length) },
+			{
+				title: 'Single pieces',
+				items: sortedMembers.filter((m) => !m.bundle_component_ids?.length)
+			}
+		].filter((g) => g.items.length)
+	);
+	// Phones show the first few options until asked, plus the selected one.
+	const PHONE_OPTIONS = 6;
+	let showAllOptions = $state(false);
+	$effect(() => {
+		data.members;
+		showAllOptions = false;
+	});
+	let phoneHidden = $derived(
+		new Set(
+			showAllOptions
+				? []
+				: sortedMembers
+						.slice(PHONE_OPTIONS)
+						.filter((m) => m.id !== product.id)
+						.map((m) => m.id)
+		)
+	);
 	/** @param {any} m */
 	function bundleSavings(m) {
 		if (!m.bundle_component_ids?.length) return null;
@@ -121,7 +162,7 @@
 			0
 		);
 		const savings = componentTotal - Number(m.price);
-		return savings > 0.01 ? savings : null;
+		return savings >= 1 ? savings : null;
 	}
 
 	/** @param {string} id */
@@ -142,6 +183,36 @@
 	let discountPercent = $derived(
 		onSale ? Math.round((1 - product.price / (product.compare_at_price ?? product.price)) * 100) : 0
 	);
+
+	let facts = $derived([
+		...(productCondition ? [productCondition.label] : []),
+		...listingFacts(product)
+	]);
+	let features = $derived(splitFeatures(product.description, product.name));
+	let lowStock = $derived(
+		product.available_quantity !== null &&
+			product.available_quantity !== undefined &&
+			product.available_quantity <= 3
+	);
+
+	let relatedProducts = $derived((data.related ?? []).filter((p) => !$hiddenProductIds.has(p.id)));
+	let relatedHeading = $derived(
+		data.relatedIsWasherDryer
+			? 'More washers & dryers'
+			: `More ${(categoryLabel || 'items').toLowerCase()}`
+	);
+	let relatedHref = $derived(
+		data.relatedIsWasherDryer
+			? `/shop/${WASHER_DRYER_SLUG}`
+			: data.categorySlug
+				? `/shop/${data.categorySlug}`
+				: '/shop'
+	);
+
+	// The buy column stays on screen while scrolling only if all of it fits.
+	let buyColumnHeight = $state(0);
+	let windowHeight = $state(0);
+	let buyColumnFits = $derived(buyColumnHeight + 128 < windowHeight);
 
 	let pageTitle = $derived(`${product.name} | Henry's Liquidation Store`);
 	let pageDescription = $derived(
@@ -188,7 +259,25 @@
 					name: 'Shop',
 					item: canonicalUrl ? new URL('/shop', canonicalUrl).href : undefined
 				},
-				{ '@type': 'ListItem', position: 2, name: product.name, item: canonicalUrl || undefined }
+				...(categoryLabel
+					? [
+							{
+								'@type': 'ListItem',
+								position: 2,
+								name: categoryLabel,
+								item:
+									canonicalUrl && data.categorySlug
+										? new URL(`/shop/${data.categorySlug}`, canonicalUrl).href
+										: undefined
+							}
+						]
+					: []),
+				{
+					'@type': 'ListItem',
+					position: categoryLabel ? 3 : 2,
+					name: product.name,
+					item: canonicalUrl || undefined
+				}
 			]
 		})
 	);
@@ -213,8 +302,10 @@
 
 	// Switching pieces should start back at that piece's own lead photo.
 	$effect(() => {
-		product;
+		product.id;
 		currentImageIndex = 0;
+		// Indices belong to one product's photos; related links reuse this page.
+		failedImages = new Set();
 	});
 
 	// Track which image indices failed to load so we can show a placeholder.
@@ -339,40 +430,48 @@
 	{@html `<script type="application/ld+json">${breadcrumbJsonLd}</script>`}
 </svelte:head>
 
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-	<nav aria-label="Breadcrumb" class="mb-4 sm:mb-8">
-		<ol role="list" class="flex items-center space-x-2">
-			<li>
-				<a href="/shop" class="text-sm font-medium text-brand-mid-text hover:text-brand-dark"
-					>Shop</a
+<svelte:window bind:innerHeight={windowHeight} />
+
+<div class="mx-auto max-w-7xl px-4 pt-1 pb-10 sm:px-6 sm:pt-4 lg:px-8">
+	<nav aria-label="Breadcrumb" class="-mt-1 -mb-1 sm:mt-0 sm:mb-4">
+		<ol role="list" class="flex min-w-0 items-center gap-2 text-sm text-brand-mid-text">
+			<li class="shrink-0">
+				<a
+					href="/shop"
+					class="-mx-1.5 inline-flex min-h-11 items-center px-1.5 hover:text-brand-dark">Shop</a
 				>
 			</li>
-			<li>
-				<svg
-					class="h-5 w-5 flex-shrink-0 text-brand-light"
-					fill="currentColor"
-					viewBox="0 0 20 20"
-					aria-hidden="true"
-				>
-					<path d="M5.555 17.776l8-16 .894.448-8 16-.894-.448z" />
-				</svg>
-			</li>
-			<li>
-				<span class="text-sm font-medium text-brand-dark" aria-current="page">{product.name}</span>
+			{#if categoryLabel}
+				<li class="shrink-0" aria-hidden="true">/</li>
+				<li class="shrink-0">
+					{#if data.categorySlug}
+						<a
+							href="/shop/{data.categorySlug}"
+							class="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-brand-dark"
+							>{categoryLabel}</a
+						>
+					{:else}
+						<span>{categoryLabel}</span>
+					{/if}
+				</li>
+			{/if}
+			<li class="shrink-0" aria-hidden="true">/</li>
+			<li class="min-w-0 truncate font-semibold text-brand-dark" aria-current="page">
+				{product.name}
 			</li>
 		</ol>
 	</nav>
 
-	<div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+	<div class="lg:grid lg:grid-cols-[7fr_5fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10">
 		<!-- Product Image Gallery -->
-		<div class="flex flex-col gap-4">
+		<div class="flex min-w-0 flex-col gap-2 sm:gap-4 lg:col-start-1 lg:row-start-1">
 			<!-- Main Image. The image itself is the zoom button; the arrows are
 			     siblings (not nested inside it) so each control is its own
 			     button. Arrows are always shown on touch-size screens, where
 			     there is no hover; swipe also changes photos there. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="group relative aspect-square w-full overflow-hidden rounded-[var(--radius-xl)] border border-brand-light bg-brand-bg shadow-card"
+				class="group relative -mx-4 aspect-square overflow-hidden bg-brand-bg sm:mx-0 sm:rounded-[var(--radius-xl)]"
 				ontouchstart={handleTouchStart}
 				ontouchend={handleTouchEnd}
 			>
@@ -388,7 +487,7 @@
 						<img
 							src={imageUrl(currentImage, 1080)}
 							srcset={imageSrcset(currentImage, 1600)}
-							sizes="(min-width: 1280px) 608px, (min-width: 1024px) 50vw, 100vw"
+							sizes="(min-width: 1280px) 700px, (min-width: 1024px) 58vw, 100vw"
 							alt={product.name}
 							class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
 							loading="eager"
@@ -418,7 +517,7 @@
 					{/if}
 
 					<span
-						class="absolute right-4 bottom-4 rounded-full bg-white/90 p-2 text-brand-dark opacity-70 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100"
+						class="absolute right-4 bottom-4 rounded-full bg-white/90 p-2 text-brand-dark opacity-70 transition-opacity group-hover:opacity-100"
 						aria-hidden="true"
 					>
 						<svg
@@ -442,7 +541,7 @@
 				{#if images.length > 1}
 					<button
 						type="button"
-						class="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+						class="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-dark transition-opacity hover:bg-white focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
 						onclick={prevImage}
 						aria-label="Previous image"
 					>
@@ -464,7 +563,7 @@
 					</button>
 					<button
 						type="button"
-						class="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+						class="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brand-dark transition-opacity hover:bg-white focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
 						onclick={nextImage}
 						aria-label="Next image"
 					>
@@ -480,17 +579,23 @@
 							<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
 						</svg>
 					</button>
+					<p
+						class="pointer-events-none absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-brand-dark tabular-nums sm:hidden"
+						aria-hidden="true"
+					>
+						{currentImageIndex + 1} / {images.length}
+					</p>
 				{/if}
 			</div>
 			<!-- Thumbnail Gallery -->
 			{#if images.length > 1}
-				<div class="flex gap-2 overflow-x-auto pb-2">
+				<div class="flex gap-2 overflow-x-auto pb-1">
 					{#each images as img, index (img)}
 						<button
 							type="button"
-							class="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all {index ===
+							class="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] border-2 transition-colors sm:h-20 sm:w-20 {index ===
 							currentImageIndex
-								? 'border-brand-dark ring-2 ring-brand-dark ring-offset-2'
+								? 'border-brand-action'
 								: 'border-brand-light hover:border-brand-mid'}"
 							onclick={() => selectImage(index)}
 							aria-label="View image {index + 1} of {images.length}"
@@ -530,27 +635,64 @@
 		</div>
 
 		<!-- Product Info -->
-		<div class="mt-6 sm:mt-10 lg:mt-0">
-			<!-- When this is a set, the heading is the set's own name (e.g.
-			     "White Bedroom Set") with the selected piece as a subtitle —
-			     the piece selector below is what actually picks the item. -->
+		<div
+			bind:clientHeight={buyColumnHeight}
+			class="mt-1 min-w-0 sm:mt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 {buyColumnFits
+				? 'lg:sticky lg:top-24'
+				: ''}"
+		>
+			<!-- When this is a set, the set's own name sits above the selected
+			     item's name; the selector below picks the item. -->
 			{#if data.set}
-				<p class="text-sm font-semibold tracking-wide text-brand-mid-text uppercase">
-					{data.set.name}
-				</p>
+				<p class="text-sm font-semibold text-brand-mid-text">{setLabel}</p>
 			{/if}
-			<h1 class="text-3xl font-bold tracking-tight text-brand-dark sm:text-4xl">{product.name}</h1>
-			{#if productCondition}
-				<!-- Visible condition, from the same rule as the JSON-LD itemCondition
-				     (appliances used, furniture new). -->
-				<p class="mt-2 flex items-center gap-2 text-sm text-brand-mid-text">
-					<span
-						class="rounded-[var(--radius-sm)] bg-brand-light/60 px-2 py-0.5 font-semibold text-brand-dark"
-						>{productCondition.label}</span
-					>
-					{#if productCondition.label === 'Used'}
-						<span>This appliance is pre-owned.</span>
+			<h1 class="text-2xl font-extrabold break-words text-brand-dark sm:text-3xl">
+				{product.name}
+			</h1>
+			<!-- Phones put the price straight under the name, so it shows without scrolling. -->
+			<div class="mt-2 flex flex-col-reverse gap-2 sm:flex-col sm:gap-3">
+				{#if facts.length}
+					<!-- Condition comes from the same rule as the JSON-LD itemCondition. -->
+					<ul class="flex flex-wrap gap-1.5">
+						{#each facts as fact (fact)}
+							<li
+								class="rounded-[var(--radius-sm)] bg-brand-bg px-2 py-0.5 text-sm font-medium text-brand-dark"
+							>
+								{fact}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<PriceTag price={product.price} size="lg" />
+					{#if onSale}
+						<p class="text-lg text-brand-mid-text line-through">
+							<span class="sr-only">Was </span>{formatPrice(product.compare_at_price ?? 0)}
+						</p>
+						<p class="font-bold text-brand-dark">{discountPercent}% off</p>
 					{/if}
+					<p
+						class="text-sm font-semibold {!product.in_stock || lowStock
+							? 'text-[#b3261e]'
+							: 'text-brand-mid-text'}"
+					>
+						{#if !product.in_stock}
+							Sold
+						{:else if lowStock}
+							Only {product.available_quantity} left
+						{:else if product.available_quantity !== null && product.available_quantity !== undefined}
+							{product.available_quantity} in stock
+						{:else}
+							In stock
+						{/if}
+					</p>
+				</div>
+			</div>
+
+			{#if productCondition?.label === 'Used'}
+				<p class="mt-3 text-brand-mid-text">
+					Used, and fixed and inspected by the store before sale.
 				</p>
 			{/if}
 
@@ -566,112 +708,91 @@
 				/>
 			{/if}
 
-			<div class="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
-				<p class="text-3xl font-medium tracking-tight text-brand-brown">
-					${Number(product.price).toFixed(2)}
-				</p>
-				{#if onSale}
-					<p class="text-lg text-brand-mid-text line-through">
-						${Number(product.compare_at_price).toFixed(2)}
-					</p>
-					<span
-						class="rounded-md bg-red-600 px-2 py-1 text-xs font-bold tracking-wide text-white uppercase"
-					>
-						{discountPercent}% Off
-					</span>
-				{/if}
-				<div>
-					{#if product.in_stock}
-						{@const lowStock =
-							product.available_quantity !== null &&
-							product.available_quantity !== undefined &&
-							product.available_quantity <= 3}
-						<span
-							class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium {lowStock
-								? 'bg-red-100 text-red-800'
-								: 'bg-green-100 text-green-800'}"
-						>
-							<span class="mr-1.5 h-2 w-2 rounded-full {lowStock ? 'bg-red-600' : 'bg-green-600'}"
-							></span>
-							{#if lowStock}
-								Only {product.available_quantity} left
-							{:else if product.available_quantity !== null && product.available_quantity !== undefined}
-								{product.available_quantity} in Stock
-							{:else}
-								In Stock
-							{/if}
-						</span>
-					{:else}
-						<span
-							class="inline-flex items-center rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-800"
-						>
-							Sold
-						</span>
-					{/if}
-				</div>
-			</div>
-
-			<!-- Piece / bundle selector — only for sets with more than one
-			     member. Picking one swaps price/description/stock/images
-			     and retargets Add to Cart, no page reload. -->
+			<!-- Piece / bundle selector, only for sets with more than one member.
+			     Picking one swaps price, description, stock and images and
+			     retargets Add to cart, with no page reload. -->
 			{#if sortedMembers.length > 1}
-				<div class="mt-6 border-t border-brand-light pt-6">
-					<h3 class="text-sm font-bold text-brand-dark">Choose your piece</h3>
-					<div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-						{#each sortedMembers as m (m.id)}
-							{@const isBundle = !!m.bundle_component_ids?.length}
-							{@const savings = bundleSavings(m)}
-							{@const isSelected = m.id === product.id}
-							<button
-								type="button"
-								onclick={() => selectMember(m.id)}
-								aria-pressed={isSelected}
-								class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors {isSelected
-									? 'border-brand-brown bg-brand-brown/5'
-									: 'border-brand-light hover:border-brand-mid'}"
+				<div class="mt-6">
+					<h2 class="text-base font-bold text-brand-dark">Choose your set or piece</h2>
+					{#each optionGroups as group (group.title)}
+						{#if optionGroups.length > 1}
+							<h3
+								class="mt-3 text-sm font-semibold text-brand-mid-text {group.items.every((m) =>
+									phoneHidden.has(m.id)
+								)
+									? 'max-sm:hidden'
+									: ''}"
 							>
-								<span class="min-w-0">
-									<span class="block font-medium text-brand-dark">{pieceLabel(m)}</span>
-									{#if !m.in_stock}
-										<span class="text-xs text-red-600">Sold out</span>
-									{:else if isBundle}
-										<span class="text-xs text-brand-mid-text"
-											>Bundle{savings ? ` — save $${savings.toFixed(2)}` : ''}</span
-										>
-									{/if}
-								</span>
-								<span class="shrink-0 font-semibold text-brand-brown-text"
-									>${Number(m.price).toFixed(2)}</span
+								{group.title}
+							</h3>
+						{/if}
+						<div class="mt-2 grid grid-cols-1 gap-2">
+							{#each group.items as m (m.id)}
+								{@const savings = bundleSavings(m)}
+								{@const isSelected = m.id === product.id}
+								<button
+									type="button"
+									onclick={() => selectMember(m.id)}
+									aria-pressed={isSelected}
+									class="flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-md)] border-2 px-3 py-2 text-left text-sm transition-colors {isSelected
+										? 'border-brand-action bg-brand-bg'
+										: 'border-brand-light hover:border-brand-mid'} {phoneHidden.has(m.id)
+										? 'max-sm:hidden'
+										: ''}"
 								>
-							</button>
-						{/each}
-					</div>
+									<span class="min-w-0">
+										<span class="block font-medium text-brand-dark">{pieceLabel(m)}</span>
+										{#if !m.in_stock}
+											<span class="block text-[#b3261e]">Sold out</span>
+										{:else if savings}
+											<span class="block text-brand-mid-text"
+												>Save {formatPrice(savings)} compared with buying separately</span
+											>
+										{/if}
+									</span>
+									<span class="shrink-0 font-semibold text-brand-dark">{formatPrice(m.price)}</span>
+								</button>
+							{/each}
+						</div>
+					{/each}
+					{#if phoneHidden.size > 0}
+						<button
+							type="button"
+							onclick={() => (showAllOptions = true)}
+							class="mt-2 min-h-11 w-full font-semibold text-brand-action underline underline-offset-2 sm:hidden"
+							>Show all {sortedMembers.length} options</button
+						>
+					{/if}
 				</div>
 			{/if}
 
 			<!-- Color Selection -->
-			{#if product.colors && product.colors.length > 0}
-				<div class="mt-6">
-					<div class="flex items-center justify-between">
-						<h3 class="text-sm font-bold text-brand-dark">Color</h3>
-						{#if selectedColor}
-							<span class="text-sm text-brand-mid-text">{getColorName(selectedColor)}</span>
-						{/if}
-					</div>
-					<div class="mt-2 flex items-center space-x-3">
+			{#if product.colors?.length === 1}
+				<p class="mt-5 text-sm text-brand-dark">
+					<span class="font-bold">Color:</span>
+					{getColorName(product.colors[0])}
+				</p>
+			{:else if product.colors && product.colors.length > 1}
+				<div class="mt-5">
+					<p class="text-sm text-brand-dark">
+						<span class="font-bold">Color:</span>
+						{selectedColor ? getColorName(selectedColor) : ''}
+					</p>
+					<div class="mt-2 flex flex-wrap gap-2">
 						{#each product.colors as color (color)}
 							<button
-								class="relative flex cursor-pointer items-center justify-center rounded-full p-0.5 ring-gray-400 focus:outline-none {selectedColor ===
+								type="button"
+								class="flex h-11 w-11 items-center justify-center rounded-full border-2 {selectedColor ===
 								color
-									? 'ring-2 ring-offset-1'
-									: ''}"
+									? 'border-brand-action'
+									: 'border-transparent hover:border-brand-light'}"
 								aria-label="Select color {getColorName(color)}"
-								style="--tw-ring-color: {color === '#ffffff' ? '#e5e7eb' : color}"
+								aria-pressed={selectedColor === color}
 								onclick={() => (selectedColor = color)}
 							>
 								<span
 									aria-hidden="true"
-									class="border-opacity-10 h-8 w-8 rounded-full border border-black"
+									class="h-8 w-8 rounded-full border border-black/15"
 									style="background-color: {color}"
 								></span>
 							</button>
@@ -680,31 +801,34 @@
 				</div>
 			{/if}
 
-			<!-- Add to Cart -->
-			<div class="mt-6">
+			<!-- Add to cart -->
+			<div class="mt-5">
 				{#if product.in_stock}
 					<div bind:this={buyEl}>
 						<button
 							type="button"
 							onclick={handleAddToCart}
 							aria-disabled={added}
-							class="flex min-h-12 w-full items-center justify-center rounded-md border border-transparent px-8 py-3 text-base font-medium text-white transition-colors duration-200 focus:ring-2 focus:ring-brand-brown focus:ring-offset-2 focus:ring-offset-brand-bg focus:outline-none sm:max-w-sm {added
-								? 'cursor-default bg-green-700'
-								: 'bg-brand-brown hover:bg-brand-dark'}"
+							class="flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-lg font-bold text-white transition-colors {added
+								? 'cursor-default bg-brand-action-hover'
+								: 'bg-brand-action hover:bg-brand-action-hover'}"
 						>
 							{#if added}
-								<span class="flex items-center gap-2">
-									<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-										<path
-											fill-rule="evenodd"
-											d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-											clip-rule="evenodd"
-										/>
-									</svg>
-									Added to Cart
-								</span>
+								<svg
+									class="h-5 w-5 shrink-0"
+									viewBox="0 0 20 20"
+									fill="currentColor"
+									aria-hidden="true"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+										clip-rule="evenodd"
+									/>
+								</svg>
+								Added to cart
 							{:else}
-								Add to Cart
+								Add to cart
 							{/if}
 						</button>
 					</div>
@@ -712,98 +836,131 @@
 					<p class="font-semibold text-brand-dark">This item has sold.</p>
 					<a
 						href="/shop"
-						class="mt-2 flex min-h-12 w-full items-center justify-center rounded-md bg-brand-brown px-8 py-3 text-base font-medium text-white hover:bg-brand-dark sm:max-w-sm"
+						class="mt-2 flex min-h-14 w-full items-center justify-center rounded-[var(--radius-md)] bg-brand-action px-6 text-lg font-bold text-white hover:bg-brand-action-hover"
 						>Browse similar items</a
 					>
 				{/if}
 
 				<div role="status">
 					{#if added}
-						<div
-							class="mt-3 rounded-[var(--radius-lg)] border border-green-700 bg-green-50 p-4 sm:max-w-sm"
-						>
+						<div class="mt-3 rounded-[var(--radius-lg)] border border-brand-action bg-brand-bg p-4">
 							<p class="font-semibold text-brand-dark">{product.name} is in your cart.</p>
 							<a
 								href="/cart"
-								class="mt-3 flex min-h-11 items-center justify-center rounded-md bg-brand-dark px-4 py-2 text-base font-medium text-white hover:bg-brand-brown"
+								class="mt-3 flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-brand-dark px-4 py-2 font-semibold text-white hover:bg-brand-action"
 								>View cart and check out</a
 							>
 							<a
 								href="/shop"
-								class="mt-1 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-brown-text underline"
+								class="mt-1 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-action underline"
 								>Keep shopping</a
 							>
 						</div>
 					{/if}
 				</div>
 
+				<a
+					href="tel:{STORE_PHONE_TEL}"
+					class="mt-3 flex min-h-12 w-full items-center justify-center rounded-[var(--radius-md)] border border-brand-action px-4 py-2 text-center font-semibold text-brand-action hover:bg-brand-bg"
+					>Call {STORE_PHONE_DISPLAY} about this item</a
+				>
 				{#if product.in_stock && EXCHANGE_ONLY_LABEL}
 					<p class="mt-3 text-sm text-brand-mid-text">{EXCHANGE_ONLY_LABEL}.</p>
 				{/if}
-				<a
-					href="tel:{STORE_PHONE_TEL}"
-					class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-brown-text underline"
-					>Questions? Call {STORE_PHONE_DISPLAY}</a
-				>
 			</div>
 
 			{#if product.in_stock}
 				<FulfilmentInfo />
 			{/if}
+		</div>
 
-			<!-- Description with formatted newlines -->
-			<div class="mt-8 space-y-4 border-t border-brand-light pt-6 text-base text-gray-600">
-				{#if product.description}
-					<div class="leading-relaxed whitespace-pre-line">
+		<!-- Details: under the photos on large screens, after the buy box on phones. -->
+		<div class="mt-8 min-w-0 lg:col-start-1 lg:row-start-2 lg:mt-10">
+			<section aria-labelledby="about-heading" class="border-t border-brand-light pt-6">
+				<h2 id="about-heading" class="text-xl font-bold text-brand-dark">About this item</h2>
+				{#if features}
+					<ul class="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+						{#each features as feature, i (i)}
+							<li class="flex items-start gap-2 text-brand-dark">
+								<span class="mt-0.5 text-brand-action">
+									<svg
+										class="h-5 w-5 shrink-0"
+										viewBox="0 0 20 20"
+										fill="currentColor"
+										aria-hidden="true"
+									>
+										<path
+											fill-rule="evenodd"
+											d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+											clip-rule="evenodd"
+										/>
+									</svg>
+								</span>
+								<span class="min-w-0 break-words">{feature}</span>
+							</li>
+						{/each}
+					</ul>
+				{:else if product.description}
+					<div class="mt-4 leading-relaxed break-words whitespace-pre-line text-brand-dark">
 						{@html formatDescriptionHtml(product.description)}
 					</div>
 				{:else}
-					<p>No description available.</p>
+					<p class="mt-4 text-brand-mid-text">No description available.</p>
 				{/if}
-			</div>
-
-			<!-- Category Tag (below description) -->
-			{#if categoryLabel}
-				<div class="mt-4">
-					<span
-						class="inline-flex items-center rounded-full bg-brand-bg px-3 py-1 text-xs font-semibold tracking-wide text-brand-dark uppercase"
-					>
-						{categoryLabel}
-					</span>
-				</div>
-			{/if}
-
-			<!-- Dimensions -->
-			{#if product.dimensions}
-				<div class="mt-6 border-t border-brand-light pt-4">
-					<h3 class="text-sm font-bold text-brand-dark">Dimensions</h3>
-					<ul class="mt-2 space-y-1 text-sm text-gray-600">
-						{#if product.dimensions.width}
-							<li>Width: {product.dimensions.width}{unitLabels[product.dimensions.unit] ?? '"'}</li>
-						{/if}
-						{#if product.dimensions.height}
-							<li>
-								Height: {product.dimensions.height}{unitLabels[product.dimensions.unit] ?? '"'}
-							</li>
-						{/if}
-						{#if product.dimensions.depth}
-							<li>Depth: {product.dimensions.depth}{unitLabels[product.dimensions.unit] ?? '"'}</li>
-						{/if}
-					</ul>
-				</div>
-			{/if}
-
-			<section aria-labelledby="details-heading" class="mt-12 border-t border-brand-light pt-10">
-				<h2 id="details-heading" class="text-sm font-bold text-brand-dark">Additional Details</h2>
-				<div class="mt-4 space-y-6">
-					<p class="text-sm text-gray-600">
-						This item is part of our liquidation inventory. All sales are final. Verified by our
-						quality assurance team.
-					</p>
-				</div>
 			</section>
+
+			{#if product.dimensions}
+				<section class="mt-8 border-t border-brand-light pt-6">
+					<h2 class="text-xl font-bold text-brand-dark">Dimensions</h2>
+					<dl class="mt-3 grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1">
+						{#each [['Width', product.dimensions.width], ['Height', product.dimensions.height], ['Depth', product.dimensions.depth]] as [label, value] (label)}
+							{#if value}
+								<dt class="text-brand-mid-text">{label}</dt>
+								<dd class="text-brand-dark">{value}{unitLabels[product.dimensions.unit] ?? '"'}</dd>
+							{/if}
+						{/each}
+					</dl>
+				</section>
+			{/if}
 		</div>
 	</div>
+
+	{#if relatedProducts.length}
+		<section aria-labelledby="related-heading" class="mt-12 border-t border-brand-light pt-8">
+			<div class="mb-4 flex items-center justify-between gap-4">
+				<h2 id="related-heading" class="text-xl font-bold text-brand-dark sm:text-2xl">
+					{relatedHeading}
+				</h2>
+				<a
+					href={relatedHref}
+					class="inline-flex min-h-11 shrink-0 items-center font-semibold text-brand-action underline underline-offset-2"
+					>See all</a
+				>
+			</div>
+			<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+				{#each relatedProducts as item (item.id)}
+					<ProductCard
+						id={item.id}
+						name={item.name}
+						slug={item.slug}
+						price={Number(item.price)}
+						compare_at_price={item.compare_at_price != null ? Number(item.compare_at_price) : null}
+						image_url={item.image_url}
+						category={item.categoryLabel || item.category}
+						in_stock={item.in_stock}
+						available_quantity={item.available_quantity}
+						created_at={item.created_at}
+						colors={item.colors}
+						condition={conditionForCategory(item.category)?.label === 'Used' ? 'Used' : null}
+						productSet={item.product_sets}
+						stock_quantity={item.stock_quantity}
+						bundle_component_ids={item.bundle_component_ids}
+						{isAdmin}
+					/>
+				{/each}
+			</div>
+		</section>
+	{/if}
 </div>
 
 {#if product.in_stock}

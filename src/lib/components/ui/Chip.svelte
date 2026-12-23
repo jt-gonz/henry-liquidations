@@ -7,7 +7,6 @@
 	 *   onRemove?: () => void;
 	 *   onClick?: () => void;
 	 *   href?: string;
-	 *   accent?: boolean;
 	 *   class?: string;
 	 *   children?: import('svelte').Snippet;
 	 * }}
@@ -19,16 +18,13 @@
 		onRemove = undefined,
 		onClick = undefined,
 		href = undefined,
-		accent = false,
 		class: className = '',
 		children
 	} = $props();
 
 	let toneClasses = $derived(
 		active
-			? accent
-				? 'border-brand-accent bg-brand-accent text-white'
-				: 'border-brand-brown bg-brand-brown text-white'
+			? 'border-brand-action bg-brand-action text-white'
 			: 'border-brand-light bg-white text-brand-dark hover:border-brand-brown/60 hover:text-brand-brown'
 	);
 </script>

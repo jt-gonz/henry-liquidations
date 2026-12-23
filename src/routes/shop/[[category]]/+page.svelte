@@ -8,6 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
+	import { listingFacts } from '$lib/utils/listingFacts.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
@@ -77,7 +78,7 @@
 
 	let currentCategoryLabel = $derived.by(() => {
 		if (washerDryer) return 'Washers & Dryers';
-		return categories.find((c) => c.value === selectedCategory)?.label ?? 'Shop Collection';
+		return categories.find((c) => c.value === selectedCategory)?.label ?? 'Shop all';
 	});
 
 	let breadcrumbJsonLd = $derived.by(() =>
@@ -91,7 +92,7 @@
 					name: 'Shop',
 					item: canonicalUrl ? new URL('/shop', canonicalUrl).href : undefined
 				},
-				...(currentCategoryLabel !== 'Shop Collection'
+				...(currentCategoryLabel !== 'Shop all'
 					? [
 							{
 								'@type': 'ListItem',
@@ -291,21 +292,6 @@
 			});
 		}
 
-		if (washerDryer) {
-			chips.push({
-				key: 'washerDryer',
-				label: 'Washers & Dryers',
-				remove: () => goto(categoryHref(''), { keepFocus: true, noScroll: true })
-			});
-		} else if (selectedCategory) {
-			const label = categories.find((c) => c.value === selectedCategory)?.label ?? selectedCategory;
-			chips.push({
-				key: 'category',
-				label,
-				remove: () => goto(categoryHref(''), { keepFocus: true, noScroll: true })
-			});
-		}
-
 		if (minPrice || maxPrice) {
 			const label =
 				minPrice && maxPrice
@@ -368,9 +354,9 @@
 	{/if}
 </svelte:head>
 
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8">
-	<div class="border-b border-brand-light pb-6 sm:pb-10">
-		{#if currentCategoryLabel !== 'Shop Collection'}
+<div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-10 lg:px-8">
+	<div>
+		{#if currentCategoryLabel !== 'Shop all'}
 			<nav aria-label="Breadcrumb" class="mb-3">
 				<ol role="list" class="flex items-center gap-2 text-sm">
 					<li>
@@ -385,24 +371,31 @@
 				</ol>
 			</nav>
 		{/if}
-		<h1 class="text-4xl font-bold tracking-tight text-brand-dark">
-			{currentCategoryLabel}
+		<h1 class="text-3xl font-extrabold break-words sm:text-5xl">
+			{data.filters?.search && currentCategoryLabel === 'Shop all'
+				? `Results for “${data.filters.search}”`
+				: currentCategoryLabel}
 		</h1>
-		<p class="mt-4 text-base text-brand-mid-text">
-			{pageDescription}
-		</p>
+		{#if total > 0}
+			<p class="mt-2 text-brand-mid-text sm:text-lg">
+				{total}
+				{total === 1 ? 'listing' : 'listings'}{washerDryer || selectedCategory === 'APPLIANCES'
+					? '. Used, and fixed and inspected before sale.'
+					: ''}
+			</p>
+		{/if}
 	</div>
 
 	<!-- ── Top filter bar: search + category pill rail + sort ───────────── -->
 	<div
-		class="sticky top-[69px] z-30 -mx-4 mt-6 space-y-3 bg-brand-bg/95 px-4 py-3 backdrop-blur-sm transition-transform duration-200 sm:top-[73px] sm:-mx-6 sm:translate-y-0 sm:px-6 lg:-mx-8 lg:px-8 {filterBarHidden
+		class="sticky top-15 z-30 -mx-4 mt-3 space-y-3 bg-white px-4 py-3 transition-transform duration-200 sm:top-18 sm:-mx-6 sm:mt-6 sm:translate-y-0 sm:px-6 lg:-mx-8 lg:px-8 {filterBarHidden
 			? 'max-sm:-translate-y-full'
 			: ''}"
 	>
 		<!-- One row at every width (search, filters, sort) to keep the bar short on phones. -->
-		<div class="flex flex-row items-center gap-2 sm:gap-3">
+		<div class="flex flex-row items-center gap-2 sm:justify-between sm:gap-3">
 			<!-- Search -->
-			<div class="relative flex-1">
+			<div class="relative flex-1 sm:max-w-md">
 				<svg
 					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-brand-mid-text"
 					viewBox="0 0 20 20"
@@ -422,7 +415,7 @@
 					placeholder="Search…"
 					bind:value={searchQuery}
 					oninput={applyFiltersDebounced}
-					class="block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2.5 pr-11 pl-9 text-sm text-brand-dark placeholder-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+					class="block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2 pr-11 pl-9 text-base text-brand-dark placeholder-brand-mid-text focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
 				/>
 				{#if searchQuery}
 					<button
@@ -486,10 +479,7 @@
 							class="absolute top-full right-0 z-50 mt-2 w-72 space-y-5 rounded-[var(--radius-lg)] border border-brand-light bg-white p-5 shadow-xl max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto"
 						>
 							<div>
-								<span
-									class="mb-1.5 block text-xs font-semibold tracking-wide text-brand-dark uppercase"
-									>Price Range</span
-								>
+								<span class="mb-1.5 block text-sm font-semibold text-brand-dark">Price range</span>
 								<div class="flex items-center gap-2">
 									<div class="relative flex-1">
 										<span
@@ -503,7 +493,7 @@
 											aria-label="Minimum price"
 											bind:value={minPrice}
 											oninput={applyFiltersDebounced}
-											class="block w-full rounded-[var(--radius-sm)] border border-brand-light bg-brand-bg py-2 pr-2 pl-6 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+											class="block w-full rounded-[var(--radius-sm)] border border-brand-light bg-white py-2 pr-2 pl-6 text-base text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 										/>
 									</div>
 									<span class="text-brand-mid-text">–</span>
@@ -519,7 +509,7 @@
 											aria-label="Maximum price"
 											bind:value={maxPrice}
 											oninput={applyFiltersDebounced}
-											class="block w-full rounded-[var(--radius-sm)] border border-brand-light bg-brand-bg py-2 pr-2 pl-6 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+											class="block w-full rounded-[var(--radius-sm)] border border-brand-light bg-white py-2 pr-2 pl-6 text-base text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 										/>
 									</div>
 								</div>
@@ -571,12 +561,7 @@
 				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')}>
 					<CategoryIcon category="ALL" class="h-4 w-4 shrink-0" />
 				</Chip>
-				<Chip
-					label="Washers & Dryers"
-					active={washerDryer}
-					accent
-					href={categoryHref(WASHER_DRYER_SLUG)}
-				>
+				<Chip label="Washers & Dryers" active={washerDryer} href={categoryHref(WASHER_DRYER_SLUG)}>
 					<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
 				</Chip>
 				{#each categories as cat (cat.id)}
@@ -594,22 +579,20 @@
 			     so the fade only covers the gutter and never bleeds into (and
 			     visually clips) the first/last chip. -->
 			<div
-				class="pointer-events-none absolute top-0 left-0 h-full w-4 bg-gradient-to-r from-brand-bg/95 to-transparent sm:w-6 lg:w-8"
+				class="pointer-events-none absolute top-0 left-0 h-full w-4 bg-gradient-to-r from-white to-transparent sm:w-6 lg:w-8"
 				aria-hidden="true"
 			></div>
 			<div
-				class="pointer-events-none absolute top-0 right-0 h-full w-4 bg-gradient-to-l from-brand-bg/95 to-transparent sm:w-6 lg:w-8"
+				class="pointer-events-none absolute top-0 right-0 h-full w-4 bg-gradient-to-l from-white to-transparent sm:w-6 lg:w-8"
 				aria-hidden="true"
 			></div>
 		</div>
 	</div>
 
-	<!-- Active filter chips — always visible, one tap to remove -->
-	{#if hasActiveFilters}
+	<!-- Active filters, one tap to remove. The category shows in the rail above. -->
+	{#if activeFilterChips.length > 0}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
-			<span class="text-xs font-semibold tracking-wide text-brand-mid-text uppercase"
-				>Filtering by</span
-			>
+			<span class="text-sm font-semibold text-brand-mid-text">Showing</span>
 			{#each activeFilterChips as chip (chip.key)}
 				<Chip label={chip.label} removable onRemove={chip.remove} />
 			{/each}
@@ -625,13 +608,6 @@
 
 	<!-- ── Product Grid ───────────────────────────────────────────────── -->
 	<div class="mt-6">
-		<p class="mb-4 text-sm text-brand-mid-text">
-			{#if total > 0}
-				Showing <span class="font-medium text-brand-dark">{products.length}</span> of
-				<span class="font-medium text-brand-dark">{total}</span> products
-			{/if}
-		</p>
-
 		{#if products.length === 0}
 			<div class="flex flex-col items-center gap-5 py-10 text-center sm:py-16">
 				{#if data.filters?.search}
@@ -662,7 +638,7 @@
 					>
 				{/if}
 				<div class="flex flex-wrap justify-center gap-2">
-					<span class="w-full text-xs font-semibold tracking-wide text-brand-mid-text uppercase">
+					<span class="w-full text-sm font-semibold text-brand-mid-text">
 						Or browse a category
 					</span>
 					<!-- Plain paths: carrying the search along would land on another empty page. -->
@@ -679,7 +655,7 @@
 		{:else}
 			{#if notice}
 				<div
-					class="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border border-brand-light bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+					class="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] bg-brand-bg p-5 sm:flex-row sm:items-center sm:justify-between"
 				>
 					<div>
 						<h2 class="font-semibold text-brand-dark">{notice.heading}</h2>
@@ -690,7 +666,7 @@
 					</Button>
 				</div>
 			{/if}
-			<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+			<div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
 				{#each visibleProducts as product, i (product.id)}
 					<ProductCard
 						id={product.id}
@@ -708,6 +684,7 @@
 						colors={product.colors}
 						priority={i < 4}
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+						facts={listingFacts(product)}
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}
 						bundle_component_ids={product.bundle_component_ids}

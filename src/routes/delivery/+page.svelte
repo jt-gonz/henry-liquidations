@@ -12,7 +12,13 @@
 		STORE_PHONE_TEL,
 		formatUsd
 	} from '$lib/constants/delivery.js';
-	import { BED_SETUP, SEATING_SETUP, DINING_SETUP, UPPER_FLOOR_SETUP } from '$lib/constants/setup.js';
+	import PriceTag from '$lib/components/ui/PriceTag.svelte';
+	import {
+		BED_SETUP,
+		SEATING_SETUP,
+		DINING_SETUP,
+		UPPER_FLOOR_SETUP
+	} from '$lib/constants/setup.js';
 
 	/** @type {{ form?: any }} */
 	let { form } = $props();
@@ -40,10 +46,8 @@
 	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
-<div class="mx-auto max-w-3xl px-6 py-16 sm:px-8">
-	<h1 class="text-4xl font-bold tracking-tight text-brand-dark sm:text-5xl">
-		Delivery &amp; Setup Prices
-	</h1>
+<div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+	<h1 class="text-3xl font-extrabold text-brand-dark sm:text-4xl">Delivery &amp; Setup Prices</h1>
 	<p class="mt-4 text-base leading-7 text-gray-600">
 		These are the delivery and setup prices posted in our store at
 		<strong class="text-brand-dark">{STORE_ADDRESS}</strong>. Use the estimator to see which
@@ -57,16 +61,16 @@
 
 	<!-- ZIP estimator -->
 	<section
-		class="mt-10 rounded-2xl bg-brand-bg p-6 ring-1 ring-brand-light"
+		class="mt-8 rounded-[var(--radius-xl)] bg-brand-bg p-5 sm:p-8"
 		aria-labelledby="estimate-heading"
 	>
-		<h2 id="estimate-heading" class="text-xl font-bold text-brand-dark">
+		<h2 id="estimate-heading" class="text-2xl font-bold text-brand-dark">
 			Estimate your delivery price
 		</h2>
 		<form
 			method="POST"
 			action="?/estimate"
-			class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+			class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start"
 			use:enhance={() => {
 				loading = true;
 				return async ({ update }) => {
@@ -89,7 +93,7 @@
 					value={form?.zip ?? ''}
 					aria-describedby="zip-help {form?.error ? 'zip-error' : ''}"
 					aria-invalid={form?.error ? 'true' : undefined}
-					class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border-brand-light bg-white text-base text-brand-dark focus:border-brand-brown focus:ring-brand-brown"
+					class="mt-1 block min-h-12 w-full rounded-[var(--radius-md)] border-brand-mid/60 bg-white text-base text-brand-dark focus:border-brand-brown focus:ring-brand-brown"
 				/>
 				<p id="zip-help" class="mt-1 text-xs text-brand-mid-text">
 					5-digit US ZIP code (ZIP+4 is fine)
@@ -98,7 +102,7 @@
 			<button
 				type="submit"
 				disabled={loading}
-				class="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-brown px-6 text-base font-semibold text-white shadow-card transition-colors hover:bg-brand-dark focus-visible:ring-2 focus-visible:ring-brand-brown focus-visible:ring-offset-2 disabled:opacity-50"
+				class="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-md)] bg-brand-action px-8 text-base font-semibold text-white transition-colors hover:bg-brand-action-hover focus-visible:ring-2 focus-visible:ring-brand-brown focus-visible:ring-offset-2 disabled:opacity-50 sm:mt-6"
 			>
 				{loading ? 'Estimating…' : 'Estimate'}
 			</button>
@@ -110,7 +114,7 @@
 					{form.error}
 				</p>
 			{:else if form?.outside}
-				<div class="rounded-lg bg-white px-4 py-4 ring-1 ring-brand-light">
+				<div class="rounded-[var(--radius-lg)] bg-white p-4">
 					<p class="text-base font-semibold text-brand-dark">
 						Outside our delivery area (about {form.miles} miles from our store in a straight line).
 					</p>
@@ -123,10 +127,10 @@
 					</p>
 				</div>
 			{:else if form?.price}
-				<div class="rounded-lg bg-white px-4 py-4 ring-1 ring-brand-light">
+				<div class="rounded-[var(--radius-lg)] bg-white p-4">
 					<p class="text-sm text-brand-mid-text">Estimated delivery price for ZIP {form.zip}</p>
-					<p class="mt-1 text-3xl font-bold text-brand-dark">
-						{formatUsd(form.price)}
+					<p class="mt-2 flex items-center gap-2">
+						<PriceTag price={form.price} size="lg" />
 						<span class="text-base font-medium text-brand-mid-text">estimate</span>
 					</p>
 					<p class="mt-2 text-sm leading-6 text-gray-600">
@@ -136,7 +140,9 @@
 						delivery price.
 					</p>
 					<p class="mt-3 text-sm font-semibold text-brand-dark">
-						Call <a href="tel:{STORE_PHONE_TEL}" class="text-brand-brown-text underline"
+						Call <a
+							href="tel:{STORE_PHONE_TEL}"
+							class="inline-flex min-h-11 items-center text-brand-brown-text underline"
 							>{STORE_PHONE_DISPLAY}</a
 						> to confirm.
 					</p>
@@ -145,71 +151,82 @@
 		</div>
 	</section>
 
-	<div class="mt-10 space-y-10">
+	<div class="mt-12 space-y-12">
 		<!-- Delivery tiers -->
 		<section aria-labelledby="delivery-heading">
-			<h2 id="delivery-heading" class="text-xl font-bold text-brand-dark">Delivery</h2>
-			<div class="mt-3 overflow-hidden rounded-lg ring-1 ring-brand-light">
-				<table class="min-w-full divide-y divide-brand-light text-sm">
+			<h2 id="delivery-heading" class="text-2xl font-bold text-brand-dark">Delivery</h2>
+			<div class="mt-3 border-y border-brand-light">
+				<table class="w-full divide-y divide-brand-light text-sm sm:text-base">
 					<caption class="sr-only">Delivery price by distance from the store</caption>
-					<thead class="bg-brand-bg">
+					<thead>
 						<tr>
-							<th scope="col" class="py-3 pr-3 pl-4 text-left font-semibold text-brand-dark"
-								>Distance</th
+							<th scope="col" class="py-3 pr-2 text-left font-semibold text-brand-dark">Distance</th
 							>
-							<th scope="col" class="px-3 py-3 text-left font-semibold text-brand-dark">Price</th>
+							<th
+								scope="col"
+								class="py-3 pl-3 text-right align-bottom font-semibold text-brand-dark">Price</th
+							>
 						</tr>
 					</thead>
-					<tbody class="divide-y divide-brand-light bg-white">
+					<tbody class="divide-y divide-brand-light">
 						{#each DELIVERY_TIERS as tier (tier.label)}
 							<tr>
-								<th scope="row" class="py-3 pr-3 pl-4 text-left font-normal text-gray-700"
+								<th scope="row" class="py-3 pr-2 text-left font-normal text-brand-dark"
 									>{tier.label}</th
 								>
-								<td class="px-3 py-3 font-semibold text-brand-dark">{formatUsd(tier.price)}</td>
+								<td class="py-3 pl-3 text-right font-bold text-brand-dark tabular-nums"
+									>{formatUsd(tier.price)}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
 				</table>
 			</div>
 			<p class="mt-3 text-sm leading-6 text-gray-600">
-				We deliver up to {DELIVERY_LIMIT_MILES} miles from our store. Distances are straight-line;
-				beyond {DELIVERY_LIMIT_MILES} miles please call us.
+				We deliver up to {DELIVERY_LIMIT_MILES} miles from our store. Distances are straight-line; beyond
+				{DELIVERY_LIMIT_MILES} miles please call us.
 			</p>
 			<!-- TODO(owner): the sign has no 10-20 mile tier; $90 is an owner decision. -->
 		</section>
 
 		<!-- Setup -->
 		<section aria-labelledby="setup-heading">
-			<h2 id="setup-heading" class="text-xl font-bold text-brand-dark">Setup</h2>
+			<h2 id="setup-heading" class="text-2xl font-bold text-brand-dark">Setup</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
 				Setup is optional and only available with delivery. You can add it in your cart for items
 				that qualify. For any item marked "Call to add setup" (including beds with storage), please
 				call us.
 			</p>
 
-			<h3 class="mt-4 text-base font-semibold text-brand-dark">Bed sets</h3>
-			<div class="mt-2 overflow-hidden rounded-lg ring-1 ring-brand-light">
-				<table class="min-w-full divide-y divide-brand-light text-sm">
+			<h3 class="mt-6 text-lg font-bold text-brand-dark">Bed sets</h3>
+			<div class="mt-2 border-y border-brand-light">
+				<table class="w-full divide-y divide-brand-light text-sm sm:text-base">
 					<caption class="sr-only">Setup price for bed sets</caption>
-					<thead class="bg-brand-bg">
+					<thead>
 						<tr>
-							<th scope="col" class="py-3 pr-3 pl-4 text-left font-semibold text-brand-dark">Set</th
+							<th scope="col" class="py-3 pr-2 text-left font-semibold text-brand-dark">Set</th>
+							<th
+								scope="col"
+								class="py-3 pl-3 text-right align-bottom font-semibold text-brand-dark">Price</th
 							>
-							<th scope="col" class="px-3 py-3 text-left font-semibold text-brand-dark">Price</th>
-							<th scope="col" class="px-3 py-3 text-left font-semibold text-brand-dark"
+							<th
+								scope="col"
+								class="py-3 pl-3 text-right align-bottom font-semibold text-brand-dark"
 								>With storage</th
 							>
 						</tr>
 					</thead>
-					<tbody class="divide-y divide-brand-light bg-white">
+					<tbody class="divide-y divide-brand-light">
 						{#each BED_SETUP as row (row.size)}
 							<tr>
-								<th scope="row" class="py-3 pr-3 pl-4 text-left font-normal text-gray-700"
+								<th scope="row" class="py-3 pr-2 text-left font-normal text-brand-dark"
 									>{row.name}</th
 								>
-								<td class="px-3 py-3 font-semibold text-brand-dark">{formatUsd(row.price)}</td>
-								<td class="px-3 py-3 font-semibold text-brand-dark">{formatUsd(row.withStorage)}</td
+								<td class="py-3 pl-3 text-right font-bold text-brand-dark tabular-nums"
+									>{formatUsd(row.price)}</td
+								>
+								<td class="py-3 pl-3 text-right font-bold text-brand-dark tabular-nums"
+									>{formatUsd(row.withStorage)}</td
 								>
 							</tr>
 						{/each}
@@ -217,17 +234,19 @@
 				</table>
 			</div>
 
-			<h3 class="mt-6 text-base font-semibold text-brand-dark">Living room</h3>
-			<div class="mt-2 overflow-hidden rounded-lg ring-1 ring-brand-light">
-				<table class="min-w-full divide-y divide-brand-light text-sm">
+			<h3 class="mt-8 text-lg font-bold text-brand-dark">Living room</h3>
+			<div class="mt-2 border-y border-brand-light">
+				<table class="w-full divide-y divide-brand-light text-sm sm:text-base">
 					<caption class="sr-only">Setup price for seating sets</caption>
-					<tbody class="divide-y divide-brand-light bg-white">
+					<tbody class="divide-y divide-brand-light">
 						{#each SEATING_SETUP as row (row.name)}
 							<tr>
-								<th scope="row" class="py-3 pr-3 pl-4 text-left font-normal text-gray-700"
+								<th scope="row" class="py-3 pr-2 text-left font-normal text-brand-dark"
 									>{row.name}</th
 								>
-								<td class="px-3 py-3 font-semibold text-brand-dark">{formatUsd(row.price)}</td>
+								<td class="py-3 pl-3 text-right font-bold text-brand-dark tabular-nums"
+									>{formatUsd(row.price)}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
@@ -236,29 +255,31 @@
 
 			<!-- TODO(owner): the sign lists these under a heading written "Selectional" (probably
 			     "Sectional") but the items are dining sets; confirm the heading. -->
-			<h3 class="mt-6 text-base font-semibold text-brand-dark">Dining table sets</h3>
-			<div class="mt-2 overflow-hidden rounded-lg ring-1 ring-brand-light">
-				<table class="min-w-full divide-y divide-brand-light text-sm">
+			<h3 class="mt-8 text-lg font-bold text-brand-dark">Dining table sets</h3>
+			<div class="mt-2 border-y border-brand-light">
+				<table class="w-full divide-y divide-brand-light text-sm sm:text-base">
 					<caption class="sr-only">Setup price for dining table sets</caption>
-					<tbody class="divide-y divide-brand-light bg-white">
+					<tbody class="divide-y divide-brand-light">
 						{#each DINING_SETUP as row (row.name)}
 							<tr>
-								<th scope="row" class="py-3 pr-3 pl-4 text-left font-normal text-gray-700"
+								<th scope="row" class="py-3 pr-2 text-left font-normal text-brand-dark"
 									>{row.name}</th
 								>
-								<td class="px-3 py-3 font-semibold text-brand-dark">{formatUsd(row.price)}</td>
+								<td class="py-3 pl-3 text-right font-bold text-brand-dark tabular-nums"
+									>{formatUsd(row.price)}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
 				</table>
 			</div>
 
-			<h3 class="mt-6 text-base font-semibold text-brand-dark">Upper floors</h3>
+			<h3 class="mt-8 text-lg font-bold text-brand-dark">Upper floors</h3>
 			<p class="mt-2 text-base leading-7 text-gray-600">
-				Second floor setup is {formatUsd(UPPER_FLOOR_SETUP.secondFloor)} (added once to the
-				order's setup). Third floor or higher it is
-				{formatUsd(UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece)} per piece instead. A piece is each
-				unit of furniture that is set up.
+				Second floor setup is {formatUsd(UPPER_FLOOR_SETUP.secondFloor)} (added once to the order's setup).
+				Third floor or higher it is
+				{formatUsd(UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece)} per piece instead. A piece is each unit
+				of furniture that is set up.
 			</p>
 			<!-- TODO(owner): confirm that $190 and "$20 per piece" are the intended charges (second floor
 			     flat $190; third floor or higher $20 per piece instead of the $190) and the meaning of

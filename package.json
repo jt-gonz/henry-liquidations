@@ -12,7 +12,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"test": "node --test scripts/delivery.test.js scripts/delivery-quote.test.js scripts/setup.test.js scripts/security-checkout.test.js scripts/delivery-address.test.js scripts/admin-products.test.js scripts/holiday-hours.test.js scripts/payment-mode.test.js scripts/search-terms.test.js scripts/sales-tax.test.js scripts/pickup-ready.test.js scripts/mailer.test.js scripts/in-store-appliances.test.js"
+		"test": "node --test scripts/delivery.test.js scripts/delivery-quote.test.js scripts/setup.test.js scripts/security-checkout.test.js scripts/delivery-address.test.js scripts/admin-products.test.js scripts/holiday-hours.test.js scripts/payment-mode.test.js scripts/search-terms.test.js scripts/sales-tax.test.js scripts/pickup-ready.test.js scripts/mailer.test.js scripts/in-store-appliances.test.js scripts/storefront.test.js"
 	},
 	"devDependencies": {
 		"@dotenvx/dotenvx": "^1.52.0",
@@ -42,7 +42,7 @@
 		"vite": "^7.3.1"
 	},
 	"dependencies": {
-		"@fontsource-variable/inter": "^5.3.2",
+		"@fontsource-variable/archivo": "^5.3.1",
 		"@supabase/supabase-js": "^2.95.3",
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/functions": "^4.0.4",

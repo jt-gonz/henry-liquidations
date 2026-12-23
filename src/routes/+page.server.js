@@ -5,7 +5,27 @@ import { prioritizeImages } from '$lib/server/productImages.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 
 const NEW_ARRIVALS_LIMIT = 8;
-const WASHER_DRYER_LIMIT = 4;
+const WASHER_DRYER_LIMIT = 8;
+
+// Listings whose first photo works as a large home page picture, best first.
+// If all of them are sold or removed, the newest listing with a photo is used.
+const WASHER_PHOTOS = [
+	'kenmore-electric-washer-and-dryer-set',
+	'whirlpool-electric-washer-and-dryer',
+	'amana-washer-and-dryer-set'
+];
+const BEDROOM_PHOTOS = ['b205-qdm-queen-bed-dresser-mirror'];
+
+/**
+ * @param {any[]} products
+ * @param {string[]} preferred
+ */
+function pickPhoto(products, preferred) {
+	const pick =
+		preferred.map((slug) => products.find((p) => p.slug === slug)).find(Boolean) ??
+		prioritizeImages(products, 1)[0];
+	return pick?.image_url?.[0] ?? null;
+}
 
 /**
  * Load quotes + product highlights for the home page.
@@ -24,20 +44,43 @@ export async function load({ url }) {
 		washerDryer: true
 	});
 
+	const { query: bedroomQuery } = buildProductQuery(
+		supabase,
+		{ inStock: 'true', sort: 'newest', category: 'BEDROOMS' },
+		{ select: 'slug, image_url', count: false }
+	);
+	const { query: livingRoomQuery } = buildProductQuery(
+		supabase,
+		{ inStock: 'true', sort: 'newest', category: 'LIVING_ROOMS' },
+		{ select: 'slug, image_url', count: false }
+	);
+
 	// Independent reads — fetch concurrently instead of one-at-a-time.
 	const [
 		{ data: quotes, error: quotesError },
 		{ data: newArrivalsPool, error: newArrivalsError },
 		categories,
-		{ data: washerDryerPool, error: washerDryerError }
+		{ data: washerDryerPool, error: washerDryerError },
+		{ data: bedrooms },
+		{ data: livingRooms },
+		{ data: cheapestFurniture }
 	] = await Promise.all([
-		supabase.from('quotes').select('*').order('created_at', { ascending: false }).limit(6),
+		supabase.from('quotes').select('*').order('created_at', { ascending: false }).limit(3),
 		// Fetch a larger pool than needed so products with a broken/missing
 		// image can be pushed to the back rather than shrinking the section.
 		newArrivalsQuery.limit(NEW_ARRIVALS_LIMIT * 3),
-		// Active categories also drive the homepage "Shop by category" tiles.
 		getActiveCategories(),
-		washerDryerQuery.limit(WASHER_DRYER_LIMIT * 5)
+		washerDryerQuery.limit(WASHER_DRYER_LIMIT * 5),
+		bedroomQuery.limit(40),
+		livingRoomQuery.limit(12),
+		// Every piece counts here, not only the one card shown per set.
+		supabase
+			.from('products')
+			.select('price')
+			.in('category', ['BEDROOMS', 'LIVING_ROOMS'])
+			.eq('in_stock', true)
+			.order('price', { ascending: true })
+			.limit(1)
 	]);
 
 	if (quotesError) {
@@ -77,12 +120,17 @@ export async function load({ url }) {
 
 	return {
 		quotes: quotes ?? [],
+		photos: {
+			washers: pickPhoto(washerDryerStock, WASHER_PHOTOS),
+			bedrooms: pickPhoto(bedrooms ?? [], BEDROOM_PHOTOS),
+			livingRooms: pickPhoto(livingRooms ?? [], [])
+		},
+		washerDryerFrom: washerDryerStock.length
+			? Math.min(...washerDryerStock.map((p) => Number(p.price)))
+			: null,
+		furnitureFrom: cheapestFurniture?.[0] ? Number(cheapestFurniture[0].price) : null,
 		washerDryers: withLabels(washerDryers),
 		newArrivals: withLabels(newArrivals),
-		// Slim list for the category tiles (no duplicate product grid).
-		categories: (categories ?? [])
-			.filter((c) => c.slug)
-			.map((c) => ({ value: c.value, slug: c.slug, label: c.label })),
 		canonicalUrl: `${url.origin}/`
 	};
 }

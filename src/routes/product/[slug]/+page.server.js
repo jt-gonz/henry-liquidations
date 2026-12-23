@@ -2,6 +2,62 @@ import { error, redirect } from '@sveltejs/kit';
 import { supabase } from '$lib/server/supabase.js';
 import { withComputedStock } from '$lib/server/stock.js';
 import { getActiveCategories } from '$lib/server/categories.js';
+import { buildProductQuery } from '$lib/server/productFilters.js';
+import { prioritizeImages } from '$lib/server/productImages.js';
+
+const RELATED_LIMIT = 4;
+
+/** @param {any} p */
+const isWasherOrDryer = (p) =>
+	p.category === 'APPLIANCES' && /washer|dryer/i.test(p.name) && !/dish\s*washer/i.test(p.name);
+
+/**
+ * In-stock items that could go in the related section. A failure only costs
+ * that section, never the page.
+ * @param {boolean} washerDryer
+ * @param {string} category
+ * @returns {Promise<any[]>}
+ */
+async function loadRelatedPool(washerDryer, category) {
+	if (!washerDryer && !category) return [];
+	try {
+		const { query } = buildProductQuery(
+			supabase,
+			{ inStock: 'true', sort: 'newest', ...(washerDryer ? { washerDryer } : { category }) },
+			{ count: false }
+		);
+		const [{ data, error: poolError }, categories] = await Promise.all([
+			query.limit(12),
+			getActiveCategories()
+		]);
+		if (poolError) throw new Error(poolError.message);
+		const labels = new Map(categories.map((c) => [c.value, c.label]));
+		return (await withComputedStock(supabase, data ?? []))
+			.filter((p) => p.in_stock && !(washerDryer && /dish\s*washer/i.test(p.name)))
+			.map((p) => ({ ...p, categoryLabel: labels.get(p.category) || p.category }));
+	} catch (err) {
+		console.error('Failed to load related products:', err instanceof Error ? err.message : err);
+		return [];
+	}
+}
+
+/**
+ * Picks the related cards: never the current item or its set, washers and
+ * dryers closest in price first, and working photos ahead of broken ones.
+ * @param {any[]} pool
+ * @param {any} current
+ * @param {boolean} washerDryer
+ */
+function pickRelated(pool, current, washerDryer) {
+	const others = pool.filter(
+		(p) => p.id !== current.id && !(current.set_id && p.set_id === current.set_id)
+	);
+	if (washerDryer) {
+		const gap = (/** @type {any} */ p) => Math.abs(Number(p.price) - Number(current.price));
+		others.sort((a, b) => gap(a) - gap(b));
+	}
+	return prioritizeImages(others, RELATED_LIMIT);
+}
 
 /**
  * Of a set's members, picks a sensible default to show first: the
@@ -44,10 +100,10 @@ export async function load({ params, url }) {
 	const slug = params.slug ?? '';
 
 	/** @param {string} category */
-	async function loadCategoryLabel(category) {
-		if (!category) return category;
-		const categories = await getActiveCategories();
-		return categories.find((c) => c.value === category)?.label ?? category;
+	async function loadCategory(category) {
+		if (!category) return { categoryLabel: category, categorySlug: null };
+		const match = (await getActiveCategories()).find((c) => c.value === category);
+		return { categoryLabel: match?.label ?? category, categorySlug: match?.slug ?? null };
 	}
 
 	// ── 1. Is this a set's own slug, or a plain product's? ─────────
@@ -68,9 +124,11 @@ export async function load({ params, url }) {
 			throw error(404, 'Product not found');
 		}
 
-		const [members, categoryLabel] = await Promise.all([
+		const washerDryer = rawMembers.some(isWasherOrDryer);
+		const [members, category, pool] = await Promise.all([
 			withComputedStock(supabase, rawMembers),
-			loadCategoryLabel(set.category)
+			loadCategory(set.category),
+			loadRelatedPool(washerDryer, set.category)
 		]);
 		const itemParam = url.searchParams.get('item');
 		const selected = members.find((m) => m.slug === itemParam) ?? pickDefaultMember(members);
@@ -79,7 +137,9 @@ export async function load({ params, url }) {
 			members,
 			selectedId: selected.id,
 			set,
-			categoryLabel,
+			...category,
+			related: pickRelated(pool, selected, washerDryer),
+			relatedIsWasherDryer: washerDryer,
 			canonicalUrl: `${url.origin}/product/${set.slug}`
 		};
 	}
@@ -109,16 +169,20 @@ export async function load({ params, url }) {
 
 	// ── 3. Standalone product with no set-mates — render exactly as a
 	// normal single product always has. ─────────────────────────────
-	const [[withStock], categoryLabel] = await Promise.all([
+	const washerDryer = isWasherOrDryer(product);
+	const [[withStock], category, pool] = await Promise.all([
 		withComputedStock(supabase, [product]),
-		loadCategoryLabel(product.category)
+		loadCategory(product.category),
+		loadRelatedPool(washerDryer, product.category)
 	]);
 
 	return {
 		members: [withStock],
 		selectedId: withStock.id,
 		set: null,
-		categoryLabel,
+		...category,
+		related: pickRelated(pool, withStock, washerDryer),
+		relatedIsWasherDryer: washerDryer,
 		canonicalUrl: `${url.origin}${url.pathname}`
 	};
 }

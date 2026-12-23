@@ -96,14 +96,14 @@ export async function load({ url, params, cookies }) {
 		if (categoryRow) {
 			return {
 				pageTitle: `${categoryRow.label} | ${SITE_NAME}`,
-				pageDescription: `Shop discounted ${categoryRow.label} at liquidation prices. New arrivals added daily.`
+				pageDescription: `Shop ${categoryRow.label} at liquidation prices.`
 			};
 		}
 		if (washerDryer) {
 			return {
 				pageTitle: `Washers & Dryers | ${SITE_NAME}`,
 				pageDescription:
-					'Shop discounted washers and dryers at liquidation prices. New arrivals added daily.'
+					'Used washers and dryers, fixed and inspected before sale, at liquidation prices in Lafayette, IN.'
 			};
 		}
 		return {

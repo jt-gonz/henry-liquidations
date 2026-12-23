@@ -25,8 +25,8 @@
 	<meta name="twitter:image" content={ogImage} />
 </svelte:head>
 
-<div class="mx-auto max-w-3xl px-6 py-16 sm:px-8">
-	<h1 class="text-4xl font-bold tracking-tight text-brand-dark sm:text-5xl">Privacy Policy</h1>
+<div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+	<h1 class="text-3xl font-extrabold text-brand-dark sm:text-4xl">Privacy Policy</h1>
 	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> November 2026</p>
 	<p class="mt-4 text-base leading-7 text-gray-600">
 		This page explains what information <strong class="text-brand-dark"
@@ -178,24 +178,25 @@
 		</section>
 
 		<!-- Contact -->
-		<section class="rounded-xl bg-brand-bg px-6 py-10 ring-1 ring-brand-light">
+		<section class="rounded-[var(--radius-xl)] bg-brand-bg px-5 py-6">
 			<h2 class="text-xl font-bold text-brand-dark">Contact Us</h2>
 			<p class="mt-2 text-base leading-7 text-gray-600">
 				Questions about this policy, or want your information deleted? Reach out:
 			</p>
-			<ul class="mt-3 space-y-2 text-base text-gray-600">
-				<li class="flex items-center gap-2">
-					<span class="text-brand-mid-text">📧</span>
+			<ul class="mt-2 text-base text-gray-600">
+				<li class="flex min-h-11 items-center break-all">
 					<a
 						href="mailto:{STORE_EMAIL}"
-						class="text-brand-mid-text underline hover:text-brand-dark"
+						class="inline-flex min-h-11 items-center text-brand-mid-text underline hover:text-brand-dark"
 					>
 						{STORE_EMAIL}
 					</a>
 				</li>
-				<li class="flex items-center gap-2">
-					<span class="text-brand-mid-text">📞</span>
-					<a href="tel:+17659772492" class="text-brand-mid-text underline hover:text-brand-dark">
+				<li class="flex min-h-11 items-center break-all">
+					<a
+						href="tel:+17659772492"
+						class="inline-flex min-h-11 items-center text-brand-mid-text underline hover:text-brand-dark"
+					>
 						(765) 977-2492
 					</a>
 				</li>

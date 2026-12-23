@@ -89,3 +89,59 @@ export function specialHoursSpec(entries) {
 			closes: e.closed ? '00:00' : e.closes
 		}));
 }
+
+/** @param {string} time 24-hour 'HH:MM' */
+export function formatHour(time) {
+	const [h, m] = time.split(':').map(Number);
+	return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
+ * Whether the store is open right now (store time), holiday entries included.
+ * Returns null when a holiday entry has no usable hours to compare against.
+ *
+ * @param {Date} [now]
+ * @param {HolidayEntry[]} [entries]
+ * @returns {{ open: boolean, text: string, weekday: string } | null}
+ */
+export function openStatus(now = new Date(), entries = HOLIDAY_HOURS) {
+	/** @param {Date} date */
+	const dayInfo = (date) => {
+		const { year, month, day } = storeDate(date);
+		const pad = (/** @type {number} */ n) => String(n).padStart(2, '0');
+		const weekday = date.toLocaleDateString('en-US', {
+			timeZone: 'America/Indiana/Indianapolis',
+			weekday: 'long'
+		});
+		const holiday = entries.find((e) => e.date === `${year}-${pad(month)}-${pad(day)}`);
+		return { weekday, hours: holiday ?? STORE_HOURS.find((h) => h.days.includes(weekday)) };
+	};
+
+	const { weekday, hours } = dayInfo(now);
+	const closed = !!(/** @type {HolidayEntry} */ (hours)?.closed);
+	if (!closed && (!hours?.opens || !hours?.closes)) return null;
+
+	const time = now.toLocaleTimeString('en-GB', {
+		timeZone: 'America/Indiana/Indianapolis',
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+	if (!closed && hours?.opens && hours?.closes) {
+		if (time < hours.opens) {
+			return { open: false, text: `Opens today at ${formatHour(hours.opens)}`, weekday };
+		}
+		if (time < hours.closes) {
+			return { open: true, text: `Open today until ${formatHour(hours.closes)}`, weekday };
+		}
+	}
+
+	const next = dayInfo(new Date(now.getTime() + 24 * 60 * 60 * 1000)).hours;
+	const opensTomorrow = !(/** @type {HolidayEntry} */ (next)?.closed) && next?.opens;
+	return {
+		open: false,
+		text: opensTomorrow
+			? `Closed now, opens tomorrow at ${formatHour(opensTomorrow)}`
+			: 'Closed now',
+		weekday
+	};
+}

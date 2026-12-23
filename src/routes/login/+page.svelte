@@ -10,9 +10,9 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<div class="flex min-h-[70vh] items-center justify-center bg-brand-bg px-4 py-12">
-	<div class="w-full max-w-sm rounded-xl bg-white p-8 shadow-card ring-1 ring-brand-light/50">
-		<h1 class="mb-6 text-center text-2xl font-bold text-brand-dark">Manager Login</h1>
+<div class="flex min-h-[70vh] items-center justify-center px-4 py-12">
+	<div class="w-full max-w-sm rounded-[var(--radius-xl)] bg-brand-bg p-6 sm:p-8">
+		<h1 class="mb-6 text-3xl font-extrabold text-brand-dark sm:text-4xl">Manager login</h1>
 
 		{#if form?.error}
 			<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -29,7 +29,7 @@
 					type="email"
 					required
 					value={form?.email ?? ''}
-					class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none sm:text-sm"
+					class="mt-1 block min-h-12 w-full rounded-[var(--radius-md)] border border-brand-mid/60 bg-white px-3 py-2 text-base focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 				/>
 			</div>
 			<div>
@@ -39,10 +39,10 @@
 					name="password"
 					type="password"
 					required
-					class="mt-1 block w-full rounded-md border border-brand-light px-3 py-2 shadow-sm focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none sm:text-sm"
+					class="mt-1 block min-h-12 w-full rounded-[var(--radius-md)] border border-brand-mid/60 bg-white px-3 py-2 text-base focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 				/>
 			</div>
-			<Button type="submit" variant="primary" class="w-full">Sign In</Button>
+			<Button type="submit" variant="primary" size="lg" class="min-h-12 w-full">Sign in</Button>
 		</form>
 	</div>
 </div>
