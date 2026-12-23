@@ -6,7 +6,7 @@
 	/** @type {{ tone?: 'light' | 'dark' }} */
 	let { tone = 'light' } = $props();
 
-	const { inWindow, season } = holidayHoursStatus();
+	const { inWindow, season, confirmed } = holidayHoursStatus();
 
 	let muted = $derived(tone === 'dark' ? 'text-brand-light' : 'text-brand-mid-text');
 	let strong = $derived(tone === 'dark' ? 'text-white' : 'text-brand-dark');
@@ -35,7 +35,7 @@
 	};
 </script>
 
-{#if inWindow}
+{#if inWindow && (season.length > 0 || !confirmed)}
 	<div class="mt-3 text-sm leading-6">
 		{#if season.length > 0}
 			<p class="font-semibold {strong}">Holiday hours</p>
