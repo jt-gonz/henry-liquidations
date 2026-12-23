@@ -3,12 +3,18 @@ import Stripe from 'stripe';
 import { STRIPE_SECRET_KEY } from '$env/static/private';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { getColorName } from '$lib/constants/colors.js';
-import { withComputedStock } from '$lib/server/stock.js';
+import { computeAvailability, fetchComponentsById, checkCartStock } from '$lib/server/stock.js';
 import { getFulfillmentShipping } from '$lib/server/deliveryQuote.js';
 import { validateCartItems } from '$lib/server/cartValidation.js';
 import { computeSetup, setupStripeLines, setupMetadata } from '$lib/server/setupQuote.js';
 
 const stripe = new Stripe(STRIPE_SECRET_KEY);
+
+/** Stripe's limit on a single metadata value. */
+const STRIPE_METADATA_VALUE_MAX = 500;
+
+/** How long a Checkout Session stays payable (Stripe minimum: 30 minutes). */
+const CHECKOUT_SESSION_TTL_SECONDS = 30 * 60 + 60;
 
 /**
  * POST /api/checkout
@@ -62,10 +68,36 @@ export async function POST({ request, url }) {
 	// Bundle-aware availability: a bundle's stored in_stock can lag behind
 	// its components selling elsewhere, so recompute live rather than
 	// trusting the column — this is the last check before charging a card.
-	const products = await withComputedStock(supabase, rawProducts);
+	const componentsById = await fetchComponentsById(supabase, rawProducts);
+	const products = rawProducts.map((p) => {
+		const { available, inStock } = computeAvailability(p, componentsById);
+		return { ...p, available_quantity: available, in_stock: inStock };
+	});
 
 	// Build a lookup map
 	const productMap = new Map(products.map((p) => [p.id, p]));
+
+	// Whole-cart stock check: lines are added up per piece (bundles expand
+	// into their components, the same item in two colours counts twice), so
+	// a cart can't ask for more units than exist across its lines. Legacy
+	// items without a stock count are one-of-a-kind (max 1).
+	for (const item of cartItems) {
+		if (!productMap.has(item.id)) {
+			return json({ error: `Product not found: ${item.id}` }, { status: 400 });
+		}
+	}
+	const stockCheck = checkCartStock(cartItems, productMap, componentsById);
+	if (!stockCheck.ok) {
+		return json(
+			{
+				error:
+					stockCheck.available === 0
+						? `"${stockCheck.productName}" is no longer available.`
+						: `Only ${stockCheck.available} of "${stockCheck.productName}" left in stock. Please reduce the quantity in your cart.`
+			},
+			{ status: 400 }
+		);
+	}
 
 	// ── 2. Build Stripe line_items with verified prices ──────────
 	/** @type {Stripe.Checkout.SessionCreateParams.LineItem[]} */
@@ -165,9 +197,22 @@ export async function POST({ request, url }) {
 	}
 
 	// ── 3. Create Stripe Checkout Session ────────────────────────
+	// Compact cart copy for metadata, used only as a fallback by the webhook.
+	// Stripe caps each metadata value at 500 characters (about 11 lines), so
+	// it is left out for bigger carts, which then rely on the
+	// pending_checkout_items row written below (required in that case).
+	const compactCart = JSON.stringify(
+		cartItems.map((/** @type {{ id: string, quantity: number }} */ i) => [i.id, i.quantity])
+	);
+	const cartFitsInMetadata = compactCart.length <= STRIPE_METADATA_VALUE_MAX;
+
 	try {
 		const session = await stripe.checkout.sessions.create({
 			mode: 'payment',
+			// Stock isn't reserved, so keep the window in which two shoppers can
+			// pay for the same last unit short (Stripe's default is 24 hours;
+			// 30 minutes is the minimum it allows).
+			expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_TTL_SECONDS,
 			line_items: lineItems,
 			success_url: `${url.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
 			cancel_url: `${url.origin}/checkout/cancel`,
@@ -179,16 +224,8 @@ export async function POST({ request, url }) {
 			...(fulfillmentMethod === 'ship'
 				? { shipping_address_collection: { allowed_countries: ['US'] } }
 				: {}),
-			// Store product IDs + fulfillment info in metadata so the webhook can
-			// reference them. Stripe caps each metadata value at 500 characters,
-			// so this intentionally omits `color` (the webhook never reads it —
-			// it's only used above for the Stripe line item's own description)
-			// and uses a compact [id, quantity] tuple instead of a keyed object
-			// to fit more items per cart before hitting that cap.
 			metadata: {
-				product_ids: JSON.stringify(
-					cartItems.map((/** @type {{ id: string, quantity: number }} */ i) => [i.id, i.quantity])
-				),
+				...(cartFitsInMetadata ? { product_ids: compactCart } : {}),
 				fulfillment_method: fulfillmentMethod,
 				...(fulfillmentMethod === 'ship'
 					? { shipping_zip: shippingZip ?? '', shipping_fee: String(shippingFee) }
@@ -198,11 +235,8 @@ export async function POST({ request, url }) {
 			}
 		});
 
-		// Store the full cart (no size cap, unlike Stripe metadata above) so
-		// the webhook can reconstruct the order without relying on metadata
-		// at all. Best-effort: metadata.product_ids above still exists as a
-		// fallback the webhook checks if this write fails or this row is
-		// somehow missing by the time the webhook fires.
+		// Store the full cart (no size cap, unlike Stripe metadata) so the
+		// webhook can reconstruct the order, colours included.
 		const { error: pendingError } = await supabaseAdmin.from('pending_checkout_items').insert({
 			session_id: session.id,
 			items: cartItems.map((/** @type {{ id: string, quantity: number, color?: string }} */ i) => ({
@@ -213,6 +247,15 @@ export async function POST({ request, url }) {
 		});
 		if (pendingError) {
 			console.error('Failed to store pending checkout items:', pendingError.message);
+			if (!cartFitsInMetadata) {
+				// No other copy of the cart exists, so the webhook couldn't
+				// record this order. Cancel the session instead of letting the
+				// customer pay.
+				await stripe.checkout.sessions.expire(session.id).catch((/** @type {unknown} */ e) => {
+					console.error('Failed to expire checkout session:', e);
+				});
+				return json({ error: 'Failed to create checkout session.' }, { status: 500 });
+			}
 		}
 
 		return json({ url: session.url });

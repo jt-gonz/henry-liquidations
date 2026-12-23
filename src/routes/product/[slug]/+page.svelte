@@ -1,20 +1,64 @@
 <!-- Product Detail Page — also serves as a set's grouped page when
      data.members has more than one entry (see +page.server.js) -->
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
+	import { formatDescriptionHtml } from '$lib/utils/description.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
 	import { getColorName } from '$lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
-	import { replaceState } from '$app/navigation';
+	import { replaceState, goto } from '$app/navigation';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import FulfilmentInfo from '$lib/components/product/FulfilmentInfo.svelte';
 	import StickyBuyBar from '$lib/components/product/StickyBuyBar.svelte';
+	import { page } from '$app/stores';
+	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
+	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
 
 	/** @type {{ data: { members: any[], selectedId: string, set: any, categoryLabel: string, canonicalUrl: string } }} */
 	let { data } = $props();
-	let members = $derived(data.members);
+	// Stock an admin just changed with AdminProductControls, by product id,
+	// applied on top of the loaded data until the next navigation.
+	/** @type {Record<string, { stock_quantity: number | null, in_stock: boolean }>} */
+	let adminStock = $state({});
+	$effect(() => {
+		data.members;
+		adminStock = {};
+	});
+
+	let members = $derived.by(() => {
+		const visible = data.members.filter((m) => !$hiddenProductIds.has(m.id));
+		// Every member deleted: keep rendering the old data while the effect
+		// below leaves for the shop, rather than rendering nothing.
+		if (visible.length === 0) return data.members;
+		const pieces = visible.map((m) =>
+			adminStock[m.id]
+				? {
+						...m,
+						...adminStock[m.id],
+						available_quantity: adminStock[m.id].stock_quantity ?? m.available_quantity
+					}
+				: m
+		);
+		// A bundle's stock is the lowest of its pieces': recompute it when
+		// every piece is on this page, so a piece's +/- shows on bundles too.
+		const byId = new Map(pieces.map((m) => [m.id, m]));
+		return pieces.map((m) => {
+			if (!m.bundle_component_ids?.length) return m;
+			const parts = m.bundle_component_ids.map((/** @type {string} */ id) => byId.get(id));
+			if (parts.some((/** @type {any} */ c) => !c || c.stock_quantity == null)) return m;
+			const min = Math.min(...parts.map((/** @type {any} */ c) => c.stock_quantity));
+			return { ...m, available_quantity: min, in_stock: min > 0 };
+		});
+	});
+	let isAdmin = $derived(!!$page.data?.isAdmin);
+	$effect(() => {
+		if (isAdmin && data.members.every((m) => $hiddenProductIds.has(m.id))) {
+			goto('/shop');
+		}
+	});
 	let categoryLabel = $derived(data.categoryLabel);
 	let canonicalUrl = $derived(data.canonicalUrl ?? '');
 	// Which piece + color was just added; a different choice can be added again.
@@ -32,6 +76,10 @@
 		addedKey = null;
 	});
 	let product = $derived(members.find((m) => m.id === selectedId) ?? members[0]);
+	// If the selected piece was just deleted by an admin, show another one.
+	$effect(() => {
+		if (product && product.id !== selectedId) selectMember(product.id);
+	});
 
 	// Piece/bundle selector — only meaningful when this is a set.
 	/** @type {Record<string, number>} */
@@ -105,7 +153,7 @@
 	let ogImage = $derived(product.image_url?.[0] ?? '');
 
 	let productJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'Product',
 			name: product.name,
@@ -130,7 +178,7 @@
 	);
 
 	let breadcrumbJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
@@ -266,17 +314,6 @@
 
 	/** @type {Record<string, string>} */
 	const unitLabels = { in: '"', cm: ' cm', ft: ' ft' };
-
-	/**
-	 * Format description by inserting newlines before "-" characters
-	 * @param {string} desc
-	 */
-	function formatDescription(desc) {
-		if (!desc) return '';
-		// Insert newline before "-" at the start of lines or after other content
-		// But preserve the HTML tags that might already be there
-		return desc.replace(/([^\n])\s*-\s/g, '$1\n- ');
-	}
 </script>
 
 <svelte:head>
@@ -517,6 +554,18 @@
 				</p>
 			{/if}
 
+			{#if isAdmin}
+				<AdminProductControls
+					class="mt-3"
+					{product}
+					onupdate={(f) =>
+						(adminStock = {
+							...adminStock,
+							[product.id]: { stock_quantity: f.stock_quantity, in_stock: f.in_stock }
+						})}
+				/>
+			{/if}
+
 			<div class="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
 				<p class="text-3xl font-medium tracking-tight text-brand-brown">
 					${Number(product.price).toFixed(2)}
@@ -706,7 +755,7 @@
 			<div class="mt-8 space-y-4 border-t border-brand-light pt-6 text-base text-gray-600">
 				{#if product.description}
 					<div class="leading-relaxed whitespace-pre-line">
-						{@html formatDescription(product.description)}
+						{@html formatDescriptionHtml(product.description)}
 					</div>
 				{:else}
 					<p>No description available.</p>

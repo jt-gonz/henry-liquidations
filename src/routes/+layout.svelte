@@ -1,4 +1,5 @@
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
 	// Self-hosted Inter (variable weight). The CSS only declares the font;
 	// each language subset downloads on demand via unicode-range. The Latin
 	// file is preloaded below since every page needs it.
@@ -7,6 +8,7 @@
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import AdminUndoToast from '$lib/components/admin/AdminUndoToast.svelte';
 	import HolidayBanner from '$lib/components/seasonal/HolidayBanner.svelte';
 	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
@@ -45,7 +47,7 @@
 
 	// Sitewide LocalBusiness structured data — NAP matches Footer.svelte.
 	let localBusinessJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'FurnitureStore',
 			name: "Henry's Liquidation Store",
@@ -109,6 +111,9 @@
 	<main class="flex-1">
 		{@render children()}
 	</main>
+	{#if $page.data?.isAdmin}
+		<AdminUndoToast />
+	{/if}
 	{#if showFooter}
 		<Footer />
 	{/if}

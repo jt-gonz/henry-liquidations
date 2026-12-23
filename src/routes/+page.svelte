@@ -1,5 +1,6 @@
 <!-- Home Page: Landing / welcome page -->
 <script>
+	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -11,11 +12,16 @@
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { page } from '$app/stores';
+	import { hiddenProductIds } from '$lib/stores/adminUndo.js';
 
 	let { data } = $props();
 	let quotes = $derived(/** @type {any[]} */ (data.quotes) ?? []);
-	let newArrivals = $derived(/** @type {any[]} */ (data.newArrivals) ?? []);
-	let washerDryers = $derived(/** @type {any[]} */ (data.washerDryers) ?? []);
+	let newArrivals = $derived(
+		/** @type {any[]} */ ((data.newArrivals) ?? []).filter((p) => !$hiddenProductIds.has(p.id))
+	);
+	let washerDryers = $derived(
+		/** @type {any[]} */ ((data.washerDryers) ?? []).filter((p) => !$hiddenProductIds.has(p.id))
+	);
 	// Hero collage pulls real inventory photos instead of stock photography —
 	// only arrivals that actually have an image are eligible.
 	let heroProducts = $derived(newArrivals.filter((p) => p.image_url?.[0]).slice(0, 3));
@@ -26,7 +32,7 @@
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
 
 	let websiteJsonLd = $derived(
-		JSON.stringify({
+		jsonLd({
 			'@context': 'https://schema.org',
 			'@type': 'WebSite',
 			name: "Henry's Liquidation Store",
@@ -233,6 +239,9 @@
 						priority={i < 2}
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
 						productSet={product.product_sets}
+						stock_quantity={product.stock_quantity}
+						bundle_component_ids={product.bundle_component_ids}
+						isAdmin={!!$page.data?.isAdmin}
 					/>
 				{/each}
 			</div>
@@ -279,6 +288,9 @@
 						colors={product.colors}
 						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
 						productSet={product.product_sets}
+						stock_quantity={product.stock_quantity}
+						bundle_component_ids={product.bundle_component_ids}
+						isAdmin={!!$page.data?.isAdmin}
 					/>
 				{/each}
 			</div>

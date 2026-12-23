@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { computeAvailability } from '$lib/server/stock.js';
 import { trackServerEvent } from '$lib/analytics.js';
+import { deleteProduct } from '$lib/server/adminProducts.js';
 
 /**
  * Load every product for the inventory view, with live bundle-aware
@@ -85,43 +86,12 @@ export const actions = {
 
 		if (!id) return fail(400, { error: 'Product ID is required.' });
 
-		// Re-fetch the product's real image URLs server-side rather than
-		// trusting whatever the client posted — the delete form shouldn't be
-		// able to tell storage to remove arbitrary paths that don't actually
-		// belong to the product being deleted (same posture as the edit
-		// action's image handling in admin/edit/[id]/+page.server.js).
-		const { data: existingProduct } = await supabaseAdmin
-			.from('products')
-			.select('image_url')
-			.eq('id', id)
-			.single();
-
-		const { error } = await supabaseAdmin.from('products').delete().eq('id', id);
-
-		if (error) {
-			console.error('Failed to delete product:', error.message);
-			return fail(500, { error: 'Failed to delete product.' });
-		}
+		// Image paths are re-read server-side inside deleteProduct, never
+		// taken from the form (see $lib/server/adminProducts.js).
+		const result = await deleteProduct(supabaseAdmin, id);
+		if (!result.ok) return fail(result.status, { error: result.error });
 
 		trackServerEvent('product_deleted', { product_id: id });
-
-		// Best-effort: delete all images from storage
-		const imageUrls = /** @type {any} */ (existingProduct)?.image_url;
-		if (imageUrls?.length > 0) {
-			try {
-				const filesToDelete = [];
-				for (const url of imageUrls) {
-					const marker = '/product-images/';
-					const idx = url.indexOf(marker);
-					if (idx !== -1) filesToDelete.push(url.slice(idx + marker.length));
-				}
-				if (filesToDelete.length > 0) {
-					await supabaseAdmin.storage.from('product-images').remove(filesToDelete);
-				}
-			} catch (e) {
-				console.error('Failed to delete images from storage:', e);
-			}
-		}
 
 		return { deleted: true };
 	},
