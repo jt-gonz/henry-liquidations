@@ -7,7 +7,7 @@
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
-	import { inStoreAppliance } from '$lib/constants/inStoreAppliances.js';
+	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
@@ -268,7 +268,7 @@
 	);
 
 	/** Fridges and stoves are sold in person, so a search for one says so. */
-	let appliance = $derived(inStoreAppliance(data.filters?.search, products));
+	let notice = $derived(inStoreNotice(data.filters?.search, products));
 
 	/** Only the filters tucked inside the "More filters" popover. */
 	let moreFiltersActiveCount = $derived(
@@ -636,11 +636,11 @@
 			<div class="flex flex-col items-center gap-5 py-10 text-center sm:py-16">
 				{#if data.filters?.search}
 					<div class="max-w-md space-y-2">
-						{#if appliance}
+						{#if notice}
 							<h2 class="text-lg font-semibold text-brand-dark">
-								We sell {appliance} at the store.
+								{notice.heading}
 							</h2>
-							<p class="text-brand-mid-text">Call for what's in stock.</p>
+							<p class="text-brand-mid-text">{notice.body}</p>
 						{:else}
 							<h2 class="text-lg font-semibold break-words text-brand-dark">
 								Nothing online matches "{data.filters.search}"{narrowed
@@ -677,13 +677,13 @@
 				</div>
 			</div>
 		{:else}
-			{#if appliance}
+			{#if notice}
 				<div
 					class="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border border-brand-light bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
 				>
 					<div>
-						<h2 class="font-semibold text-brand-dark">We sell {appliance} at the store.</h2>
-						<p class="text-sm text-brand-mid-text">Call for what's in stock.</p>
+						<h2 class="font-semibold text-brand-dark">{notice.heading}</h2>
+						<p class="text-sm text-brand-mid-text">{notice.body}</p>
 					</div>
 					<Button href="tel:{STORE_PHONE_TEL}" class="min-h-11 shrink-0">
 						Call {STORE_PHONE_DISPLAY}
