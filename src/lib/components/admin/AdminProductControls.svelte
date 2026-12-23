@@ -8,6 +8,9 @@
 	 * for signed-in admins, but every action is checked again on the server
 	 * by POST /api/admin/products/[id].
 	 *
+	 * A card that stands for a whole set passes `set` and gets one link to all
+	 * its pieces: Edit and Delete there would act on a single bundle in the set.
+	 *
 	 * @type {{
 	 *   product: {
 	 *     id: string;
@@ -18,10 +21,16 @@
 	 *   };
 	 *   onupdate?: (fields: { stock_quantity: number | null, in_stock: boolean, available_quantity: number | null }) => void;
 	 *   ondelete?: () => void;
+	 *   set?: { slug: string } | null;
 	 *   class?: string;
 	 * }}
 	 */
-	let { product, onupdate, ondelete, class: className = '' } = $props();
+	let { product, onupdate, ondelete, set = null, class: className = '' } = $props();
+
+	const action =
+		'flex min-h-11 w-full items-center justify-center rounded-[var(--radius-sm)] border border-brand-light bg-white px-2 font-semibold hover:border-brand-dark disabled:opacity-40';
+	const stepper =
+		'flex min-h-11 w-9 shrink-0 @xs:w-11 items-center justify-center text-xl leading-none font-semibold hover:bg-brand-bg disabled:opacity-30';
 
 	let isBundle = $derived((product.bundle_component_ids?.length ?? 0) > 0);
 	let tracksCount = $derived(
@@ -96,64 +105,69 @@
 	}
 </script>
 
+<!-- Two even rows on a card, one row where there is room (product page, wide
+     cards). Every kind of product fills the same rows, so cards stay level. -->
 <div
-	class="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-amber-500 bg-amber-50 px-2 py-1.5 text-xs text-amber-900 {className}"
+	class="@container rounded-[var(--radius-md)] bg-brand-bg p-1.5 text-sm text-brand-dark ring-1 ring-brand-light {className}"
 	role="group"
 	aria-label="Admin controls for {product.name}"
 >
-	<span class="font-semibold tracking-wide uppercase">Admin</span>
-
-	{#if tracksCount}
-		<div class="flex items-center gap-1" aria-label="Stock">
-			<button
-				type="button"
-				class="flex h-7 w-7 items-center justify-center rounded border border-amber-400 bg-white font-bold hover:bg-amber-100 disabled:opacity-40"
-				onclick={(e) => step(e, -1)}
-				disabled={busy || (stock ?? 0) <= 0}
-				aria-label="Reduce stock by one">−</button
-			>
-			<span class="min-w-[3.5rem] text-center tabular-nums" aria-live="polite"
-				>{stock} in stock</span
-			>
-			<button
-				type="button"
-				class="flex h-7 w-7 items-center justify-center rounded border border-amber-400 bg-white font-bold hover:bg-amber-100 disabled:opacity-40"
-				onclick={(e) => step(e, 1)}
-				disabled={busy}
-				aria-label="Increase stock by one">+</button
-			>
-		</div>
-	{:else if isBundle}
-		<span class="text-amber-800" title="A bundle's stock is the lowest stock of its pieces"
-			>Stock from pieces</span
+	{#if set}
+		<a
+			href="{resolve('/admin/inventory')}?set={encodeURIComponent(set.slug)}"
+			data-sveltekit-preload-data="off"
+			class={action}
+			onclick={(e) => e.stopPropagation()}>Edit prices and stock in this set</a
 		>
 	{:else}
-		<button
-			type="button"
-			class="rounded border border-amber-400 bg-white px-2 py-1 hover:bg-amber-100 disabled:opacity-40"
-			onclick={toggleInStock}
-			disabled={busy}
-		>
-			{inStock ? 'Mark sold out' : 'Mark in stock'}
-		</button>
+		<div class="grid grid-cols-2 gap-1.5 @xs:grid-cols-[1fr_auto_auto]">
+			<div class="col-span-2 @xs:col-span-1">
+				{#if tracksCount}
+					<div
+						class="flex min-h-11 items-center justify-between rounded-[var(--radius-sm)] border border-brand-light bg-white"
+					>
+						<button
+							type="button"
+							class={stepper}
+							onclick={(e) => step(e, -1)}
+							disabled={busy || (stock ?? 0) <= 0}
+							aria-label="Reduce stock by one">−</button
+						>
+						<span
+							class="text-center font-semibold whitespace-nowrap tabular-nums"
+							aria-live="polite">{stock} in stock</span
+						>
+						<button
+							type="button"
+							class={stepper}
+							onclick={(e) => step(e, 1)}
+							disabled={busy}
+							aria-label="Increase stock by one">+</button
+						>
+					</div>
+				{:else if isBundle}
+					<p class="flex min-h-11 items-center justify-center px-2 text-center @xs:justify-start">
+						Stock follows its pieces
+					</p>
+				{:else}
+					<button type="button" class={action} onclick={toggleInStock} disabled={busy}>
+						{inStock ? 'Mark sold' : 'Mark in stock'}
+					</button>
+				{/if}
+			</div>
+			<a
+				href={resolve('/admin/edit/[id]', { id: product.id })}
+				data-sveltekit-preload-data="off"
+				class="{action} @xs:px-5"
+				onclick={(e) => e.stopPropagation()}>Edit</a
+			>
+			<button type="button" class="{action} text-red-700 @xs:px-5" onclick={remove} disabled={busy}
+				>Delete</button
+			>
+		</div>
 	{/if}
 
-	<span class="ml-auto flex items-center gap-1.5">
-		<a
-			href={resolve('/admin/edit/[id]', { id: product.id })}
-			data-sveltekit-preload-data="off"
-			class="rounded border border-amber-400 bg-white px-2 py-1 hover:bg-amber-100"
-			onclick={(e) => e.stopPropagation()}>Edit</a
-		>
-		<button
-			type="button"
-			class="rounded border border-red-300 bg-white px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-40"
-			onclick={remove}
-			disabled={busy}>Delete</button
-		>
-	</span>
-
 	{#if errorMsg}
-		<p class="w-full text-red-700" role="alert">{errorMsg}</p>
+		<p class="px-1 pt-1.5 text-red-700" role="alert">{errorMsg}</p>
 	{/if}
 </div>

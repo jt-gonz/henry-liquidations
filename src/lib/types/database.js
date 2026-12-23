@@ -35,6 +35,7 @@
  * @property {string|null} set_id
  * @property {string|null} piece_type
  * @property {string|null} item_code
+ * @property {boolean} [is_primary_listing]
  */
 
 /**
@@ -144,6 +145,7 @@
  *   set by the webhook when the address ZIP differs from the ZIP the fee was quoted for
  * @property {number} [sales_tax] dollars of sales tax Stripe charged (added by the webhook, pickup orders too)
  * @property {string} [pickup_ready_sent_at] ISO time staff last emailed that the pickup order is ready
+ * @property {string} [completed_at] When the order was marked picked up or delivered.
  */
 
 /**

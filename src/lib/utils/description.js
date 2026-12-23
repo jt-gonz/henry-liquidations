@@ -28,3 +28,26 @@ export function formatDescriptionHtml(desc) {
 		.replace(/&lt;(\/?)(strong|b|em|i)&gt;/gi, (_m, slash, tag) => `<${slash}${tag.toLowerCase()}>`)
 		.replace(/([^\n])\s*-\s/g, '$1\n- ');
 }
+
+/**
+ * Catalog descriptions are one comma-separated run of features, often ending
+ * with the product name again in capitals. Returns the features as a list, or
+ * null when the text reads as ordinary sentences and should stay as it is.
+ *
+ * @param {string | null | undefined} desc
+ * @param {string} name
+ * @returns {string[] | null}
+ */
+export function splitFeatures(desc, name) {
+	if (!desc || /[<>]/.test(desc) || /[a-z]{2}\.(\s|$)/.test(desc)) return null;
+	const lines = desc
+		.split('\n')
+		.map((line) => line.trim())
+		.filter((line) => line && line.toLowerCase() !== name.trim().toLowerCase());
+	const features = lines
+		.join(', ')
+		.split(',')
+		.map((f) => f.trim())
+		.filter(Boolean);
+	return features.length >= 3 ? features : null;
+}

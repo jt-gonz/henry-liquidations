@@ -5,6 +5,8 @@
 	import { getColorName } from '$lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
 	import Button from '$lib/components/ui/Button.svelte';
+	import PriceTag from '$lib/components/ui/PriceTag.svelte';
+	import { formatPrice } from '$lib/utils/price.js';
 	import { parseZip } from '$lib/utils/zip.js';
 	import {
 		DELIVERY_TIERS,
@@ -350,391 +352,394 @@
 	<meta name="robots" content="noindex, follow" />
 </svelte:head>
 
-<div class="mx-auto max-w-3xl px-4 py-8">
-	<h1 class="mb-6 text-3xl font-bold text-brand-dark">Your Cart</h1>
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+	<h1 class="mb-6 text-3xl font-extrabold text-brand-dark sm:text-4xl">Your cart</h1>
 
 	{#if items.length === 0}
-		<div
-			class="flex flex-col items-center justify-center rounded-[var(--radius-xl)] border border-dashed border-brand-light bg-brand-bg px-6 py-24 text-center"
-		>
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				fill="none"
-				viewBox="0 0 24 24"
-				stroke-width="1.5"
-				stroke="currentColor"
-				class="mb-6 h-20 w-20 text-brand-light"
-			>
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
-				/>
-			</svg>
+		<div class="rounded-[var(--radius-xl)] bg-brand-bg px-5 py-10 sm:px-10 sm:py-14">
 			<p class="text-2xl font-bold text-brand-dark">Your cart is empty.</p>
 			<p class="mt-2 text-brand-mid-text">
 				Looks like you haven't added anything to your cart yet.
 			</p>
-			<Button href="/shop" size="lg" pill class="mt-8">Browse Products</Button>
+			<div class="mt-6 flex flex-col gap-3 sm:flex-row">
+				<Button href="/shop/washers-dryers" size="lg" class="min-h-12"
+					>Shop washers &amp; dryers</Button
+				>
+				<Button href="/shop" variant="outline" size="lg" class="min-h-12">Shop all</Button>
+			</div>
 		</div>
 	{:else}
-		<div class="divide-y divide-brand-light border-t border-b border-brand-light">
-			{#each items as item, index (item.color ? `${item.id}-${item.color}` : item.id)}
-				<div class="py-4">
-					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-						<!-- Thumbnail + info — always a row; takes full width on mobile
-					     (stacked above the controls row) and shares the row with
-					     them on larger screens via sm:flex-1. -->
-						<div class="flex min-w-0 items-center gap-4 sm:flex-1">
-							<a href="/product/{item.slug}" class="relative shrink-0">
-								<img
-									src={imageUrl(item.image_url, 192)}
-									alt={item.name}
-									class="h-20 w-20 rounded-md bg-brand-bg object-cover"
-									onerror={handleImageError}
-								/>
-							</a>
-
-							<div class="min-w-0 flex-1">
-								<a
-									href="/product/{item.slug}"
-									class="text-sm font-bold text-brand-dark hover:underline"
-								>
-									{item.name}
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-10">
+			<div class="min-w-0">
+				<div class="divide-y divide-brand-light border-t border-b border-brand-light">
+					{#each items as item, index (item.color ? `${item.id}-${item.color}` : item.id)}
+						<div class="py-4">
+							<div class="flex items-start gap-4">
+								<a href="/product/{item.slug}" class="relative shrink-0">
+									<img
+										src={imageUrl(item.image_url, 192)}
+										alt={item.name}
+										class="h-24 w-24 rounded-[var(--radius-lg)] bg-brand-bg object-cover"
+										onerror={handleImageError}
+									/>
 								</a>
-								<p class="mt-1 text-sm font-medium text-brand-brown-text">
-									${item.price.toFixed(2)}
-								</p>
-								{#if item.color}
-									<div class="mt-1 flex items-center gap-1.5">
-										<span class="text-xs text-brand-mid-text">Color:</span>
-										<div
-											class="h-3 w-3 rounded-full border border-brand-light"
-											style="background-color: {item.color}"
-										></div>
-										<span class="text-xs text-brand-mid-text">{getColorName(item.color)}</span>
-									</div>
-								{/if}
-							</div>
-						</div>
 
-						<!-- Quantity, line total, remove — its own row on mobile
-					     (spread out for easier tapping), tucked to the right of
-					     the thumbnail/info row on larger screens. -->
-						<div
-							class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:justify-start"
-						>
-							<div class="flex items-center gap-2">
-								<button
-									onclick={() => updateQuantity(item.id, item.quantity - 1, item.color)}
-									class="flex h-11 w-11 items-center justify-center rounded border border-brand-light text-brand-dark hover:bg-brand-bg"
-									aria-label="Decrease quantity"
-								>
-									-
-								</button>
-								<span class="w-8 text-center text-sm font-bold text-brand-dark"
-									>{item.quantity}</span
-								>
-								<button
-									onclick={() => updateQuantity(item.id, item.quantity + 1, item.color)}
-									class="flex h-11 w-11 items-center justify-center rounded border border-brand-light text-brand-dark hover:bg-brand-bg"
-									aria-label="Increase quantity"
-								>
-									+
-								</button>
-							</div>
-
-							<p class="text-right text-sm font-bold text-brand-brown-text sm:w-20">
-								${(item.price * item.quantity).toFixed(2)}
-							</p>
-
-							<button
-								onclick={() => removeFromCart(item.id, item.color)}
-								class="inline-flex min-h-11 items-center px-2 text-sm text-brand-brown-text hover:text-brand-dark"
-								aria-label="Remove {item.name}"
-							>
-								Remove
-							</button>
-						</div>
-					</div>
-					{#if stockProblem(item)}
-						<p class="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-							{stockProblem(item)}
-						</p>
-					{/if}
-					{#if fulfillment === 'ship'}
-						{@const opt = optionFor(index)}
-						{#if opt?.eligible}
-							<label
-								for="setup-{index}"
-								class="mt-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-brand-light px-3 py-2 text-sm text-brand-dark"
-							>
-								<input
-									id="setup-{index}"
-									type="checkbox"
-									checked={!!setupChoice[lineKey(item)]}
-									onchange={(e) =>
-										(setupChoice = {
-											...setupChoice,
-											[lineKey(item)]: /** @type {HTMLInputElement} */ (e.currentTarget).checked
-										})}
-									class="h-5 w-5 shrink-0 rounded text-brand-brown focus:ring-brand-brown"
-								/>
-								<span class="min-w-0">
-									Add setup: {opt.label}
-									<span class="font-semibold"
-										>${opt.unitPrice}{item.quantity > 1 ? ' each' : ''}</span
+								<div class="min-w-0 flex-1">
+									<a
+										href="/product/{item.slug}"
+										class="text-base leading-snug font-bold break-words text-brand-dark hover:underline"
 									>
-								</span>
-							</label>
-						{:else if opt}
-							<p class="mt-2 text-sm text-brand-mid-text">
-								Call to add setup:
-								<a
-									href="tel:+17659772492"
-									class="inline-flex min-h-11 items-center font-semibold text-brand-brown-text underline"
-									>(765) 977-2492</a
+										{item.name}
+									</a>
+									<div class="mt-2">
+										<PriceTag price={item.price} size="sm" />
+									</div>
+									{#if item.color}
+										<div class="mt-2 flex items-center gap-1.5">
+											<span class="text-sm text-brand-mid-text">Color:</span>
+											<div
+												class="h-3 w-3 rounded-full border border-brand-light"
+												style="background-color: {item.color}"
+											></div>
+											<span class="text-sm text-brand-mid-text">{getColorName(item.color)}</span>
+										</div>
+									{/if}
+								</div>
+							</div>
+
+							<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:pl-28">
+								<div
+									class="inline-flex items-center divide-x divide-brand-light rounded-[var(--radius-md)] border border-brand-mid/60"
 								>
-							</p>
-						{/if}
+									<button
+										onclick={() => updateQuantity(item.id, item.quantity - 1, item.color)}
+										class="flex h-11 w-11 items-center justify-center rounded-l-[var(--radius-md)] text-lg text-brand-dark hover:bg-brand-bg focus-visible:-outline-offset-2"
+										aria-label="Decrease quantity"
+									>
+										-
+									</button>
+									<span
+										class="flex h-11 w-11 items-center justify-center text-base font-bold text-brand-dark"
+										>{item.quantity}</span
+									>
+									<button
+										onclick={() => updateQuantity(item.id, item.quantity + 1, item.color)}
+										class="flex h-11 w-11 items-center justify-center rounded-r-[var(--radius-md)] text-lg text-brand-dark hover:bg-brand-bg focus-visible:-outline-offset-2"
+										aria-label="Increase quantity"
+									>
+										+
+									</button>
+								</div>
+
+								<button
+									onclick={() => removeFromCart(item.id, item.color)}
+									class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-mid-text underline underline-offset-2 hover:text-brand-dark"
+									aria-label="Remove {item.name}"
+								>
+									Remove
+								</button>
+
+								<p class="ml-auto text-base font-bold text-brand-dark tabular-nums">
+									{formatPrice(item.price * item.quantity)}
+								</p>
+							</div>
+							{#if stockProblem(item)}
+								<p class="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+									{stockProblem(item)}
+								</p>
+							{/if}
+							{#if fulfillment === 'ship'}
+								{@const opt = optionFor(index)}
+								{#if opt?.eligible}
+									<label
+										for="setup-{index}"
+										class="mt-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border border-brand-light px-3 py-2 text-sm text-brand-dark"
+									>
+										<input
+											id="setup-{index}"
+											type="checkbox"
+											checked={!!setupChoice[lineKey(item)]}
+											onchange={(e) =>
+												(setupChoice = {
+													...setupChoice,
+													[lineKey(item)]: /** @type {HTMLInputElement} */ (e.currentTarget).checked
+												})}
+											class="h-5 w-5 shrink-0 rounded text-brand-brown focus:ring-brand-brown"
+										/>
+										<span class="min-w-0">
+											Add setup: {opt.label}
+											<span class="font-semibold"
+												>{formatPrice(opt.unitPrice)}{item.quantity > 1 ? ' each' : ''}</span
+											>
+										</span>
+									</label>
+								{:else if opt}
+									<p class="mt-2 text-sm text-brand-mid-text">
+										Call to add setup:
+										<a
+											href="tel:+17659772492"
+											class="inline-flex min-h-11 items-center font-semibold text-brand-brown-text underline"
+											>(765) 977-2492</a
+										>
+									</p>
+								{/if}
+							{/if}
+						</div>
+					{/each}
+				</div>
+
+				<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+					{#if confirmingClear}
+						<p class="w-full text-sm text-brand-dark sm:w-auto">
+							Remove everything from your cart?
+						</p>
+						<button
+							onclick={() => {
+								clearCart();
+								confirmingClear = false;
+							}}
+							class="min-h-11 rounded-md border border-red-700 px-4 text-sm font-semibold text-red-700 hover:bg-red-50"
+						>
+							Yes, clear cart
+						</button>
+						<button
+							onclick={() => (confirmingClear = false)}
+							class="min-h-11 rounded-md border border-brand-light px-4 text-sm font-semibold text-brand-dark hover:bg-brand-bg"
+							{@attach (node) => node.focus()}
+						>
+							Keep items
+						</button>
+					{:else}
+						<button
+							onclick={() => (confirmingClear = true)}
+							class="min-h-11 text-sm text-brand-mid-text hover:text-brand-dark"
+						>
+							Clear cart
+						</button>
 					{/if}
 				</div>
-			{/each}
-		</div>
 
-		<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-			{#if confirmingClear}
-				<p class="w-full text-sm text-brand-dark sm:w-auto">Remove everything from your cart?</p>
-				<button
-					onclick={() => {
-						clearCart();
-						confirmingClear = false;
-					}}
-					class="min-h-11 rounded-md border border-red-700 px-4 text-sm font-semibold text-red-700 hover:bg-red-50"
-				>
-					Yes, clear cart
-				</button>
-				<button
-					onclick={() => (confirmingClear = false)}
-					class="min-h-11 rounded-md border border-brand-light px-4 text-sm font-semibold text-brand-dark hover:bg-brand-bg"
-					{@attach (node) => node.focus()}
-				>
-					Keep items
-				</button>
-			{:else}
-				<button
-					onclick={() => (confirmingClear = true)}
-					class="min-h-11 text-sm text-brand-mid-text hover:text-brand-dark"
-				>
-					Clear Cart
-				</button>
-			{/if}
-		</div>
-
-		<!-- Fulfillment: pickup vs ship -->
-		<div class="mt-6 rounded-lg border border-brand-light p-4">
-			<p class="mb-3 text-sm font-bold text-brand-dark">
-				How would you like to receive your order?
-			</p>
-			<div class="flex flex-col gap-2 sm:flex-row">
-				<label
-					class="flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm {fulfillment ===
-					'pickup'
-						? 'border-brand-brown bg-brand-brown/5 text-brand-dark'
-						: 'border-brand-light text-brand-mid-text'}"
-				>
-					<input
-						type="radio"
-						name="fulfillment"
-						value="pickup"
-						checked={fulfillment === 'pickup'}
-						onchange={() => selectFulfillment('pickup')}
-						class="text-brand-brown focus:ring-brand-brown"
-					/>
-					Pick up in store (Free)
-				</label>
-				<label
-					class="flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm {fulfillment ===
-					'ship'
-						? 'border-brand-brown bg-brand-brown/5 text-brand-dark'
-						: 'border-brand-light text-brand-mid-text'}"
-				>
-					<input
-						type="radio"
-						name="fulfillment"
-						value="ship"
-						checked={fulfillment === 'ship'}
-						onchange={() => selectFulfillment('ship')}
-						class="text-brand-brown focus:ring-brand-brown"
-					/>
-					Deliver to me (from {formatUsd(minDeliveryPrice)})
-				</label>
-			</div>
-
-			{#if fulfillment === 'pickup'}
-				<p class="mt-3 text-sm text-brand-mid-text">Pick up at {STORE_ADDRESS}.</p>
-			{:else}
-				<div class="mt-3 flex items-end gap-2">
-					<div class="flex-1">
-						<label for="zip" class="mb-1 block text-xs font-medium text-brand-mid-text"
-							>Delivery ZIP Code</label
-						>
-						<input
-							type="text"
-							id="zip"
-							value={zip}
-							oninput={handleZipInput}
-							inputmode="numeric"
-							maxlength="10"
-							placeholder="e.g. 12345"
-							class="min-h-11 w-full rounded-md border border-brand-light px-3 py-2 text-sm placeholder:text-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
-						/>
-					</div>
-					<button
-						onclick={checkShippingCost}
-						disabled={quoting}
-						class="min-h-11 rounded-md border border-brand-dark px-4 py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						{quoting ? 'Checking…' : 'Check delivery cost'}
-					</button>
-				</div>
-				<p class="mt-2 text-xs text-brand-mid-text">
-					Use the ZIP code of the delivery address. The fee is based on it{data.onlinePayments
-						? ", and if the address you enter at payment is in a different ZIP code, we'll contact you about the difference."
-						: '.'}
-				</p>
-				{#if quoteError}
-					<p class="mt-2 text-sm text-red-700" role="alert">{quoteError}</p>
-				{/if}
-			{/if}
-		</div>
-
-		{#if fulfillment === 'ship' && anySetupChosen}
-			<fieldset class="mt-6 rounded-lg border border-brand-light p-4">
-				<legend class="px-1 text-sm font-bold text-brand-dark">Which floor is the setup on?</legend>
-				<div class="mt-2 flex flex-col gap-2">
-					{#each [{ v: 'ground', t: 'Ground floor (no extra charge)' }, { v: 'second', t: 'Second floor ($190)' }, { v: 'third_plus', t: 'Third floor or higher ($20 per piece)' }] as opt (opt.v)}
+				<!-- Fulfillment: pickup vs ship -->
+				<div class="mt-6">
+					<p class="mb-3 text-lg font-bold text-brand-dark">
+						How would you like to receive your order?
+					</p>
+					<div class="flex flex-col gap-3 sm:flex-row">
 						<label
-							class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm {floor ===
-							opt.v
-								? 'border-brand-brown bg-brand-brown/5 text-brand-dark'
+							class="flex min-h-20 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-xl)] border-2 p-4 text-base font-semibold {fulfillment ===
+							'pickup'
+								? 'border-brand-action bg-brand-bg text-brand-dark'
 								: 'border-brand-light text-brand-mid-text'}"
 						>
 							<input
 								type="radio"
-								name="floor"
-								value={opt.v}
-								checked={floor === opt.v}
-								onchange={() => (floor = /** @type {any} */ (opt.v))}
-								class="text-brand-brown focus:ring-brand-brown"
+								name="fulfillment"
+								value="pickup"
+								checked={fulfillment === 'pickup'}
+								onchange={() => selectFulfillment('pickup')}
+								class="h-5 w-5 shrink-0 text-brand-brown focus:ring-brand-brown"
 							/>
-							{opt.t}
+							Pick up in store (Free)
 						</label>
-					{/each}
-				</div>
-				<p class="mt-2 text-xs text-brand-mid-text">
-					Setup is optional and for delivery orders only. A piece is each unit of furniture set up.
-					{#if floor === 'third_plus' && setupPieces > 0}{setupPieces} pieces selected.{/if}
-				</p>
-			</fieldset>
-		{/if}
-		{#if fulfillment === 'ship' && setupError}
-			<p class="mt-3 text-sm text-red-700" role="alert">{setupError}</p>
-		{/if}
+						<label
+							class="flex min-h-20 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-xl)] border-2 p-4 text-base font-semibold {fulfillment ===
+							'ship'
+								? 'border-brand-action bg-brand-bg text-brand-dark'
+								: 'border-brand-light text-brand-mid-text'}"
+						>
+							<input
+								type="radio"
+								name="fulfillment"
+								value="ship"
+								checked={fulfillment === 'ship'}
+								onchange={() => selectFulfillment('ship')}
+								class="h-5 w-5 shrink-0 text-brand-brown focus:ring-brand-brown"
+							/>
+							Deliver to me (from {formatUsd(minDeliveryPrice)})
+						</label>
+					</div>
 
-		<div class="mt-6 rounded-lg bg-brand-bg p-4" aria-live="polite">
-			<h2 class="text-sm font-bold text-brand-dark">Order summary</h2>
-			<dl class="mt-2 space-y-1 text-sm text-brand-mid-text">
-				<div class="flex justify-between gap-4">
-					<dt>Subtotal ({itemCount} item{itemCount === 1 ? '' : 's'})</dt>
-					<dd>${total.toFixed(2)}</dd>
-				</div>
-				<div class="flex justify-between gap-4">
 					{#if fulfillment === 'pickup'}
-						<dt>In-store pickup</dt>
-						<dd>Free</dd>
-					{:else if shippingQuote}
-						<dt>{shippingQuote.label}</dt>
-						<dd>${shippingQuote.fee.toFixed(2)}</dd>
+						<p class="mt-3 text-sm text-brand-mid-text">Pick up at {STORE_ADDRESS}.</p>
 					{:else}
-						<dt>Delivery</dt>
-						<dd>{quoting ? 'Checking…' : 'Enter your ZIP code'}</dd>
+						<div class="mt-3 flex items-end gap-2">
+							<div class="flex-1">
+								<label for="zip" class="mb-1 block text-sm font-semibold text-brand-dark"
+									>Delivery ZIP code</label
+								>
+								<input
+									type="text"
+									id="zip"
+									value={zip}
+									oninput={handleZipInput}
+									inputmode="numeric"
+									maxlength="10"
+									placeholder="e.g. 12345"
+									class="min-h-12 w-full rounded-[var(--radius-md)] border border-brand-mid/60 px-3 py-2 text-base placeholder:text-brand-mid focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+								/>
+							</div>
+							<button
+								onclick={checkShippingCost}
+								disabled={quoting}
+								class="min-h-12 rounded-[var(--radius-md)] border border-brand-action px-4 py-2 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								{quoting ? 'Checking…' : 'Check delivery cost'}
+							</button>
+						</div>
+						<p class="mt-2 text-sm text-brand-mid-text">
+							Use the ZIP code of the delivery address. The fee is based on it{data.onlinePayments
+								? ", and if the address you enter at payment is in a different ZIP code, we'll contact you about the difference."
+								: '.'}
+						</p>
+						{#if quoteError}
+							<p class="mt-2 text-sm text-red-700" role="alert">{quoteError}</p>
+						{/if}
 					{/if}
 				</div>
-				{#if fulfillment === 'ship' && anySetupChosen && setupTotal > 0}
-					<div class="flex justify-between gap-4">
-						<dt>Setup</dt>
-						<dd>${setupTotal.toFixed(2)}</dd>
-					</div>
-				{/if}
-				<div
-					class="flex justify-between gap-4 border-t border-brand-light pt-2 text-xl font-bold text-brand-dark"
-				>
-					<dt>{fulfillment === 'ship' && !shippingQuote ? 'Total before delivery' : 'Total'}</dt>
-					<dd>${orderTotal.toFixed(2)}</dd>
-				</div>
-			</dl>
-			<p class="mt-1 text-right text-sm text-brand-mid-text">Any sales tax is added at checkout.</p>
-		</div>
 
-		<!-- Checkout -->
-		<div class="mt-6">
-			{#if data.onlinePayments}
-				{#if checkoutError}
-					<div class="mb-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">
-						<p role="alert">{checkoutError}</p>
-						<a
-							href="tel:{STORE_PHONE_TEL}"
-							class="inline-flex min-h-11 items-center font-semibold underline"
-							>Call {STORE_PHONE_DISPLAY}</a
+				{#if fulfillment === 'ship' && anySetupChosen}
+					<fieldset class="mt-6 rounded-[var(--radius-xl)] bg-brand-bg p-4">
+						<legend class="float-left w-full text-base font-bold text-brand-dark"
+							>Which floor is the setup on?</legend
 						>
-					</div>
+						<div class="clear-both flex flex-col gap-2 pt-3">
+							{#each [{ v: 'ground', t: 'Ground floor (no extra charge)' }, { v: 'second', t: 'Second floor ($190)' }, { v: 'third_plus', t: 'Third floor or higher ($20 per piece)' }] as opt (opt.v)}
+								<label
+									class="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-2 bg-white px-3 py-2 text-sm {floor ===
+									opt.v
+										? 'border-brand-action text-brand-dark'
+										: 'border-brand-light text-brand-mid-text'}"
+								>
+									<input
+										type="radio"
+										name="floor"
+										value={opt.v}
+										checked={floor === opt.v}
+										onchange={() => (floor = /** @type {any} */ (opt.v))}
+										class="text-brand-brown focus:ring-brand-brown"
+									/>
+									{opt.t}
+								</label>
+							{/each}
+						</div>
+						<p class="mt-2 text-sm text-brand-mid-text">
+							Setup is optional and for delivery orders only. A piece is each unit of furniture set
+							up.
+							{#if floor === 'third_plus' && setupPieces > 0}{setupPieces} pieces selected.{/if}
+						</p>
+					</fieldset>
 				{/if}
-				<Button
-					onclick={handleCheckout}
-					disabled={checkingOut || hasStockProblem || (fulfillment === 'ship' && !shippingQuote)}
-					size="lg"
-					class="min-h-11 w-full"
-				>
-					{checkingOut
-						? 'Redirecting to Stripe…'
-						: hasStockProblem
-							? 'Fix the marked items to continue'
-							: fulfillment === 'ship' && !shippingQuote
-								? 'Check delivery cost to continue'
-								: `Checkout · $${orderTotal.toFixed(2)}`}
-				</Button>
-				<p class="mt-3 text-center text-sm text-brand-mid-text">
-					Card details are handled by Stripe. The store never sees them.
-				</p>
-			{:else}
-				<div class="rounded-lg border-2 border-brand-brown p-4 text-center">
-					<p class="text-base font-bold text-brand-dark">
-						Online card payment is unavailable right now.
+				{#if fulfillment === 'ship' && setupError}
+					<p class="mt-3 text-sm text-red-700" role="alert">{setupError}</p>
+				{/if}
+			</div>
+
+			<div
+				class="min-w-0 rounded-[var(--radius-xl)] bg-brand-bg p-4 sm:p-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+			>
+				<div aria-live="polite">
+					<h2 class="text-lg font-bold text-brand-dark">Order summary</h2>
+					<dl class="mt-3 space-y-2 text-sm text-brand-mid-text">
+						<div class="flex justify-between gap-4">
+							<dt>Subtotal ({itemCount} item{itemCount === 1 ? '' : 's'})</dt>
+							<dd>{formatPrice(total)}</dd>
+						</div>
+						<div class="flex justify-between gap-4">
+							{#if fulfillment === 'pickup'}
+								<dt>In-store pickup</dt>
+								<dd>Free</dd>
+							{:else if shippingQuote}
+								<dt>{shippingQuote.label}</dt>
+								<dd>{formatPrice(shippingQuote.fee)}</dd>
+							{:else}
+								<dt>Delivery</dt>
+								<dd>{quoting ? 'Checking…' : 'Enter your ZIP code'}</dd>
+							{/if}
+						</div>
+						{#if fulfillment === 'ship' && anySetupChosen && setupTotal > 0}
+							<div class="flex justify-between gap-4">
+								<dt>Setup</dt>
+								<dd>{formatPrice(setupTotal)}</dd>
+							</div>
+						{/if}
+						<div
+							class="flex items-baseline justify-between gap-4 border-t border-brand-light pt-3 text-2xl font-extrabold text-brand-dark"
+						>
+							<dt>
+								{fulfillment === 'ship' && !shippingQuote ? 'Total before delivery' : 'Total'}
+							</dt>
+							<dd class="tabular-nums">{formatPrice(orderTotal)}</dd>
+						</div>
+					</dl>
+					<p class="mt-1 text-right text-sm text-brand-mid-text">
+						Any sales tax is added at checkout.
 					</p>
-					<p class="mt-1 text-sm text-brand-mid-text">Your cart is saved. Call us to order.</p>
-					<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="mt-3 min-h-11 w-full">
-						Call {STORE_PHONE_DISPLAY} to order
-					</Button>
-					<p class="mt-3 text-sm text-brand-dark">{STORE_ADDRESS}</p>
-					<ul class="mt-1 text-sm text-brand-mid-text">
-						{#each STORE_HOURS as h (h.label)}
-							<li>{h.label}: {h.display}</li>
-						{/each}
-					</ul>
 				</div>
-			{/if}
-			<p class="mt-2 text-center text-sm text-brand-mid-text">{EXCHANGE_ONLY_LABEL}</p>
-			{#if data.onlinePayments}
-				<p class="text-center text-sm text-brand-mid-text">
-					Questions before you buy?
-					<a
-						href="tel:{STORE_PHONE_TEL}"
-						class="inline-flex min-h-11 items-center font-semibold text-brand-brown-text underline"
-						>Call {STORE_PHONE_DISPLAY}</a
-					>
-				</p>
-			{/if}
+
+				<!-- Checkout -->
+				<div class="mt-5">
+					{#if data.onlinePayments}
+						{#if checkoutError}
+							<div class="mb-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">
+								<p role="alert">{checkoutError}</p>
+								<a
+									href="tel:{STORE_PHONE_TEL}"
+									class="inline-flex min-h-11 items-center font-semibold underline"
+									>Call {STORE_PHONE_DISPLAY}</a
+								>
+							</div>
+						{/if}
+						<Button
+							onclick={handleCheckout}
+							disabled={checkingOut ||
+								hasStockProblem ||
+								(fulfillment === 'ship' && !shippingQuote)}
+							size="lg"
+							class="min-h-14 w-full text-lg"
+						>
+							{checkingOut
+								? 'Redirecting to Stripe…'
+								: hasStockProblem
+									? 'Fix the marked items to continue'
+									: fulfillment === 'ship' && !shippingQuote
+										? 'Check delivery cost to continue'
+										: `Checkout · ${formatPrice(orderTotal)}`}
+						</Button>
+						<p class="mt-3 text-center text-sm text-brand-mid-text">
+							Card details are handled by Stripe. The store never sees them.
+						</p>
+					{:else}
+						<div
+							class="rounded-[var(--radius-lg)] border-2 border-brand-action bg-white p-4 text-center"
+						>
+							<p class="text-base font-bold text-brand-dark">
+								Online card payment is unavailable right now.
+							</p>
+							<p class="mt-1 text-sm text-brand-mid-text">Your cart is saved. Call us to order.</p>
+							<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="mt-3 min-h-11 w-full">
+								Call {STORE_PHONE_DISPLAY} to order
+							</Button>
+							<p class="mt-3 text-sm text-brand-dark">{STORE_ADDRESS}</p>
+							<ul class="mt-1 text-sm text-brand-mid-text">
+								{#each STORE_HOURS as h (h.label)}
+									<li>{h.label}: {h.display}</li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
+					<p class="mt-2 text-center text-sm text-brand-mid-text">{EXCHANGE_ONLY_LABEL}</p>
+					{#if data.onlinePayments}
+						<p class="text-center text-sm text-brand-mid-text">
+							Questions before you buy?
+							<a
+								href="tel:{STORE_PHONE_TEL}"
+								class="inline-flex min-h-11 items-center font-semibold text-brand-brown-text underline"
+								>Call {STORE_PHONE_DISPLAY}</a
+							>
+						</p>
+					{/if}
+				</div>
+			</div>
 		</div>
 	{/if}
 </div>

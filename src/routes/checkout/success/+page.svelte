@@ -21,10 +21,8 @@
 	<meta name="robots" content="noindex, follow" />
 </svelte:head>
 
-<div class="mx-auto max-w-xl px-4 py-24 text-center">
-	<div
-		class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-accent/10 ring-1 ring-brand-accent/20"
-	>
+<div class="mx-auto max-w-xl px-4 py-12 text-center sm:py-16">
+	<div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-bg">
 		<svg class="h-8 w-8 text-brand-accent" viewBox="0 0 20 20" fill="currentColor">
 			<path
 				fill-rule="evenodd"
@@ -33,10 +31,12 @@
 			/>
 		</svg>
 	</div>
-	<h1 class="mt-6 text-3xl font-bold text-brand-dark">Thank you for your purchase!</h1>
+	<h1 class="mt-6 text-3xl font-extrabold text-brand-dark sm:text-4xl">
+		Thank you for your purchase!
+	</h1>
 	<p class="mt-4 text-lg text-brand-mid-text">Your order has been placed.</p>
 
-	<div class="mt-8 rounded-lg border border-brand-light p-4 text-left text-brand-mid-text">
+	<div class="mt-8 rounded-[var(--radius-xl)] bg-brand-bg p-5 text-left text-brand-mid-text">
 		<h2 class="text-lg font-bold text-brand-dark">What happens next</h2>
 		<h3 class="mt-3 font-semibold text-brand-dark">If you chose delivery</h3>
 		<p class="mt-1">Our local team will contact you to schedule a drop-off time.</p>
@@ -59,5 +59,5 @@
 			>Call {STORE_PHONE_DISPLAY}</a
 		>
 	</div>
-	<Button href="/" size="lg" pill class="mt-8">Continue Shopping</Button>
+	<Button href="/" size="lg" class="mt-8 min-h-12">Continue shopping</Button>
 </div>

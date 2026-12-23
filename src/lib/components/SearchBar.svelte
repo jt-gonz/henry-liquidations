@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { debounce } from '$lib/utils/debounce.js';
 	import { imageUrl } from '$lib/utils/image.js';
+	import { formatPrice } from '$lib/utils/price.js';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
@@ -160,7 +161,7 @@
 			onfocus={() => (open = true)}
 			onkeydown={handleKeydown}
 			autocomplete="off"
-			class="block w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2.5 pr-3 pl-9 text-sm text-brand-dark placeholder-brand-mid/60 focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
+			class="block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-light bg-white py-2 pr-3 pl-10 text-base text-brand-dark placeholder-brand-mid-text focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none"
 		/>
 	</div>
 
@@ -240,7 +241,7 @@
 						</span>
 						<span class="min-w-0 flex-1 truncate font-medium text-brand-dark">{result.name}</span>
 						<span class="shrink-0 font-medium text-brand-brown-text"
-							>${Number(result.price).toFixed(2)}</span
+							>{formatPrice(result.price)}</span
 						>
 					</a>
 				{/each}

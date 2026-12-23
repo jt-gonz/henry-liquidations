@@ -1,5 +1,6 @@
 <script>
 	import { getColorName } from '$lib/constants/colors.js';
+	import { outlineButton } from './styles.js';
 
 	/** @type {{ colors: string[], name?: string }} */
 	let { colors = $bindable([]), name = 'colors' } = $props();
@@ -41,8 +42,16 @@
 
 	/** @param {string} hex */
 	function removeColor(hex) {
-		colors = colors.filter((c) => c !== hex);
+		colors = colors.filter((c) => normalize(c) !== normalize(hex));
 	}
+
+	// Custom picks sit in the same grid as the common colors, so one tap removes either.
+	let swatches = $derived(
+		[...PRESETS, ...colors.filter((c) => !PRESETS.includes(normalize(c)))].map((hex) => ({
+			hex,
+			selected: isSelected(hex)
+		}))
+	);
 
 	/** Whether a hex color is light enough to need a dark checkmark instead of white. @param {string} hex */
 	function isLight(hex) {
@@ -55,26 +64,36 @@
 </script>
 
 <div>
-	<p class="mb-1.5 text-xs font-semibold tracking-wide text-brand-dark uppercase">Common Colors</p>
-	<div class="flex flex-wrap gap-2">
-		{#each PRESETS as hex (hex)}
+	<div class="grid grid-cols-4 gap-2 sm:grid-cols-6">
+		{#each swatches as { hex, selected } (hex)}
 			<button
 				type="button"
-				onclick={() => (isSelected(hex) ? removeColor(hex) : addColor(hex))}
-				title={getColorName(hex)}
-				class="relative h-8 w-8 rounded-full ring-2 transition-all {isSelected(hex)
-					? 'ring-brand-dark'
-					: 'ring-brand-light hover:ring-brand-mid'}"
-				style="background-color: {hex}"
+				onclick={() => (selected ? removeColor(hex) : addColor(hex))}
+				aria-pressed={selected}
+				class="flex min-h-22 min-w-0 flex-col items-center gap-1.5 rounded-[var(--radius-md)] border px-1 py-2 text-brand-dark {selected
+					? 'border-brand-dark font-semibold ring-1 ring-brand-dark'
+					: 'border-brand-light hover:border-brand-mid'}"
 			>
-				{#if isSelected(hex)}
-					<span
-						class="absolute inset-0 flex items-center justify-center text-xs font-bold"
-						style="color: {isLight(hex) ? '#000' : '#fff'}"
-					>
-						✓
-					</span>
-				{/if}
+				<span
+					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-mid"
+					style="background-color: {hex}"
+				>
+					{#if selected}
+						<svg
+							class="h-5 w-5"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke={isLight(hex) ? '#000' : '#fff'}
+							stroke-width="3"
+							aria-hidden="true"
+						>
+							<path d="M5 12.5l4.5 4.5L19 7.5" />
+						</svg>
+					{/if}
+				</span>
+				<span class="max-w-full text-center text-xs leading-tight break-words">
+					{getColorName(hex)}
+				</span>
 			</button>
 		{/each}
 	</div>
@@ -83,45 +102,19 @@
 		<input
 			type="color"
 			bind:value={customColor}
-			class="h-8 w-8 cursor-pointer rounded border border-brand-light"
+			aria-label="Pick another color"
+			class="h-11 w-14 shrink-0 cursor-pointer rounded-[var(--radius-md)] border border-brand-mid bg-white p-1"
 		/>
-		<button
-			type="button"
-			onclick={() => addColor(customColor)}
-			class="rounded-md bg-brand-bg px-2.5 py-1.5 text-xs font-medium text-brand-dark ring-1 ring-brand-light transition-colors hover:bg-brand-light/30"
-		>
-			Add Custom Color
+		<button type="button" onclick={() => addColor(customColor)} class={outlineButton}>
+			Add this color
 		</button>
 	</div>
 
-	{#if colors.length > 0}
-		<div class="mt-3 space-y-1.5">
-			{#each colors as color (color)}
-				<div class="flex items-center justify-between rounded-md bg-brand-bg px-2.5 py-1.5 text-sm">
-					<span class="flex items-center gap-2">
-						<span
-							class="h-4 w-4 shrink-0 rounded-full ring-1 ring-brand-light"
-							style="background-color: {color}"
-						></span>
-						<span class="text-brand-dark">{getColorName(color)}</span>
-						<span class="text-xs text-brand-mid">{color.toUpperCase()}</span>
-					</span>
-					<button
-						type="button"
-						onclick={() => removeColor(color)}
-						title="Remove {getColorName(color)}"
-						class="text-brand-mid hover:text-red-600"
-					>
-						✕
-					</button>
-				</div>
-			{/each}
-		</div>
-	{:else}
-		<p class="mt-3 text-xs text-brand-mid">
-			No colors selected — this product will show without color options.
-		</p>
-	{/if}
+	<p class="mt-2 text-sm text-brand-mid-text" aria-live="polite">
+		{colors.length > 0
+			? `Selected: ${colors.map(getColorName).join(', ')}`
+			: 'No colors selected. The product shows without color options.'}
+	</p>
 
 	<input type="hidden" {name} value={JSON.stringify(colors)} />
 </div>

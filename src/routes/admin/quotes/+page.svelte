@@ -1,104 +1,100 @@
 <!-- Admin: Manage Quotes -->
 <script>
+	import { enhance } from '$app/forms';
+	import Notice from '$lib/components/admin/Notice.svelte';
+	import PageHeader from '$lib/components/admin/PageHeader.svelte';
+	import {
+		panel,
+		label,
+		field,
+		primaryButton,
+		dangerButton
+	} from '$lib/components/admin/styles.js';
+
 	let { data, form } = $props();
-	/** @type {any} */
-	let anyData = $derived(data);
+	/** @type {any[]} */
+	let quotes = $derived(/** @type {any} */ (data).quotes);
 </script>
 
 <svelte:head>
-	<title>Customer Quotes | Admin | Henry's Liquidation Store</title>
+	<title>Customer quotes | Admin | Henry's Liquidation Store</title>
 </svelte:head>
 
-<div>
-	<h1 class="mb-6 text-2xl font-bold text-gray-900">Customer Quotes</h1>
+<div class="px-4 py-6 sm:px-6 lg:px-8">
+	<PageHeader title="Customer quotes" note="Kind words from customers, shown on the home page." />
 
 	{#if form?.quoteError}
-		<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-			{form.quoteError}
-		</div>
+		<Notice tone="error">{form.quoteError}</Notice>
 	{/if}
-
 	{#if form?.quoteAdded}
-		<div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
-			Quote added successfully.
-		</div>
+		<Notice tone="success">Quote added.</Notice>
 	{/if}
-
 	{#if form?.quoteDeleted}
-		<div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
-			Quote deleted successfully.
-		</div>
+		<Notice tone="success">Quote deleted.</Notice>
 	{/if}
 
-	<!-- Add Quote Form -->
-	<form
-		method="POST"
-		action="?/addQuote"
-		class="mb-8 rounded-lg bg-gray-50 p-6 ring-1 ring-gray-200"
-	>
-		<h2 class="mb-4 text-sm font-semibold text-gray-900">Add New Quote</h2>
-		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+	<!-- enhance keeps what was typed if saving fails -->
+	<form method="POST" action="?/addQuote" class={panel} use:enhance>
+		<h2 class="mb-4 text-lg font-bold">Add a quote</h2>
+		<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
 			<div class="sm:col-span-2">
-				<label for="quote" class="block text-sm font-medium text-gray-700">Quote</label>
+				<label for="quote" class={label}>What they said</label>
 				<textarea
 					id="quote"
 					name="quote"
-					rows="2"
+					rows="3"
 					required
-					placeholder="Great quality furniture at amazing prices!"
-					class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-gray-500 focus:ring-gray-500 focus:outline-none sm:text-sm"
+					placeholder="Great furniture at good prices."
+					class="{field} mt-1.5"
 				></textarea>
 			</div>
 			<div>
-				<label for="reviewer" class="block text-sm font-medium text-gray-700">Reviewer Name</label>
+				<label for="reviewer" class={label}>Customer name</label>
 				<input
 					id="reviewer"
 					name="reviewer"
 					type="text"
 					required
+					autocomplete="off"
 					placeholder="Jane D."
-					class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-gray-500 focus:ring-gray-500 focus:outline-none sm:text-sm"
+					class="{field} mt-1.5"
 				/>
 			</div>
-			<div class="flex items-end">
-				<button
-					type="submit"
-					class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
-				>
-					Add Quote
-				</button>
-			</div>
+			<button type="submit" class={primaryButton}>Add quote</button>
 		</div>
 	</form>
 
-	<!-- Existing Quotes -->
-	{#if anyData.quotes.length === 0}
-		<p class="text-sm text-gray-500">No quotes yet. Add one above.</p>
-	{:else}
-		<div class="space-y-3">
-			{#each anyData.quotes as q (q.id)}
-				<div class="flex items-start justify-between rounded-lg bg-white p-4 ring-1 ring-gray-200">
-					<div class="min-w-0 flex-1">
-						<p class="text-sm text-gray-700">"{q.quote}"</p>
-						<p class="mt-1 text-xs text-gray-500">— {q.reviewer}</p>
-					</div>
-					<form method="POST" action="?/deleteQuote" class="ml-4 shrink-0">
-						<input type="hidden" name="id" value={q.id} />
-						<button
-							type="submit"
-							class="text-xs text-red-600 hover:text-red-800"
-							onclick={(e) => {
-								if (!confirm('Delete this quote?')) e.preventDefault();
-							}}
-						>
-							Delete
-						</button>
-					</form>
-				</div>
-			{/each}
-		</div>
-		<p class="mt-4 text-sm text-gray-400">
-			{anyData.quotes.length} quote{anyData.quotes.length === 1 ? '' : 's'} total
-		</p>
-	{/if}
+	<h2 class="mt-8 mb-3 text-lg font-bold">
+		Saved quotes <span class="font-normal text-brand-mid-text tabular-nums">({quotes.length})</span>
+	</h2>
+	<div class={panel}>
+		{#if quotes.length === 0}
+			<p class="font-semibold">No quotes yet</p>
+			<p class="mt-1 text-brand-mid-text">Add one above and it will show on the home page.</p>
+		{:else}
+			<ul class="divide-y divide-brand-light">
+				{#each quotes as q (q.id)}
+					<li
+						class="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4"
+					>
+						<div class="min-w-0 break-words">
+							<p>"{q.quote}"</p>
+							<p class="mt-1 text-sm text-brand-mid-text">{q.reviewer}</p>
+						</div>
+						<form method="POST" action="?/deleteQuote" class="justify-self-start" use:enhance>
+							<input type="hidden" name="id" value={q.id} />
+							<button
+								type="submit"
+								class={dangerButton}
+								aria-label="Delete the quote from {q.reviewer}"
+								onclick={(e) => {
+									if (!confirm(`Delete the quote from ${q.reviewer}?`)) e.preventDefault();
+								}}>Delete</button
+							>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
 </div>

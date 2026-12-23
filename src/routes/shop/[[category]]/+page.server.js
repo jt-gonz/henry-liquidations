@@ -6,7 +6,7 @@ import {
 	buildProductQuery,
 	WASHER_DRYER_SLUG
 } from '$lib/server/productFilters.js';
-import { hasReliableImage } from '$lib/server/productImages.js';
+import { hasReliableImage, leadWithWholeSet } from '$lib/server/productImages.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 import { runAfterResponse } from '$lib/server/background.js';
 
@@ -96,14 +96,14 @@ export async function load({ url, params, cookies }) {
 		if (categoryRow) {
 			return {
 				pageTitle: `${categoryRow.label} | ${SITE_NAME}`,
-				pageDescription: `Shop discounted ${categoryRow.label} at liquidation prices. New arrivals added daily.`
+				pageDescription: `Shop ${categoryRow.label} at liquidation prices.`
 			};
 		}
 		if (washerDryer) {
 			return {
 				pageTitle: `Washers & Dryers | ${SITE_NAME}`,
 				pageDescription:
-					'Shop discounted washers and dryers at liquidation prices. New arrivals added daily.'
+					'Used washers and dryers, fixed and inspected before sale, at liquidation prices in Lafayette, IN.'
 			};
 		}
 		return {
@@ -164,7 +164,8 @@ export async function load({ url, params, cookies }) {
 
 	// Add category labels to products
 	const productsWithLabels = /** @type {any[]} */ (products).map((product) => ({
-		...product,
+		// Search finds single pieces, and those keep their own photo.
+		...leadWithWholeSet(product, { card: !filters.search }),
 		categoryLabel: categoryMap.get(product.category) || product.category
 	}));
 

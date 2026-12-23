@@ -25,6 +25,18 @@ export function parseAdminEmails(raw) {
 }
 
 /**
+ * Whether a request is for a page or action that only an admin may use.
+ *
+ * Goes by the route SvelteKit matched, not the address as typed: the two can
+ * be written differently, and only the route says which code will run.
+ *
+ * @param {{ route: { id: string | null }, url: URL }} event
+ */
+export function needsAdmin({ route, url }) {
+	return /^\/admin(\/|$)/.test(route.id ?? url.pathname);
+}
+
+/**
  * @param {{ email?: string | null, app_metadata?: Record<string, any> } | null | undefined} user
  * @param {string | undefined | null} adminEmailsEnv
  */

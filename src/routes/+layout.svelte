@@ -1,11 +1,11 @@
 <script>
 	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import { STORE_EMAIL } from '$lib/constants/delivery.js';
-	// Self-hosted Inter (variable weight). The CSS only declares the font;
+	// Self-hosted Archivo (variable weight and width). The CSS only declares the font;
 	// each language subset downloads on demand via unicode-range. The Latin
 	// file is preloaded below since every page needs it.
-	import '@fontsource-variable/inter/wght.css';
-	import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+	import '@fontsource-variable/archivo/wdth.css';
+	import fontLatinUrl from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
@@ -90,8 +90,8 @@
 	/>
 	<link rel="shortcut icon" href="/favicon.ico?v=4" />
 	<link rel="manifest" href="/manifest.json" />
-	<link rel="preload" href={interLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
-	<meta name="theme-color" content="#2B2420" />
+	<link rel="preload" href={fontLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+	<meta name="theme-color" content="#FFFFFF" />
 	{@html `<script type="application/ld+json">${localBusinessJsonLd}</script>`}
 	{#if showClarity}
 		{@html `<script type="text/javascript">
@@ -109,7 +109,7 @@
 		<HolidayBanner {holiday} />
 	{/if}
 	<Navbar />
-	<main class="flex-1">
+	<main id="main" class="flex-1">
 		{@render children()}
 	</main>
 	{#if $page.data?.isAdmin}

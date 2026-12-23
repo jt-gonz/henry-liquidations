@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
-import { computeAvailability } from '$lib/server/stock.js';
+import { computeAvailability, refreshBundleStockFlags } from '$lib/server/stock.js';
 import { trackServerEvent } from '$lib/analytics.js';
-import { deleteProduct } from '$lib/server/adminProducts.js';
+import { adjustStock, deleteProduct } from '$lib/server/adminProducts.js';
 
 /**
  * Load every product for the inventory view, with live bundle-aware
@@ -14,14 +14,22 @@ import { deleteProduct } from '$lib/server/adminProducts.js';
  * @type {import('@sveltejs/kit').ServerLoad}
  */
 export async function load() {
+	// Category names as the owner wrote them; rows only store the raw value.
+	const { data: categories } = await supabase.from('categories').select('value, label');
+	const categoryLabels = Object.fromEntries(
+		/** @type {any[]} */ (categories ?? []).map((c) => [c.value, c.label])
+	);
+
 	const { data, error } = await supabase
 		.from('products')
-		.select('id, name, slug, price, category, image_url, in_stock, stock_quantity, bundle_component_ids')
+		.select(
+			'id, name, slug, price, category, image_url, in_stock, stock_quantity, bundle_component_ids, set_id, is_primary_listing, product_sets(slug, name)'
+		)
 		.order('name', { ascending: true });
 
 	if (error) {
 		console.error('Failed to load inventory:', error.message);
-		return { products: [] };
+		return { products: [], categoryLabels, loadFailed: true };
 	}
 
 	const products = /** @type {any[]} */ (data ?? []);
@@ -41,7 +49,7 @@ export async function load() {
 		};
 	});
 
-	return { products: withAvailability };
+	return { products: withAvailability, categoryLabels };
 }
 
 /** @type {import('@sveltejs/kit').Actions} */
@@ -69,10 +77,36 @@ export const actions = {
 
 		if (error) {
 			console.error('Failed to update stock quantity:', error.message);
-			return fail(500, { error: 'Failed to update stock quantity.' });
+			return fail(500, { error: 'The count did not save. Please try again.' });
 		}
 
+		// Bundles that contain this piece follow its stock.
+		await refreshBundleStockFlags(supabaseAdmin, [id]);
+
 		trackServerEvent('inventory_quantity_updated', { product_id: id, quantity });
+
+		return { updated: id };
+	},
+
+	/**
+	 * The - and + buttons. Sends a change rather than a total, so a sale made
+	 * since the page was opened isn't overwritten.
+	 */
+	adjustQuantity: async ({ request }) => {
+		const form = await request.formData();
+		const id = form.get('id')?.toString();
+		const delta = Number(form.get('delta'));
+
+		if (!id) return fail(400, { error: 'Product ID is required.' });
+		if (delta !== 1 && delta !== -1) return fail(400, { error: 'Invalid stock change.' });
+
+		const result = await adjustStock(supabaseAdmin, id, delta);
+		if (!result.ok) return fail(result.status, { error: result.error });
+
+		trackServerEvent('inventory_quantity_updated', {
+			product_id: id,
+			quantity: result.product.stock_quantity
+		});
 
 		return { updated: id };
 	},
@@ -114,7 +148,7 @@ export const actions = {
 
 		if (error) {
 			console.error('Failed to toggle stock status:', error.message);
-			return fail(500, { error: 'Failed to update stock status.' });
+			return fail(500, { error: 'The change did not save. Please try again.' });
 		}
 
 		trackServerEvent('inventory_stock_toggled', { product_id: id, in_stock: inStock });

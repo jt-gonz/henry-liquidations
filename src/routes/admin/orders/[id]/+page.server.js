@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { deliverEmail, emailSettings } from '$lib/server/mailer.js';
+import { setOrderDone } from '$lib/server/orderDone.js';
 import { sendPickupReady } from '$lib/server/pickupReady.js';
 import { renderPickupReadyEmail } from '$lib/server/pickupReadyEmail.js';
 
@@ -35,6 +36,13 @@ export async function load({ params }) {
 
 /** @type {import('./$types').Actions} */
 export const actions = {
+	setDone: async ({ params, request }) => {
+		const form = await request.formData();
+		const result = await setOrderDone(supabaseAdmin, params.id, form.get('done') === 'true');
+		if (!result.ok) return fail(result.status, { doneError: result.error });
+		return { doneSaved: true };
+	},
+
 	pickupReady: async ({ params, request, locals }) => {
 		if (!locals.user) return fail(401, { pickupError: 'Please sign in again.' });
 

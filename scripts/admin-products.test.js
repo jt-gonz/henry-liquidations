@@ -1,6 +1,7 @@
 // Run with: npm test. Mocks only: no Supabase or network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { needsAdmin } from '../src/lib/server/auth.js';
 import { handleAdminProductRequest, adjustStock } from '../src/lib/server/adminProducts.js';
 
 /**
@@ -42,10 +43,12 @@ function mockDb(rows) {
 					filters.push((r) => (r[k] ?? null) === v),
 					q
 				),
-				overlaps: (/** @type {string} */ k, /** @type {any[]} */ v) => (
-					filters.push((r) => (r[k] ?? []).some((/** @type {any} */ x) => v.includes(x))),
-					q
-				),
+				overlaps: (/** @type {string} */ k, /** @type {any[] | string} */ v) => {
+					// Postgres array literal: every element is quoted, like JSON.
+					const list = typeof v === 'string' ? JSON.parse(`[${v.slice(1, -1)}]`) : v;
+					filters.push((r) => (r[k] ?? []).some((/** @type {any} */ x) => list.includes(x)));
+					return q;
+				},
 				in: (/** @type {string} */ k, /** @type {any[]} */ v) => (
 					filters.push((r) => v.includes(r[k])),
 					q
@@ -179,4 +182,32 @@ test('admin products: delete removes the row and only its own images', async () 
 		['p2']
 	);
 	assert.deepEqual(db.state.removedFiles, ['p1/a.webp']);
+});
+
+test('admin pages: the sign-in check follows the matched route', () => {
+	const at = (/** @type {string} */ path, /** @type {string | null} */ id) =>
+		needsAdmin({ url: new URL(path, 'https://shop.example'), route: { id } });
+	assert.equal(at('/admin/orders', '/admin/orders'), true);
+	assert.equal(at('/%61dmin/orders', '/admin/orders'), true);
+	assert.equal(at('/admin', '/admin'), true);
+	assert.equal(at('/admin/no-such-page', null), true);
+	assert.equal(at('/shop', '/shop/[[category]]'), false);
+	assert.equal(at('/login', '/login'), false);
+});
+
+test('admin products: deleting one piece of a set keeps the photos the others use', async () => {
+	const url = (/** @type {string} */ n) => `https://x/product-images/catalog-import/${n}`;
+	const db = mockDb([
+		{ id: 'nightstand', image_url: [url('B1-N.jpg'), url('B1, all.jpg')] },
+		{ id: 'bed', image_url: [url('B1, all.jpg')] }
+	]);
+	const res = await handleAdminProductRequest({
+		user: admin,
+		adminEmails: ADMINS,
+		db,
+		id: 'nightstand',
+		body: { action: 'delete' }
+	});
+	assert.equal(res.status, 200);
+	assert.deepEqual(db.state.removedFiles, ['catalog-import/B1-N.jpg']);
 });

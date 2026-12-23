@@ -16,7 +16,7 @@
 const MAX_GROUPS = 8;
 
 const FILLER = new Set(
-	'a an and any are at buy cheap do for from have i in is it me my need of on or sale set sets some the to w want with you your'.split(
+	'a an and any are at buy cheap do for from have i in is it me my need of on or sale set sets size some the to w want with you your'.split(
 		' '
 	)
 );
@@ -63,6 +63,9 @@ const CONCEPTS = [
 	},
 	{ words: 'kitchen', match: `kitchen|${FRIDGE}|${COOKING}|freezers?|dishwashers?|microwaves?` },
 	{ words: 'bed,beds', match: 'beds?|bedframes?|headboards?' },
+	// Bed sizes go by the name only: descriptions list sizes of other items.
+	{ words: 'queen', match: 'queen' },
+	{ words: 'king', match: 'king' },
 	{ words: 'mattress,mattresses', match: 'mattress|mattresses' },
 	{
 		words: 'bedroom,bedrooms,bed room,bed rooms',

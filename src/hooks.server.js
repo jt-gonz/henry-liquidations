@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { isBotUserAgent } from '$lib/server/botDetection.js';
-import { isAdminUser } from '$lib/server/auth.js';
+import { isAdminUser, needsAdmin } from '$lib/server/auth.js';
 import { env } from '$env/dynamic/private';
 import { runAfterResponse } from '$lib/server/background.js';
 
@@ -34,7 +34,7 @@ const visitorCookieOpts = {
 function isTrackablePageView(event) {
 	if (event.request.method !== 'GET') return false;
 	const { pathname } = event.url;
-	if (pathname.startsWith('/admin')) return false;
+	if (needsAdmin(event)) return false;
 	if (pathname.startsWith('/api')) return false;
 	if (pathname.startsWith('/_app')) return false;
 	if (pathname === '/login') return false;
@@ -110,7 +110,7 @@ export async function handle({ event, resolve }) {
 	event.locals.user = user;
 
 	// ── 2. Protect /admin routes ───────────────────────────────────
-	if (event.url.pathname.startsWith('/admin') && !user) {
+	if (needsAdmin(event) && !user) {
 		throw redirect(303, '/login');
 	}
 

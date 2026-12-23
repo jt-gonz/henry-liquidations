@@ -4,10 +4,15 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
+	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
+	import { formatPrice } from '$lib/utils/price.js';
+	import { setTitle, tidyName } from '$lib/utils/setTitle.js';
 
 	/**
 	 * @type {{
+	 *   wide?: boolean;
+	 *   piece?: boolean;
 	 *   id: string;
 	 *   name: string;
 	 *   slug: string;
@@ -21,7 +26,7 @@
 	 *   colors?: string[] | null;
 	 *   priority?: boolean;
 	 *   condition?: string | null;
-	 *   note?: string | null;
+	 *   facts?: string[];
 	 *   productSet?: { slug: string, name: string, member_count: number, min_price?: number | null } | null;
 	 *   stock_quantity?: number | null;
 	 *   bundle_component_ids?: string[] | null;
@@ -42,11 +47,14 @@
 		colors = null,
 		priority = false,
 		condition = null,
-		note = null,
+		facts = [],
 		productSet = null,
 		stock_quantity = null,
 		bundle_component_ids = null,
-		isAdmin = false
+		isAdmin = false,
+		// Room photos are wide, so a square crop would cut pieces off a set.
+		wide = false,
+		piece = false
 	} = $props();
 
 	// An admin's stock change (AdminProductControls below) overrides the
@@ -71,9 +79,24 @@
 	// strikethrough only ever describes one specific item's discount,
 	// so it's suppressed here rather than shown next to a "from" price
 	// it doesn't belong to.
-	let isGrouped = $derived(!!productSet && productSet.member_count > 1);
+	// Search also finds single pieces of a set. Those cards are about the piece.
+	let isGrouped = $derived(!!productSet && productSet.member_count > 1 && !piece);
 	let displayPrice = $derived(
 		isGrouped && productSet?.min_price != null ? productSet.min_price : price
+	);
+
+	let title = $derived(
+		isGrouped
+			? setTitle({
+					setName: productSet?.name,
+					name,
+					colors,
+					isBundle: !!bundle_component_ids?.length
+				})
+			: tidyName(name)
+	);
+	let details = $derived(
+		[condition, ...facts, isGrouped ? `${productSet?.member_count} options` : null].filter(Boolean)
 	);
 
 	let onSale = $derived(!isGrouped && !!compare_at_price && compare_at_price > price);
@@ -82,9 +105,6 @@
 	);
 
 	const LOW_STOCK_THRESHOLD = 3;
-	let showCount = $derived(
-		in_stock && available_quantity !== null && available_quantity !== undefined
-	);
 	let lowStock = $derived(
 		in_stock &&
 			available_quantity !== null &&
@@ -94,7 +114,6 @@
 
 	// Use the first image from the array, or empty string if no images
 	let displayImage = $derived(image_url && image_url.length > 0 ? image_url[0] : '');
-	let imageLoaded = $state(false);
 	let imageFailed = $state(false);
 	let showPlaceholder = $derived(!displayImage || imageFailed);
 	let added = $state(false);
@@ -135,154 +154,90 @@
 	}
 </script>
 
-<div class="flex flex-col gap-2">
-<div
-	class="group relative flex-1 overflow-hidden rounded-xl bg-brand-bg shadow-card ring-1 ring-brand-light transition-all hover:shadow-card-hover hover:ring-brand-brown/30"
->
-	<a {href} class="block">
-		<div class="relative aspect-square overflow-hidden bg-brand-bg">
-			{#if showPlaceholder}
-				<div
-					class="flex h-full w-full flex-col items-center justify-center gap-2 bg-brand-light/20 text-brand-mid-text"
-				>
-					<svg
-						class="h-10 w-10"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-width="1.5"
+<div class="flex flex-col gap-2 {wide ? 'max-sm:col-span-2' : ''}">
+	<div class="group relative flex flex-1 flex-col">
+		<a {href} class="flex flex-1 flex-col rounded-[var(--radius-xl)]">
+			<div
+				class="relative overflow-hidden rounded-[var(--radius-xl)] bg-brand-bg {wide
+					? 'aspect-[8/5]'
+					: 'aspect-square'}"
+			>
+				{#if showPlaceholder}
+					<div
+						class="flex h-full w-full items-center justify-center text-sm font-medium text-brand-mid-text"
 					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M21 8.25V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V8.25A2.25 2.25 0 015.25 6h13.5A2.25 2.25 0 0121 8.25z"
-						/>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							d="M8.25 9.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"
-						/>
-					</svg>
-					<span class="text-xs font-medium">No Image</span>
-				</div>
-			{:else}
-				<div
-					class="absolute inset-0 animate-pulse bg-brand-light/30"
-					class:hidden={imageLoaded}
-					aria-hidden="true"
-				></div>
-				<img
-					src={imageUrl(displayImage, 640)}
-					srcset={imageSrcset(displayImage, 828)}
-					sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
-					alt={name}
-					class="relative h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105 {imageLoaded
-						? 'opacity-100'
-						: 'opacity-0'} {!in_stock ? 'grayscale' : ''}"
-					loading={priority ? 'eager' : 'lazy'}
-					fetchpriority={priority ? 'high' : undefined}
-					onload={() => (imageLoaded = true)}
-					onerror={() => (imageFailed = true)}
-				/>
-			{/if}
-			<!-- One row, not two absolutely-positioned corners: on a narrow card a
-			     long category ("Living Rooms") ran underneath the options badge and
-			     was clipped mid-word. The category yields and ellipsises; the option
-			     count never shrinks. -->
-			{#if category || (productSet && productSet.member_count > 1)}
-				<div class="absolute inset-x-2 bottom-2 flex items-end justify-between gap-1">
-					{#if category}
-						<!-- Two badges will not both fit on a phone-width grouped card, and
-						     "5 options" is the one worth the space — a category clipped to
-						     "Livi..." tells a shopper nothing. Hiding is done on a wrapper:
-						     Badge sets its own `inline-flex`, which would outrank a `hidden`
-						     passed in through its class prop. -->
-						<span class="min-w-0 {isGrouped ? 'hidden sm:block' : 'block'}">
-							<Badge tone="neutral" uppercase={false} class="max-w-full">
-								<span class="truncate">{category}</span>
-							</Badge>
-						</span>
-					{:else}
-						<span></span>
-					{/if}
-					{#if productSet && productSet.member_count > 1}
-						<Badge tone="neutral" uppercase={false} class="shrink-0">
-							{productSet.member_count} options
-						</Badge>
-					{/if}
-				</div>
-			{/if}
-			{#if onSale}
-				<Badge tone="sale" class="absolute top-2 left-2">{discountPercent}% Off</Badge>
-			{/if}
-			{#if !in_stock}
-				<Badge tone="sold" class="absolute top-2 right-2">Sold</Badge>
-			{:else if lowStock}
-				<Badge tone="low-stock" class="absolute top-2 right-2">Only {available_quantity} left</Badge
-				>
-			{:else if isNew}
-				<Badge tone="new" class="absolute top-2 right-2">New</Badge>
-			{/if}
-		</div>
-		<div class="p-4 {in_stock ? 'pb-[4.5rem]' : ''}">
-			<h3 class="text-sm font-bold text-brand-dark transition-colors group-hover:text-brand-brown">
-				{name}
-			</h3>
-			{#if condition || note}
-				<!-- Condition / policy line. Wording lives in $lib/constants/policy.js (owner to confirm). -->
-				<p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-brand-mid-text">
-					{#if condition}
-						<span
-							class="rounded-[var(--radius-sm)] bg-brand-light/60 px-1.5 py-0.5 font-semibold text-brand-dark"
-							>{condition}</span
-						>
-					{/if}
-					{#if note}<span>{note}</span>{/if}
-				</p>
-			{/if}
-			<div class="mt-1 flex flex-wrap items-baseline gap-x-2">
-				{#if isGrouped}
-					<p class="text-lg font-medium text-brand-brown-text">From ${displayPrice.toFixed(2)}</p>
+						Photo coming soon
+					</div>
 				{:else}
-					<p class="text-lg font-medium text-brand-brown-text">${displayPrice.toFixed(2)}</p>
-					{#if onSale}
-						<p class="text-sm text-brand-mid-text line-through">
-							${(compare_at_price ?? 0).toFixed(2)}
-						</p>
-					{/if}
+					<img
+						src={imageUrl(displayImage, 640)}
+						srcset={imageSrcset(displayImage, 828)}
+						sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, {wide ? '100vw' : '50vw'}"
+						alt={title}
+						class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] {!in_stock
+							? 'grayscale'
+							: ''}"
+						loading={priority ? 'eager' : 'lazy'}
+						fetchpriority={priority ? 'high' : undefined}
+						onerror={() => (imageFailed = true)}
+					/>
 				{/if}
-				{#if showCount && !lowStock && !isGrouped}
-					<p class="text-xs text-brand-mid-text">{available_quantity} in stock</p>
+				{#if !in_stock}
+					<Badge tone="sold" uppercase={false} class="absolute top-2 left-2">Sold</Badge>
+				{:else if lowStock}
+					<Badge tone="low-stock" uppercase={false} class="absolute top-2 left-2"
+						>Only {available_quantity} left</Badge
+					>
+				{:else if isNew}
+					<Badge tone="new" uppercase={false} class="absolute top-2 left-2">Just in</Badge>
 				{/if}
 			</div>
-		</div>
-	</a>
+			<!-- Under the photo, so it never covers part of the set. -->
+			<PriceTag price={displayPrice} from={isGrouped} size="sm" class="mt-3" />
+			<div class="flex-1 pt-2">
+				<h3
+					class="line-clamp-2 text-[0.95rem] leading-snug font-bold group-hover:underline group-hover:underline-offset-2 sm:text-base"
+				>
+					{title}
+				</h3>
+				{#if details.length}
+					<p class="mt-1 text-sm leading-snug text-brand-mid-text">{details.join(' · ')}</p>
+				{/if}
+				{#if onSale}
+					<p class="mt-1 text-sm text-brand-mid-text">
+						<s>{formatPrice(compare_at_price ?? 0)}</s>
+						<span class="font-semibold text-brand-dark">{discountPercent}% off</span>
+					</p>
+				{/if}
+			</div>
+		</a>
 
-	{#if isGrouped}
-		<Button
-			{href}
-			size="sm"
-			variant="outline"
-			class="absolute right-3 bottom-3 left-3 min-h-11 !bg-white !text-sm"
-		>
-			View Options
-		</Button>
-	{:else if in_stock}
-		<Button
-			onclick={handleAddToCart}
-			size="sm"
-			class="absolute right-3 bottom-3 left-3 min-h-11 !text-sm {added
-				? '!bg-green-600 hover:!bg-green-600'
-				: ''}"
-		>
-			{added ? 'Added ✓' : 'Add to Cart'}
-		</Button>
+		{#if isGrouped}
+			<Button
+				{href}
+				variant="outline"
+				class="mt-3 min-h-11 w-full"
+				aria-label="See options for {title}"
+			>
+				See options
+			</Button>
+		{:else if in_stock}
+			<Button
+				onclick={handleAddToCart}
+				variant={added ? 'secondary' : 'primary'}
+				class="mt-3 min-h-11 w-full"
+				aria-label={added ? `${title} added to cart` : `Add ${title} to cart`}
+			>
+				{added ? 'Added' : 'Add to cart'}
+			</Button>
+		{/if}
+	</div>
+	{#if isAdmin}
+		<AdminProductControls
+			product={{ id, name, stock_quantity, in_stock, bundle_component_ids }}
+			set={isGrouped ? productSet : null}
+			onupdate={(f) =>
+				(adminOverride = { in_stock: f.in_stock, available_quantity: f.available_quantity })}
+		/>
 	{/if}
-</div>
-{#if isAdmin}
-	<AdminProductControls
-		product={{ id, name, stock_quantity, in_stock, bundle_component_ids }}
-		onupdate={(f) => (adminOverride = { in_stock: f.in_stock, available_quantity: f.available_quantity })}
-	/>
-{/if}
 </div>

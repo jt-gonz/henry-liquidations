@@ -1,7 +1,7 @@
 <script>
 	/**
 	 * @type {{
-	 *   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+	 *   variant?: 'primary' | 'secondary' | 'red' | 'outline' | 'ghost';
 	 *   size?: 'sm' | 'md' | 'lg';
 	 *   pill?: boolean;
 	 *   href?: string;
@@ -26,10 +26,11 @@
 	} = $props();
 
 	const variants = {
-		primary: 'bg-brand-brown text-white shadow-card hover:shadow-card-hover hover:bg-brand-dark',
-		secondary: 'bg-brand-dark text-white shadow-card hover:shadow-card-hover hover:bg-brand-brown',
+		primary: 'bg-brand-action text-white hover:bg-brand-action-hover',
+		secondary: 'bg-brand-mid-text text-white hover:bg-brand-dark',
+		red: 'bg-brand-red text-white hover:bg-brand-red-dark',
 		outline:
-			'border border-brand-light bg-transparent text-brand-dark hover:border-brand-brown hover:text-brand-brown',
+			'border border-brand-mid/60 bg-transparent text-brand-dark hover:border-brand-action hover:text-brand-action',
 		ghost: 'bg-transparent text-brand-dark hover:bg-brand-light/40'
 	};
 

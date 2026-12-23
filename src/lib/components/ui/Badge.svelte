@@ -19,12 +19,12 @@
 	} = $props();
 
 	const tones = {
-		sale: 'bg-red-600 text-white',
+		sale: 'bg-brand-dark text-white',
 		sold: 'bg-brand-dark text-white',
-		'low-stock': 'bg-red-600 text-white',
-		new: 'bg-brand-accent text-white',
+		'low-stock': 'bg-white text-brand-red',
+		new: 'bg-brand-action text-white',
 		'in-stock': 'bg-green-100 text-green-800',
-		neutral: 'bg-white/90 text-brand-dark backdrop-blur-sm',
+		neutral: 'bg-white text-brand-dark',
 		'admin-in-stock': 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20',
 		'admin-sold': 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/10'
 	};

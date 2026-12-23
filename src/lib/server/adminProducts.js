@@ -103,6 +103,40 @@ export async function setInStock(db, id, inStock) {
 }
 
 /**
+ * Remove photos from storage once no product uses them. The pieces and bundles
+ * of a set share photo files, so deleting one of them must not take the photos
+ * away from the others. Best-effort: when in doubt the files are kept.
+ *
+ * Call it after the product row has been changed or deleted.
+ *
+ * @param {any} db Service-role Supabase client.
+ * @param {string[]} urls
+ */
+export async function removeUnusedImages(db, urls) {
+	if (!Array.isArray(urls) || urls.length === 0) return;
+	try {
+		// Quoted by hand: supabase-js joins an array with bare commas, and some
+		// photo names contain commas. A missed match here would delete a file
+		// that is still in use.
+		const list = urls.map((url) => `"${url.replace(/[\\"]/g, '\\$&')}"`).join(',');
+		const { data, error } = await db
+			.from('products')
+			.select('image_url')
+			.overlaps('image_url', `{${list}}`);
+		if (error || !data) return;
+		const used = new Set(data.flatMap((/** @type {any} */ p) => p.image_url ?? []));
+
+		const marker = '/product-images/';
+		const files = urls
+			.filter((url) => url.includes(marker) && !used.has(url))
+			.map((url) => url.slice(url.indexOf(marker) + marker.length));
+		if (files.length > 0) await db.storage.from('product-images').remove(files);
+	} catch (e) {
+		console.error('Failed to delete images from storage:', e);
+	}
+}
+
+/**
  * Delete a product and, best-effort, its images in storage.
  *
  * Image paths are read from the database rather than taken from the
@@ -126,21 +160,7 @@ export async function deleteProduct(db, id) {
 		return { ok: false, status: 500, error: 'Failed to delete product.' };
 	}
 
-	const imageUrls = existing?.image_url;
-	if (Array.isArray(imageUrls) && imageUrls.length > 0) {
-		try {
-			const marker = '/product-images/';
-			const files = imageUrls
-				.map((/** @type {string} */ url) => {
-					const idx = url.indexOf(marker);
-					return idx === -1 ? null : url.slice(idx + marker.length);
-				})
-				.filter(Boolean);
-			if (files.length > 0) await db.storage.from('product-images').remove(files);
-		} catch (e) {
-			console.error('Failed to delete images from storage:', e);
-		}
-	}
+	await removeUnusedImages(db, existing?.image_url ?? []);
 
 	return { ok: true };
 }
