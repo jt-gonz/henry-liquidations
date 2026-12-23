@@ -15,6 +15,14 @@ const supabaseHost = (() => {
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
 	kit: {
+		// Microsoft Clarity saves a <link> stylesheet as its address only, and
+		// fetches the file separately to draw a recording. When that fetch fails
+		// the replay has no styles and the logo and icons fill the screen. It
+		// saves <style> contents in the recording itself, so inline the CSS.
+		inlineStyleThreshold: Infinity,
+		// Root-relative asset addresses. "./_app/..." points at a missing file
+		// once a shopper moves from / to /product/... without a full page load.
+		paths: { relative: false },
 		adapter: adapter({
 			runtime: 'nodejs22.x',
 			images: {
