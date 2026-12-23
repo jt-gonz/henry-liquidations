@@ -107,3 +107,24 @@ test('punctuation is dropped and long queries are capped', () => {
 	assert.ok(parseSearchTerms("kid's (bed)").every((g) => /^[\\mM()|? a-z]+$/.test(g.pattern)));
 	assert.equal(parseSearchTerms('a1 b2 c3 d4 e5 f6 g7 h8 i9 j10').length, 8);
 });
+
+test('misspelled fridges and cooktop words find real listings', () => {
+	const fridge = product('Samsung refrigerator', 'APPLIANCES');
+	for (const q of [
+		'frige',
+		'friges',
+		'refridgerator',
+		'refridgerators',
+		'refrigirator',
+		'refrigerater',
+		'refridge',
+		'refrig'
+	])
+		assert.ok(matches(q, fridge), q);
+	const range = product('Whirlpool gas range', 'APPLIANCES');
+	const cooktop = product('GE electric cooktop', 'APPLIANCES');
+	for (const q of ['cooktop', 'cook top', 'cooktops', 'stovetop', 'stove-top', 'stove']) {
+		assert.ok(matches(q, range), q);
+		assert.ok(matches(q, cooktop), q);
+	}
+});

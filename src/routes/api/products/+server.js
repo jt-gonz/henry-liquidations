@@ -114,7 +114,8 @@ async function suggest(url, limit) {
 	if (!filters.search) return json({ products: [] });
 
 	const { query } = buildProductQuery(supabase, filters, {
-		select: 'id, name, slug, price, image_url',
+		// category tells the dropdown whether a real appliance is listed.
+		select: 'id, name, slug, price, image_url, category',
 		count: false
 	});
 	const { data, error } = await query.limit(limit);

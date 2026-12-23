@@ -7,6 +7,7 @@
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { inStoreAppliance } from '$lib/constants/inStoreAppliances.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
@@ -265,6 +266,9 @@
 			data.filters?.maxPrice
 		)
 	);
+
+	/** Fridges and stoves are sold in person, so a search for one says so. */
+	let appliance = $derived(inStoreAppliance(data.filters?.search, products));
 
 	/** Only the filters tucked inside the "More filters" popover. */
 	let moreFiltersActiveCount = $derived(
@@ -632,10 +636,19 @@
 			<div class="flex flex-col items-center gap-5 py-10 text-center sm:py-16">
 				{#if data.filters?.search}
 					<div class="max-w-md space-y-2">
-						<h2 class="text-lg font-semibold break-words text-brand-dark">
-							Nothing online matches "{data.filters.search}"{narrowed ? ' with these filters' : ''}.
-						</h2>
-						<p class="text-brand-mid-text">Call the store to ask what is in the showroom.</p>
+						{#if appliance}
+							<h2 class="text-lg font-semibold text-brand-dark">
+								We sell {appliance} at the store.
+							</h2>
+							<p class="text-brand-mid-text">Call for what's in stock.</p>
+						{:else}
+							<h2 class="text-lg font-semibold break-words text-brand-dark">
+								Nothing online matches "{data.filters.search}"{narrowed
+									? ' with these filters'
+									: ''}.
+							</h2>
+							<p class="text-brand-mid-text">Call the store to ask what is in the showroom.</p>
+						{/if}
 					</div>
 					<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="min-h-11">
 						Call {STORE_PHONE_DISPLAY}
@@ -664,6 +677,19 @@
 				</div>
 			</div>
 		{:else}
+			{#if appliance}
+				<div
+					class="mb-4 flex flex-col gap-3 rounded-[var(--radius-lg)] border border-brand-light bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+				>
+					<div>
+						<h2 class="font-semibold text-brand-dark">We sell {appliance} at the store.</h2>
+						<p class="text-sm text-brand-mid-text">Call for what's in stock.</p>
+					</div>
+					<Button href="tel:{STORE_PHONE_TEL}" class="min-h-11 shrink-0">
+						Call {STORE_PHONE_DISPLAY}
+					</Button>
+				</div>
+			{/if}
 			<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
 				{#each visibleProducts as product, i (product.id)}
 					<ProductCard

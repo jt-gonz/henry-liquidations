@@ -25,7 +25,7 @@ const SOFA = 'sofas?|couch|couches|sectionals?|love ?seats?';
 const WASHER = 'washers?';
 const DRYER = 'dryers?';
 const FRIDGE = 'fridges?|refrigerators?';
-const COOKING = 'stoves?|ovens?|ranges?';
+const COOKING = 'stoves?|ovens?|ranges?|cooktops?|cook tops?|stovetops?';
 const FURNITURE_CATEGORIES =
 	'bedrooms?(_collection)?|living_rooms?(_collection)?|dining(_rooms?|_collection)?|occasional(_collection)?';
 
@@ -49,9 +49,18 @@ const CONCEPTS = [
 	},
 	{ words: 'dryer,dryers', match: DRYER },
 	{ words: 'laundry', match: `${WASHER}|${DRYER}` },
-	{ words: 'fridge,fridges,refrigerator,refrigerators', match: FRIDGE },
+	{
+		// Common misspellings too, so they find the same listings.
+		words:
+			'fridge,fridges,refrigerator,refrigerators,frige,friges,refridgerator,refridgerators,refrigirator,refrigirators,refrigerater,refrigeraters,refridge,refrig',
+		match: FRIDGE
+	},
 	{ words: 'freezer,freezers', match: 'freezers?' },
-	{ words: 'stove,stoves,oven,ovens,range,ranges', match: COOKING },
+	{
+		words:
+			'stove,stoves,oven,ovens,range,ranges,cooktop,cooktops,cook top,cook tops,stovetop,stovetops,stove top,stove tops',
+		match: COOKING
+	},
 	{ words: 'kitchen', match: `kitchen|${FRIDGE}|${COOKING}|freezers?|dishwashers?|microwaves?` },
 	{ words: 'bed,beds', match: 'beds?|bedframes?|headboards?' },
 	{ words: 'mattress,mattresses', match: 'mattress|mattresses' },
