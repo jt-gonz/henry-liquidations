@@ -149,11 +149,12 @@ export async function fulfillCheckoutSession(session, { db: client }) {
 	// the address. Compare the two and keep any mismatch on the order so
 	// staff see it before scheduling. Stored inside the existing
 	// shipping_address JSON (with the phone) so no migration is needed.
+	// Pickup orders keep the phone too, so staff can call when it's ready.
+	const customerPhone = session.customer_details?.phone ?? null;
 	/** @type {any} */
-	let shippingAddress = null;
+	let shippingAddress = customerPhone ? { phone: customerPhone } : null;
 	if (fulfillmentMethod === 'ship') {
 		const shippingDetails = shippingAddressFrom(session);
-		const customerPhone = session.customer_details?.phone ?? null;
 		let deliveryMismatch = null;
 		try {
 			deliveryMismatch = await checkDeliveryAddress({
