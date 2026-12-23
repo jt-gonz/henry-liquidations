@@ -91,14 +91,17 @@ test('webhook: records the tax outside the items that reports count as revenue',
 		{
 			id: 'cs_1',
 			payment_status: 'paid',
-			customer_details: { email: 'buyer@example.com' },
+			customer_details: { email: 'buyer@example.com', phone: '+17655550100' },
 			metadata: { fulfillment_method: 'pickup' },
 			total_details: { amount_tax: 2107 }
 		},
 		{ db: db.client }
 	);
 	assert.equal(r.result, 'recorded');
-	assert.equal(db.tables.orders[0].shipping_address.sales_tax, 21.07);
+	assert.deepEqual(db.tables.orders[0].shipping_address, {
+		phone: '+17655550100',
+		sales_tax: 21.07
+	});
 	assert.deepEqual(
 		db.tables.orders[0].items.map((/** @type {any} */ i) => i.product_id),
 		['bed']
