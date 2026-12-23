@@ -1,18 +1,36 @@
 <!-- Admin Categories Management -->
 <script>
+	import { enhance } from '$app/forms';
+	import Notice from '$lib/components/admin/Notice.svelte';
+	import PageHeader from '$lib/components/admin/PageHeader.svelte';
+	import StatusPill from '$lib/components/admin/StatusPill.svelte';
+	import {
+		panel,
+		label as labelClass,
+		hint,
+		field,
+		primaryButton,
+		outlineButton,
+		dangerButton
+	} from '$lib/components/admin/styles.js';
+
 	let { data, form } = $props();
 
 	/** @type {any[]} */
-	let categories = $derived(data.categories ?? []);
+	let categories = $derived(
+		[...(data.categories ?? [])].sort((a, b) => a.sort_order - b.sort_order)
+	);
 
-	// State for add/edit modal
-	let showModal = $state(false);
+	/** @type {HTMLDialogElement | undefined} */
+	let dialog = $state();
 	/** @type {{ id: string, value: string, label: string, sort_order: number, is_active: boolean } | null} */
 	let editingCategory = $state(null);
 	let newValue = $state('');
 	let newLabel = $state('');
 	let newSortOrder = $state(0);
 	let newIsActive = $state(true);
+	let saving = $state(false);
+	let dialogError = $state('');
 
 	function openAddModal() {
 		editingCategory = null;
@@ -20,7 +38,8 @@
 		newLabel = '';
 		newSortOrder = categories.length;
 		newIsActive = true;
-		showModal = true;
+		dialogError = '';
+		dialog?.showModal();
 	}
 
 	/**
@@ -32,12 +51,26 @@
 		newLabel = category.label;
 		newSortOrder = category.sort_order;
 		newIsActive = category.is_active;
-		showModal = true;
+		dialogError = '';
+		dialog?.showModal();
 	}
 
-	function closeModal() {
-		showModal = false;
-		editingCategory = null;
+	/** Keeps the dialog open, with what was typed, when saving fails.
+	 * @type {import('@sveltejs/kit').SubmitFunction} */
+	function save() {
+		saving = true;
+		dialogError = '';
+		return async ({ result, update }) => {
+			saving = false;
+			if (result.type === 'failure') {
+				dialogError = String(result.data?.error ?? 'Could not save. Try again.');
+			} else if (result.type === 'error') {
+				dialogError = 'Could not save. Check your connection and try again.';
+			} else {
+				dialog?.close();
+				await update();
+			}
+		};
 	}
 
 	/**
@@ -57,6 +90,8 @@
 			newLabel = generateLabel(newValue);
 		}
 	});
+
+	const columns = 'sm:grid-cols-[minmax(0,1fr)_4rem_6rem_11rem]';
 </script>
 
 <svelte:head>
@@ -64,258 +99,173 @@
 </svelte:head>
 
 <div class="px-4 py-6 sm:px-6 lg:px-8">
-	<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-		<h1 class="text-3xl font-extrabold text-brand-dark">Categories</h1>
-		<button
-			onclick={openAddModal}
-			class="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-action px-4 py-2 text-sm font-medium text-white hover:bg-brand-action-hover"
-		>
-			+ Add Category
-		</button>
-	</div>
+	<PageHeader
+		title="Categories"
+		note="The groups shoppers filter by in the shop. Lower positions show first. Hiding a category removes it from the filter, and its products keep it."
+	>
+		{#snippet actions()}
+			<button type="button" class={primaryButton} onclick={openAddModal}>Add category</button>
+		{/snippet}
+	</PageHeader>
 
 	{#if form?.error}
-		<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-			{form.error}
-		</div>
+		<Notice tone="error">{form.error}</Notice>
 	{/if}
-
 	{#if form?.success}
-		<div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
-			{form.success}
-		</div>
+		<Notice tone="success">{form.success}</Notice>
 	{/if}
 
-	<div class="overflow-x-auto rounded-[var(--radius-xl)] bg-white ring-1 ring-brand-light">
-		<table class="min-w-full divide-y divide-brand-light">
-			<thead class="bg-brand-bg">
-				<tr>
-					<th
-						scope="col"
-						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6"
-						>Display Name</th
+	<div class={panel}>
+		{#if categories.length === 0}
+			<p class="font-semibold">No categories yet</p>
+			<p class="mt-1 text-brand-mid-text">
+				Choose "Add category" to make the first group shoppers can filter by.
+			</p>
+		{:else}
+			<div
+				class="hidden gap-x-4 border-b border-brand-light pb-3 text-sm font-semibold text-brand-mid-text sm:grid {columns}"
+				aria-hidden="true"
+			>
+				<span>Name</span>
+				<span class="text-right">Position</span>
+				<span>Status</span>
+				<span></span>
+			</div>
+			<ul class="divide-y divide-brand-light">
+				{#each categories as category (category.id)}
+					<li
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0 sm:py-3 sm:first:pt-3 {columns}"
 					>
-					<th
-						scope="col"
-						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
-						>Database Value</th
-					>
-					<th
-						scope="col"
-						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
-						>Sort Order</th
-					>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
-					>
-					<th scope="col" class="relative py-3.5 pr-4 pl-3 sm:pr-6">
-						<span class="sr-only">Actions</span>
-					</th>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-brand-light bg-white">
-				{#if categories.length === 0}
-					<tr>
-						<td colspan="5" class="px-4 py-8 text-center text-sm text-brand-mid-text">
-							No categories yet. Click "+ Add Category" to get started.
-						</td>
-					</tr>
-				{:else}
-					{#each categories.sort((a, b) => a.sort_order - b.sort_order) as category (category.id)}
-						<tr class="transition-colors hover:bg-brand-bg/50">
-							<td class="py-4 pr-3 pl-4 text-sm font-bold text-brand-dark sm:pl-6">
-								{category.label}
-								<div class="mt-1 text-xs text-brand-mid-text md:hidden">
-									{category.value}
-								</div>
-							</td>
-							<td
-								class="hidden px-3 py-4 font-mono text-sm text-xs text-brand-mid-text md:table-cell"
+						<div class="min-w-0 break-words">
+							<p class="font-semibold">{category.label}</p>
+							<p class="text-sm text-brand-mid-text">
+								{category.value}<span class="sm:hidden">, position {category.sort_order}</span>
+							</p>
+						</div>
+						<p class="hidden text-right tabular-nums sm:block">
+							<span class="sr-only">Position </span>{category.sort_order}
+						</p>
+						<div>
+							<StatusPill tone={category.is_active ? 'good' : 'neutral'}>
+								{category.is_active ? 'Shown' : 'Hidden'}
+							</StatusPill>
+						</div>
+						<div class="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1">
+							<button
+								type="button"
+								class={outlineButton}
+								aria-label="Edit {category.label}"
+								onclick={() => openEditModal(category)}>Edit</button
 							>
-								{category.value}
-							</td>
-							<td class="hidden px-3 py-4 text-sm text-brand-mid-text sm:table-cell">
-								{category.sort_order}
-							</td>
-							<td class="px-3 py-4 text-sm">
-								{#if category.is_active}
-									<span
-										class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset"
-										>Active</span
-									>
-								{:else}
-									<span
-										class="inline-flex items-center rounded-full bg-brand-bg px-2 py-1 text-xs font-medium text-brand-mid-text ring-1 ring-brand-light ring-inset"
-										>Inactive</span
-									>
-								{/if}
-							</td>
-							<td class="relative py-4 pr-4 pl-3 text-right text-sm font-medium sm:pr-6">
-								<div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
-									<button
-										onclick={() => openEditModal(category)}
-										class="cursor-pointer text-brand-mid-text hover:text-brand-dark"
-									>
-										Edit
-									</button>
-									<form method="POST" action="?/delete" class="inline">
-										<input type="hidden" name="id" value={category.id} />
-										<button
-											type="submit"
-											class="cursor-pointer text-brand-dark transition-colors hover:text-brand-dark"
-											onclick={(e) => {
-												if (
-													!confirm(
-														`Delete category "${category.label}"?\n\nNote: Products using this category will keep the category value but won't be filterable.`
-													)
-												) {
-													e.preventDefault();
-												}
-											}}
-										>
-											Delete
-										</button>
-									</form>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				{/if}
-			</tbody>
-		</table>
+							<form method="POST" action="?/delete" class="grid" use:enhance>
+								<input type="hidden" name="id" value={category.id} />
+								<button
+									type="submit"
+									class={dangerButton}
+									aria-label="Delete {category.label}"
+									onclick={(e) => {
+										if (
+											!confirm(
+												`Delete category "${category.label}"?\n\nIts products are not deleted, but shoppers can no longer filter by it.`
+											)
+										) {
+											e.preventDefault();
+										}
+									}}>Delete</button
+								>
+							</form>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
-
-	<p class="mt-4 text-sm text-brand-mid-text">
-		<strong>Note:</strong> Categories are sorted by "Sort Order" (lower numbers appear first). Inactive
-		categories are hidden from the shop filter but existing products keep their category.
-	</p>
 </div>
 
-<!-- Add/Edit Modal -->
-{#if showModal}
-	<div
-		class="fixed inset-0 z-50 overflow-y-auto"
-		aria-labelledby="modal-title"
-		role="dialog"
-		aria-modal="true"
-	>
-		<!-- Background overlay -->
-		<div
-			class="fixed inset-0 bg-black/50 transition-opacity"
-			aria-hidden="true"
-			onclick={closeModal}
-		></div>
+<dialog
+	bind:this={dialog}
+	aria-labelledby="dialog-title"
+	class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-xl)] border border-brand-light bg-white p-4 text-brand-dark backdrop:bg-black/50 sm:p-6"
+>
+	<form method="POST" action={editingCategory ? '?/update' : '?/create'} use:enhance={save}>
+		{#if editingCategory}
+			<input type="hidden" name="id" value={editingCategory.id} />
+		{/if}
 
-		<div class="flex min-h-screen items-center justify-center px-4 py-6 text-center sm:p-0">
-			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true"
-				>&#8203;</span
-			>
+		<h2 id="dialog-title" class="mb-4 text-xl font-bold">
+			{editingCategory ? 'Edit category' : 'Add category'}
+		</h2>
 
-			<!-- Modal panel -->
-			<div
-				class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg"
-			>
-				<form method="POST" action={editingCategory ? '?/update' : '?/create'}>
-					{#if editingCategory}
-						<input type="hidden" name="id" value={editingCategory.id} />
-					{/if}
+		{#if dialogError}
+			<Notice tone="error">{dialogError}</Notice>
+		{/if}
 
-					<div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-						<h3 class="text-lg leading-6 font-medium text-brand-dark" id="modal-title">
-							{editingCategory ? 'Edit Category' : 'Add New Category'}
-						</h3>
-
-						<div class="mt-4 space-y-4">
-							<!-- Database Value -->
-							<div>
-								<label for="value" class="block text-sm font-medium text-brand-dark">
-									Database Value
-									<span class="text-xs text-brand-mid-text">(UPPER_CASE format)</span>
-								</label>
-								<input
-									type="text"
-									name="value"
-									id="value"
-									bind:value={newValue}
-									disabled={!!editingCategory}
-									placeholder="e.g., DINING COLLECTION"
-									required
-									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none disabled:bg-brand-bg disabled:text-brand-mid-text sm:text-sm"
-								/>
-								{#if !editingCategory}
-									<p class="mt-1 text-xs text-brand-mid-text">
-										This value is stored in the database and should match your CSV category names
-										exactly.
-									</p>
-								{/if}
-							</div>
-
-							<!-- Display Label -->
-							<div>
-								<label for="label" class="block text-sm font-medium text-brand-dark">
-									Display Label
-									<span class="text-xs text-brand-mid-text">(Shown to customers)</span>
-								</label>
-								<input
-									type="text"
-									name="label"
-									id="label"
-									bind:value={newLabel}
-									placeholder="e.g., Dining Collection"
-									required
-									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-								/>
-							</div>
-
-							<!-- Sort Order -->
-							<div>
-								<label for="sort_order" class="block text-sm font-medium text-brand-dark">
-									Sort Order
-									<span class="text-xs text-brand-mid-text">(Lower numbers appear first)</span>
-								</label>
-								<input
-									type="number"
-									name="sort_order"
-									id="sort_order"
-									bind:value={newSortOrder}
-									min="0"
-									required
-									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-								/>
-							</div>
-
-							<!-- Active Status -->
-							<div class="flex items-center">
-								<input
-									type="checkbox"
-									name="is_active"
-									id="is_active"
-									bind:checked={newIsActive}
-									class="h-4 w-4 rounded border-brand-light text-brand-dark focus:ring-brand-action"
-								/>
-								<label for="is_active" class="ml-2 block text-sm text-brand-dark">
-									Active (visible in shop filter)
-								</label>
-							</div>
-						</div>
-					</div>
-
-					<div class="bg-brand-bg px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
-						<button
-							type="submit"
-							class="inline-flex w-full justify-center rounded-md bg-brand-action px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-action-hover sm:ml-3 sm:w-auto"
-						>
-							{editingCategory ? 'Save Changes' : 'Add Category'}
-						</button>
-						<button
-							type="button"
-							onclick={closeModal}
-							class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-brand-dark shadow-sm ring-1 ring-brand-light ring-inset hover:bg-brand-bg sm:mt-0 sm:w-auto"
-						>
-							Cancel
-						</button>
-					</div>
-				</form>
+		<div class="space-y-4">
+			<div>
+				<label for="value" class={labelClass}>Code name</label>
+				<input
+					type="text"
+					name="value"
+					id="value"
+					bind:value={newValue}
+					disabled={!!editingCategory}
+					placeholder="DINING COLLECTION"
+					autocapitalize="characters"
+					autocomplete="off"
+					required
+					aria-describedby="value-hint"
+					class="{field} mt-1.5 disabled:bg-brand-bg disabled:text-brand-mid-text"
+				/>
+				<p id="value-hint" class={hint}>
+					{editingCategory
+						? 'Products are matched by this, so it cannot be changed.'
+						: 'Products are matched by this. Use the same spelling as in your product list.'}
+				</p>
 			</div>
+			<div>
+				<label for="label" class={labelClass}>Name shoppers see</label>
+				<input
+					type="text"
+					name="label"
+					id="label"
+					bind:value={newLabel}
+					placeholder="Dining Collection"
+					autocomplete="off"
+					required
+					class="{field} mt-1.5"
+				/>
+			</div>
+			<div>
+				<label for="sort_order" class={labelClass}>Position in the list</label>
+				<input
+					type="number"
+					name="sort_order"
+					id="sort_order"
+					bind:value={newSortOrder}
+					min="0"
+					inputmode="numeric"
+					required
+					aria-describedby="sort-hint"
+					class="{field} mt-1.5"
+				/>
+				<p id="sort-hint" class={hint}>Lower numbers show first.</p>
+			</div>
+			<label class="flex min-h-11 items-center gap-3 font-semibold">
+				<input
+					type="checkbox"
+					name="is_active"
+					bind:checked={newIsActive}
+					class="h-5 w-5 rounded border-brand-mid text-brand-dark focus:ring-brand-dark"
+				/>
+				Show in the shop filter
+			</label>
 		</div>
-	</div>
-{/if}
+
+		<div class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+			<button type="button" class={outlineButton} onclick={() => dialog?.close()}>Cancel</button>
+			<button type="submit" class={primaryButton} disabled={saving}>
+				{saving ? 'Saving' : editingCategory ? 'Save category' : 'Add category'}
+			</button>
+		</div>
+	</form>
+</dialog>

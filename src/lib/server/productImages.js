@@ -19,8 +19,8 @@ const fileName = (url) => url.split('/').pop() ?? '';
 export function leadWithWholeSet(product, { card = false } = {}) {
 	if (!product?.image_url?.length) return product;
 	/** @type {string[]} */
-	const images = product.image_url.filter(
-		(/** @type {string} */ url) => !MISSING_PHOTOS.includes(fileName(url))
+	const images = [...new Set(/** @type {string[]} */ (product.image_url))].filter(
+		(url) => !MISSING_PHOTOS.includes(fileName(url))
 	);
 	const showsWholeSet = card || !!product.bundle_component_ids?.length || product.set_id === null;
 	const wanted = showsWholeSet && images[0] ? WHOLE_SET_PHOTO[fileName(images[0])] : undefined;

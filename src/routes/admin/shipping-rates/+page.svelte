@@ -1,12 +1,26 @@
-<!-- Admin Shipping Rates Management -->
+<!-- Admin Delivery Rates -->
 <script>
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import Notice from '$lib/components/admin/Notice.svelte';
+	import PageHeader from '$lib/components/admin/PageHeader.svelte';
+	import StatusPill from '$lib/components/admin/StatusPill.svelte';
+	import {
+		panel,
+		label as labelClass,
+		field,
+		primaryButton,
+		outlineButton,
+		dangerButton
+	} from '$lib/components/admin/styles.js';
+
 	let { data, form } = $props();
 
 	/** @type {any[]} */
-	let rates = $derived(data.rates ?? []);
+	let rates = $derived([...(data.rates ?? [])].sort((a, b) => a.sort_order - b.sort_order));
 
-	// State for add/edit modal
-	let showModal = $state(false);
+	/** @type {HTMLDialogElement | undefined} */
+	let dialog = $state();
 	/** @type {any | null} */
 	let editingRate = $state(null);
 	let newLabel = $state('');
@@ -16,6 +30,8 @@
 	let newSortOrder = $state(0);
 	let newIsActive = $state(true);
 	let newIsFallback = $state(false);
+	let saving = $state(false);
+	let dialogError = $state('');
 
 	function openAddModal() {
 		editingRate = null;
@@ -26,7 +42,8 @@
 		newSortOrder = rates.length;
 		newIsActive = true;
 		newIsFallback = false;
-		showModal = true;
+		dialogError = '';
+		dialog?.showModal();
 	}
 
 	/** @param {any} rate */
@@ -39,315 +56,255 @@
 		newSortOrder = rate.sort_order;
 		newIsActive = rate.is_active;
 		newIsFallback = rate.is_fallback;
-		showModal = true;
+		dialogError = '';
+		dialog?.showModal();
 	}
 
-	function closeModal() {
-		showModal = false;
-		editingRate = null;
+	/** Keeps the dialog open, with what was typed, when saving fails.
+	 * @type {import('@sveltejs/kit').SubmitFunction} */
+	function save() {
+		saving = true;
+		dialogError = '';
+		return async ({ result, update }) => {
+			saving = false;
+			if (result.type === 'failure') {
+				dialogError = String(result.data?.error ?? 'Could not save. Try again.');
+			} else if (result.type === 'error') {
+				dialogError = 'Could not save. Check your connection and try again.';
+			} else {
+				dialog?.close();
+				await update();
+			}
+		};
 	}
 
 	/** @param {string} zip */
 	function formatZip(zip) {
 		return zip ? String(zip).padStart(5, '0') : '';
 	}
+
+	/** @param {any} rate */
+	function area(rate) {
+		return rate.is_fallback
+			? 'All other ZIP codes'
+			: `ZIP ${formatZip(rate.zip_start)} to ${formatZip(rate.zip_end)}`;
+	}
+
+	const columns = 'sm:grid-cols-[minmax(0,1fr)_5rem_4rem_6rem_11rem]';
+	const link = 'font-semibold underline underline-offset-2 hover:text-brand-red';
 </script>
 
 <svelte:head>
-	<title>Shipping Rates | Admin | Henry's Liquidation Store</title>
+	<title>Delivery rates | Admin | Henry's Liquidation Store</title>
 </svelte:head>
 
 <div class="px-4 py-6 sm:px-6 lg:px-8">
-	<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-		<h1 class="text-3xl font-extrabold text-brand-dark">Shipping Rates</h1>
-		<button
-			onclick={openAddModal}
-			class="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-action px-4 py-2 text-sm font-medium text-white hover:bg-brand-action-hover"
-		>
-			+ Add Shipping Rate
-		</button>
-	</div>
+	<PageHeader title="Delivery rates">
+		{#snippet actions()}
+			<button type="button" class={primaryButton} onclick={openAddModal}>Add rate</button>
+		{/snippet}
+	</PageHeader>
 
-	<p class="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
-		Delivery fees are no longer read from this table. Checkout, the cart quote, the policy page and
-		the /delivery estimator all use the price table in the code (distance from the store). Changes
-		made here do not affect what customers are charged.
-	</p>
+	<Notice tone="info">
+		<p class="font-semibold">Changes on this page do not change what shoppers pay.</p>
+		<p class="mt-1">
+			Delivery is now priced by distance from the store. Shoppers see the real prices on the
+			<a href={resolve('/delivery')} class={link}>delivery page</a> and the
+			<a href={resolve('/shipping-policy')} class={link}>shipping policy</a>, and in their cart and
+			at checkout.
+		</p>
+	</Notice>
 
 	{#if form?.error}
-		<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-			{form.error}
-		</div>
+		<Notice tone="error">{form.error}</Notice>
 	{/if}
-
 	{#if form?.success}
-		<div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
-			{form.success}
-		</div>
+		<Notice tone="success">{form.success}</Notice>
 	{/if}
 
-	<div class="overflow-x-auto rounded-[var(--radius-xl)] bg-white ring-1 ring-brand-light">
-		<table class="min-w-full divide-y divide-brand-light">
-			<thead class="bg-brand-bg">
-				<tr>
-					<th
-						scope="col"
-						class="py-3.5 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Label</th
+	<div class={panel}>
+		{#if rates.length === 0}
+			<p class="font-semibold">No saved rates</p>
+			<p class="mt-1 text-brand-mid-text">
+				You don't need any. Shoppers are charged by distance, not from this list.
+			</p>
+		{:else}
+			<div
+				class="hidden gap-x-4 border-b border-brand-light pb-3 text-sm font-semibold text-brand-mid-text sm:grid {columns}"
+				aria-hidden="true"
+			>
+				<span>Name and area</span>
+				<span class="text-right">Fee</span>
+				<span class="text-right">Position</span>
+				<span>Status</span>
+				<span></span>
+			</div>
+			<ul class="divide-y divide-brand-light">
+				{#each rates as rate (rate.id)}
+					<li
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0 sm:py-3 sm:first:pt-3 {columns}"
 					>
-					<th
-						scope="col"
-						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark sm:table-cell"
-						>ZIP Range</th
-					>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Fee</th>
-					<th
-						scope="col"
-						class="hidden px-3 py-3.5 text-left text-sm font-bold text-brand-dark md:table-cell"
-						>Sort Order</th
-					>
-					<th scope="col" class="px-3 py-3.5 text-left text-sm font-bold text-brand-dark">Status</th
-					>
-					<th scope="col" class="relative py-3.5 pr-4 pl-3 sm:pr-6">
-						<span class="sr-only">Actions</span>
-					</th>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-brand-light bg-white">
-				{#if rates.length === 0}
-					<tr>
-						<td colspan="6" class="px-4 py-8 text-center text-sm text-brand-mid-text">
-							No shipping rates yet. Click "+ Add Shipping Rate" to get started.
-						</td>
-					</tr>
-				{:else}
-					{#each rates.sort((a, b) => a.sort_order - b.sort_order) as rate (rate.id)}
-						<tr class="transition-colors hover:bg-brand-bg/50">
-							<td class="py-4 pr-3 pl-4 text-sm font-bold text-brand-dark sm:pl-6">
-								{rate.label}
-								<div class="mt-1 text-xs text-brand-mid-text sm:hidden">
-									{rate.is_fallback
-										? 'Fallback (everywhere else)'
-										: `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
-								</div>
-							</td>
-							<td class="hidden px-3 py-4 font-mono text-xs text-brand-mid-text sm:table-cell">
-								{rate.is_fallback
-									? '— (fallback)'
-									: `${formatZip(rate.zip_start)}–${formatZip(rate.zip_end)}`}
-							</td>
-							<td class="px-3 py-4 text-sm font-medium text-brand-dark">
-								${Number(rate.fee).toFixed(2)}
-							</td>
-							<td class="hidden px-3 py-4 text-sm text-brand-mid-text md:table-cell">
-								{rate.sort_order}
-							</td>
-							<td class="px-3 py-4 text-sm">
-								{#if rate.is_active}
-									<span
-										class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset"
-										>Active</span
-									>
-								{:else}
-									<span
-										class="inline-flex items-center rounded-full bg-brand-bg px-2 py-1 text-xs font-medium text-brand-mid-text ring-1 ring-brand-light ring-inset"
-										>Inactive</span
-									>
-								{/if}
-							</td>
-							<td class="relative py-4 pr-4 pl-3 text-right text-sm font-medium sm:pr-6">
-								<div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
-									<button
-										onclick={() => openEditModal(rate)}
-										class="cursor-pointer text-brand-mid-text hover:text-brand-dark"
-									>
-										Edit
-									</button>
-									<form method="POST" action="?/delete" class="inline">
-										<input type="hidden" name="id" value={rate.id} />
-										<button
-											type="submit"
-											class="cursor-pointer text-brand-dark transition-colors hover:text-brand-dark"
-											onclick={(e) => {
-												if (!confirm(`Delete shipping rate "${rate.label}"?`)) e.preventDefault();
-											}}
-										>
-											Delete
-										</button>
-									</form>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				{/if}
-			</tbody>
-		</table>
+						<div class="min-w-0 break-words">
+							<p class="font-semibold">{rate.label}</p>
+							<p class="text-sm text-brand-mid-text tabular-nums">{area(rate)}</p>
+						</div>
+						<p class="text-right font-semibold tabular-nums">
+							<span class="sr-only">Fee </span>${Number(rate.fee).toFixed(2)}
+						</p>
+						<p class="hidden text-right tabular-nums sm:block">
+							<span class="sr-only">Position </span>{rate.sort_order}
+						</p>
+						<div class="col-span-2 sm:col-span-1">
+							<StatusPill tone={rate.is_active ? 'good' : 'neutral'}>
+								{rate.is_active ? 'Active' : 'Inactive'}
+							</StatusPill>
+						</div>
+						<div class="col-span-2 mt-1 grid grid-cols-2 gap-2 sm:col-span-1 sm:mt-0">
+							<button
+								type="button"
+								class={outlineButton}
+								aria-label="Edit {rate.label}"
+								onclick={() => openEditModal(rate)}>Edit</button
+							>
+							<form method="POST" action="?/delete" class="grid" use:enhance>
+								<input type="hidden" name="id" value={rate.id} />
+								<button
+									type="submit"
+									class={dangerButton}
+									aria-label="Delete {rate.label}"
+									onclick={(e) => {
+										if (!confirm(`Delete delivery rate "${rate.label}"?`)) e.preventDefault();
+									}}>Delete</button
+								>
+							</form>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
-
-	<p class="mt-4 text-sm text-brand-mid-text">
-		<strong>Note:</strong> Ranges are checked in Sort Order (lowest first) — the first range a ZIP falls
-		into wins, so put more specific ranges before broader ones. The "fallback" rate applies to any ZIP
-		not covered by another active range; only one fallback rate can be active at a time.
-	</p>
 </div>
 
-<!-- Add/Edit Modal -->
-{#if showModal}
-	<div
-		class="fixed inset-0 z-50 overflow-y-auto"
-		aria-labelledby="modal-title"
-		role="dialog"
-		aria-modal="true"
-	>
-		<div
-			class="fixed inset-0 bg-black/50 transition-opacity"
-			aria-hidden="true"
-			onclick={closeModal}
-		></div>
+<dialog
+	bind:this={dialog}
+	aria-labelledby="dialog-title"
+	class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-xl)] border border-brand-light bg-white p-4 text-brand-dark backdrop:bg-black/50 sm:p-6"
+>
+	<form method="POST" action={editingRate ? '?/update' : '?/create'} use:enhance={save}>
+		{#if editingRate}
+			<input type="hidden" name="id" value={editingRate.id} />
+		{/if}
 
-		<div class="flex min-h-screen items-center justify-center px-4 py-6 text-center sm:p-0">
-			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true"
-				>&#8203;</span
-			>
+		<h2 id="dialog-title" class="mb-4 text-xl font-bold">
+			{editingRate ? 'Edit delivery rate' : 'Add delivery rate'}
+		</h2>
 
-			<div
-				class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-middle shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg"
-			>
-				<form method="POST" action={editingRate ? '?/update' : '?/create'}>
-					{#if editingRate}
-						<input type="hidden" name="id" value={editingRate.id} />
-					{/if}
+		{#if dialogError}
+			<Notice tone="error">{dialogError}</Notice>
+		{/if}
 
-					<div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-						<h3 class="text-lg leading-6 font-medium text-brand-dark" id="modal-title">
-							{editingRate ? 'Edit Shipping Rate' : 'Add New Shipping Rate'}
-						</h3>
-
-						<div class="mt-4 space-y-4">
-							<div>
-								<label for="label" class="block text-sm font-medium text-brand-dark">Label</label>
-								<input
-									type="text"
-									name="label"
-									id="label"
-									bind:value={newLabel}
-									placeholder="e.g., Local (Tippecanoe Co.)"
-									required
-									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-								/>
-							</div>
-
-							<div class="flex items-center">
-								<input
-									type="checkbox"
-									name="is_fallback"
-									id="is_fallback"
-									bind:checked={newIsFallback}
-									class="h-4 w-4 rounded border-brand-light text-brand-dark focus:ring-brand-action"
-								/>
-								<label for="is_fallback" class="ml-2 block text-sm text-brand-dark">
-									Fallback rate (applies to any ZIP not covered above)
-								</label>
-							</div>
-
-							{#if !newIsFallback}
-								<div class="grid grid-cols-2 gap-3">
-									<div>
-										<label for="zip_start" class="block text-sm font-medium text-brand-dark"
-											>Start ZIP</label
-										>
-										<input
-											type="text"
-											name="zip_start"
-											id="zip_start"
-											bind:value={newZipStart}
-											inputmode="numeric"
-											pattern="[0-9]{5}"
-											maxlength="5"
-											placeholder="47900"
-											required={!newIsFallback}
-											class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-										/>
-									</div>
-									<div>
-										<label for="zip_end" class="block text-sm font-medium text-brand-dark"
-											>End ZIP</label
-										>
-										<input
-											type="text"
-											name="zip_end"
-											id="zip_end"
-											bind:value={newZipEnd}
-											inputmode="numeric"
-											pattern="[0-9]{5}"
-											maxlength="5"
-											placeholder="47999"
-											required={!newIsFallback}
-											class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-										/>
-									</div>
-								</div>
-							{/if}
-
-							<div>
-								<label for="fee" class="block text-sm font-medium text-brand-dark">Fee ($)</label>
-								<input
-									type="number"
-									name="fee"
-									id="fee"
-									bind:value={newFee}
-									min="0"
-									step="0.01"
-									required
-									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-								/>
-							</div>
-
-							<div>
-								<label for="sort_order" class="block text-sm font-medium text-brand-dark">
-									Sort Order
-									<span class="text-xs text-brand-mid-text">(Lower numbers checked first)</span>
-								</label>
-								<input
-									type="number"
-									name="sort_order"
-									id="sort_order"
-									bind:value={newSortOrder}
-									min="0"
-									required
-									class="mt-1 block min-h-11 w-full rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-								/>
-							</div>
-
-							<div class="flex items-center">
-								<input
-									type="checkbox"
-									name="is_active"
-									id="is_active"
-									bind:checked={newIsActive}
-									class="h-4 w-4 rounded border-brand-light text-brand-dark focus:ring-brand-action"
-								/>
-								<label for="is_active" class="ml-2 block text-sm text-brand-dark">Active</label>
-							</div>
-						</div>
-					</div>
-
-					<div class="bg-brand-bg px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
-						<button
-							type="submit"
-							class="inline-flex w-full justify-center rounded-md bg-brand-action px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-action-hover sm:ml-3 sm:w-auto"
-						>
-							{editingRate ? 'Save Changes' : 'Add Shipping Rate'}
-						</button>
-						<button
-							type="button"
-							onclick={closeModal}
-							class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-brand-dark shadow-sm ring-1 ring-brand-light ring-inset hover:bg-brand-bg sm:mt-0 sm:w-auto"
-						>
-							Cancel
-						</button>
-					</div>
-				</form>
+		<div class="space-y-4">
+			<div>
+				<label for="label" class={labelClass}>Name</label>
+				<input
+					type="text"
+					name="label"
+					id="label"
+					bind:value={newLabel}
+					placeholder="Local (Tippecanoe County)"
+					autocomplete="off"
+					required
+					class="{field} mt-1.5"
+				/>
 			</div>
+			<label class="flex min-h-11 items-center gap-3 font-semibold">
+				<input
+					type="checkbox"
+					name="is_fallback"
+					bind:checked={newIsFallback}
+					class="h-5 w-5 rounded border-brand-mid text-brand-dark focus:ring-brand-dark"
+				/>
+				Use for all other ZIP codes
+			</label>
+			{#if !newIsFallback}
+				<div class="grid grid-cols-2 gap-3">
+					<div>
+						<label for="zip_start" class={labelClass}>First ZIP</label>
+						<input
+							type="text"
+							name="zip_start"
+							id="zip_start"
+							bind:value={newZipStart}
+							inputmode="numeric"
+							pattern="[0-9]{'{'}5}"
+							maxlength="5"
+							placeholder="47900"
+							required
+							class="{field} mt-1.5"
+						/>
+					</div>
+					<div>
+						<label for="zip_end" class={labelClass}>Last ZIP</label>
+						<input
+							type="text"
+							name="zip_end"
+							id="zip_end"
+							bind:value={newZipEnd}
+							inputmode="numeric"
+							pattern="[0-9]{'{'}5}"
+							maxlength="5"
+							placeholder="47999"
+							required
+							class="{field} mt-1.5"
+						/>
+					</div>
+				</div>
+			{/if}
+			<div class="grid grid-cols-2 gap-3">
+				<div>
+					<label for="fee" class={labelClass}>Fee in dollars</label>
+					<input
+						type="number"
+						name="fee"
+						id="fee"
+						bind:value={newFee}
+						min="0"
+						step="0.01"
+						inputmode="decimal"
+						required
+						class="{field} mt-1.5"
+					/>
+				</div>
+				<div>
+					<label for="sort_order" class={labelClass}>Position</label>
+					<input
+						type="number"
+						name="sort_order"
+						id="sort_order"
+						bind:value={newSortOrder}
+						min="0"
+						inputmode="numeric"
+						required
+						class="{field} mt-1.5"
+					/>
+				</div>
+			</div>
+			<label class="flex min-h-11 items-center gap-3 font-semibold">
+				<input
+					type="checkbox"
+					name="is_active"
+					bind:checked={newIsActive}
+					class="h-5 w-5 rounded border-brand-mid text-brand-dark focus:ring-brand-dark"
+				/>
+				Active
+			</label>
 		</div>
-	</div>
-{/if}
+
+		<div class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+			<button type="button" class={outlineButton} onclick={() => dialog?.close()}>Cancel</button>
+			<button type="submit" class={primaryButton} disabled={saving}>
+				{saving ? 'Saving' : editingRate ? 'Save rate' : 'Add rate'}
+			</button>
+		</div>
+	</form>
+</dialog>

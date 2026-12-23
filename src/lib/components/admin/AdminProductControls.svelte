@@ -133,8 +133,9 @@
 							disabled={busy || (stock ?? 0) <= 0}
 							aria-label="Reduce stock by one">−</button
 						>
-						<span class="text-center font-semibold whitespace-nowrap tabular-nums" aria-live="polite"
-							>{stock} in stock</span
+						<span
+							class="text-center font-semibold whitespace-nowrap tabular-nums"
+							aria-live="polite">{stock} in stock</span
 						>
 						<button
 							type="button"

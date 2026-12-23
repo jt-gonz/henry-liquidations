@@ -1,5 +1,15 @@
 <!-- Shop Page: top filter bar (search + category pills + sort) over the product grid -->
+<script module>
+	/**
+	 * Lists left behind when a shopper opens a product, so Back returns to the
+	 * same spot. Kept in memory only: a reload should show current stock.
+	 * @type {Map<string, any>}
+	 */
+	const leftLists = new Map();
+</script>
+
 <script>
+	import { tick } from 'svelte';
 	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import { goto } from '$app/navigation';
 	import ProductCard from '$lib/components/ProductCard.svelte';
@@ -141,6 +151,24 @@
 		washerDryer = data.filters?.washerDryer ?? false;
 		sortBy = data.filters?.sort ?? 'newest';
 	});
+
+	/** @type {import('./$types').Snapshot<string>} */
+	export const snapshot = {
+		capture() {
+			const key = crypto.randomUUID();
+			leftLists.set(key, { products, total, hasMore, nextCursor, scrollY: window.scrollY });
+			return key;
+		},
+		async restore(key) {
+			const left = leftLists.get(key);
+			leftLists.delete(key);
+			// Nothing extra was loaded: the page is already as it was.
+			if (!left || left.products.length <= products.length) return;
+			({ products, total, hasMore, nextCursor } = left);
+			await tick();
+			window.scrollTo(0, left.scrollY);
+		}
+	};
 
 	/** @type {HTMLDivElement | undefined} */
 	let sentinel = $state();
@@ -476,7 +504,7 @@
 						<div
 							role="group"
 							aria-label="More filters"
-							class="absolute top-full right-0 z-50 mt-2 w-72 space-y-5 rounded-[var(--radius-lg)] border border-brand-light bg-white p-5 shadow-xl max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto"
+							class="absolute top-full right-0 z-50 mt-2 w-72 space-y-5 rounded-[var(--radius-lg)] border border-brand-light bg-white p-5 shadow-xl max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:mt-0 max-sm:w-auto"
 						>
 							<div>
 								<span class="mb-1.5 block text-sm font-semibold text-brand-dark">Price range</span>
@@ -533,7 +561,7 @@
 									onclick={clearFilters}
 									class="w-full rounded-[var(--radius-sm)] border border-brand-light bg-white py-2 text-sm font-medium text-brand-dark transition-colors hover:bg-brand-bg"
 								>
-									Clear All Filters
+									Clear all filters
 								</button>
 							{/if}
 						</div>
@@ -549,8 +577,8 @@
 					class="min-h-11 max-w-32 rounded-[var(--radius-md)] border border-brand-light bg-white px-3 py-2.5 text-sm text-brand-dark focus:border-brand-brown focus:ring-1 focus:ring-brand-brown focus:outline-none sm:max-w-none"
 				>
 					<option value="newest">Newest</option>
-					<option value="price_asc">Price: Low to High</option>
-					<option value="price_desc">Price: High to Low</option>
+					<option value="price_asc">Lowest price</option>
+					<option value="price_desc">Highest price</option>
 				</select>
 			</div>
 		</div>
@@ -599,7 +627,7 @@
 			<button
 				type="button"
 				onclick={clearFilters}
-				class="text-xs font-medium text-brand-mid-text underline decoration-dotted underline-offset-2 hover:text-brand-dark"
+				class="min-h-11 px-2 text-sm font-semibold text-brand-dark underline underline-offset-2 hover:text-brand-red"
 			>
 				Clear all
 			</button>

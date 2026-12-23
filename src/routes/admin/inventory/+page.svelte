@@ -1,301 +1,427 @@
 <!-- Admin Inventory -->
 <script>
 	import { enhance } from '$app/forms';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Notice from '$lib/components/admin/Notice.svelte';
+	import PageHeader from '$lib/components/admin/PageHeader.svelte';
+	import StatusPill from '$lib/components/admin/StatusPill.svelte';
+	import {
+		dangerButton,
+		field,
+		label,
+		outlineButton,
+		panel,
+		primaryButton
+	} from '$lib/components/admin/styles.js';
 
 	let { data, form } = $props();
 
+	const STEP = 50;
+	const LOW = 3;
+	const stockOptions = [
+		{ value: 'all', text: 'All' },
+		{ value: 'in', text: 'In stock' },
+		{ value: 'low', text: 'Low' },
+		{ value: 'sold', text: 'Sold' }
+	];
+
+	/** @param {URL} url */
+	const readFilters = (url) => ({
+		q: url.searchParams.get('q') ?? '',
+		category: url.searchParams.get('category') || 'all',
+		stock: stockOptions.some((o) => o.value === url.searchParams.get('stock'))
+			? /** @type {string} */ (url.searchParams.get('stock'))
+			: 'all'
+	});
+
+	let filters = $state(readFilters(page.url));
+	let limit = $state(STEP);
+
+	// Keeps "Show more" when coming back from a product.
+	export const snapshot = {
+		capture: () => limit,
+		restore: (/** @type {number} */ value) => (limit = value)
+	};
+
+	// Links and Back change the URL under us. Our own goto calls are skipped so
+	// a slow one can't overwrite what is being typed.
+	afterNavigate(({ type, to }) => {
+		if (type === 'goto' || type === 'form' || !to) return;
+		filters = readFilters(to.url);
+	});
+
+	function filtersChanged() {
+		limit = STEP;
+		const url = new URL(page.url);
+		for (const [key, value] of Object.entries(filters)) {
+			if (value && value !== 'all') url.searchParams.set(key, value);
+			else url.searchParams.delete(key);
+		}
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, new query
+		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+	}
+
+	function clearFilters() {
+		filters = { q: '', category: 'all', stock: 'all' };
+		filtersChanged();
+	}
+
 	/** @type {any[]} */
 	let products = $derived(data.products ?? []);
+	let setSlug = $derived(page.url.searchParams.get('set'));
+	let setName = $derived(
+		products.find((p) => p.product_sets?.slug === setSlug)?.product_sets.name ?? ''
+	);
+	let setMissing = $derived(Boolean(setSlug) && !setName);
 
-	let search = $state('');
-	let categoryFilter = $state('all');
-	let stockFilter = $state('all');
+	// A set is its bundles plus every piece they are built from.
+	let scope = $derived.by(() => {
+		if (!setSlug) return products;
+		const members = products.filter((p) => p.product_sets?.slug === setSlug);
+		const ids = new Set(members.flatMap((p) => [p.id, ...(p.bundle_component_ids ?? [])]));
+		return products.filter((p) => ids.has(p.id));
+	});
 
-	const PAGE_SIZE = 25;
-	let page = $state(1);
+	/** @param {string} value */
+	const categoryName = (value) => data.categoryLabels?.[value] ?? value;
 
-	let categories = $derived(Array.from(new Set(products.map((p) => p.category))).sort());
-
-	let filtered = $derived(
-		products.filter((p) => {
-			if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
-			if (stockFilter === 'low') {
-				if (p.available_quantity === null || p.available_quantity > 3 || p.available_quantity === 0)
-					return false;
-			} else if (stockFilter === 'out') {
-				if (p.in_stock) return false;
-			} else if (stockFilter === 'in') {
-				if (!p.in_stock) return false;
-			}
-			if (search.trim()) {
-				const q = search.trim().toLowerCase();
-				if (!p.name.toLowerCase().includes(q) && !p.slug.toLowerCase().includes(q)) return false;
-			}
-			return true;
-		})
+	let categories = $derived(
+		Array.from(new Set(products.map((p) => p.category).filter(Boolean))).sort((a, b) =>
+			categoryName(a).localeCompare(categoryName(b))
+		)
 	);
 
-	// Reset to page 1 whenever the filtered set changes shape (new search,
-	// category, or stock filter) so the user isn't stranded on a page past
-	// the end of a now-smaller result set.
-	$effect(() => {
-		filtered;
-		page = 1;
+	/** @param {any} p */
+	const isLow = (p) =>
+		p.available_quantity !== null && p.available_quantity > 0 && p.available_quantity <= LOW;
+
+	// Low and Sold leave bundles out: their pieces are what gets restocked, and
+	// the Overview counts them the same way.
+	let filtered = $derived.by(() => {
+		const q = filters.q.trim().toLowerCase();
+		return scope.filter((p) => {
+			if (filters.category !== 'all' && p.category !== filters.category) return false;
+			if (filters.stock === 'low' && (p.is_bundle || !isLow(p))) return false;
+			if (filters.stock === 'sold' && (p.is_bundle || p.in_stock)) return false;
+			if (filters.stock === 'in' && !p.in_stock) return false;
+			return !q || p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q);
+		});
 	});
 
-	let totalPages = $derived(Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
-	let paginated = $derived(filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
-
-	let totals = $derived({
-		total: products.length,
-		inStock: products.filter((p) => p.in_stock).length,
-		outOfStock: products.filter((p) => !p.in_stock).length,
-		lowStock: products.filter(
-			(p) => p.available_quantity !== null && p.available_quantity > 0 && p.available_quantity <= 3
-		).length
+	let groups = $derived.by(() => {
+		if (!setSlug) return [{ title: '', total: filtered.length, rows: filtered.slice(0, limit) }];
+		const sets = filtered.filter((p) => p.is_bundle);
+		const pieces = filtered.filter((p) => !p.is_bundle);
+		return [
+			{ title: 'Sets', total: sets.length, rows: sets.slice(0, limit) },
+			{
+				title: 'Single pieces',
+				total: pieces.length,
+				rows: pieces.slice(0, Math.max(0, limit - sets.length))
+			}
+		].filter((g) => g.total > 0);
 	});
 
+	let filtering = $derived(
+		Boolean(filters.q.trim()) || filters.category !== 'all' || filters.stock !== 'all'
+	);
+
+	/** Typed counts that haven't been saved yet. @type {Record<string, string>} */
+	let drafts = $state({});
+	/** @type {Record<string, boolean>} */
+	let busy = $state({});
 	/** @type {Record<string, string>} */
-	let quantityDrafts = $state({});
+	let rowErrors = $state({});
 
-	/** @param {any} product */
-	function draftValue(product) {
-		return quantityDrafts[product.id] ?? product.stock_quantity ?? '';
-	}
+	/** @param {any} p */
+	const isDirty = (p) => p.id in drafts && drafts[p.id] !== String(p.stock_quantity);
+
+	/**
+	 * @param {string} id
+	 * @returns {import('@sveltejs/kit').SubmitFunction}
+	 */
+	const saveStock = (id) => () => {
+		busy[id] = true;
+		delete rowErrors[id];
+		return async ({ result, update }) => {
+			// Without reset: false the count box would jump back to its old value.
+			await update({ reset: false });
+			delete busy[id];
+			if (result.type === 'success') delete drafts[id];
+			else if (result.type === 'failure') rowErrors[id] = String(result.data?.error ?? '');
+		};
+	};
+
+	const stepper =
+		'flex w-11 shrink-0 items-center justify-center text-xl font-semibold text-brand-dark hover:bg-brand-bg disabled:opacity-30';
 </script>
 
 <svelte:head>
-	<title>Inventory | Admin | Henry's Liquidation Store</title>
+	<title>{setName || 'Inventory'} | Admin | Henry's Liquidation Store</title>
 </svelte:head>
 
+{#snippet addProduct()}
+	<a href={resolve('/admin/add')} class={primaryButton}>Add product</a>
+{/snippet}
+
+{#snippet row(/** @type {any} */ p)}
+	{@const dirty = p.stock_quantity !== null && !p.is_bundle && isDirty(p)}
+	{@const price = `$${Number(p.price).toFixed(2)}`}
+	<li
+		class="grid grid-cols-[3.5rem_minmax(0,1fr)_4.25rem_4.25rem] items-center gap-x-2 gap-y-3 px-3 py-3 sm:px-4 @3xl:grid-cols-[3.5rem_minmax(0,1fr)_6rem_13rem_4.25rem_4.25rem] @3xl:gap-x-3"
+	>
+		<div
+			class="h-14 w-14 self-start overflow-hidden rounded-[var(--radius-sm)] border border-brand-light bg-brand-bg @3xl:self-center"
+		>
+			{#if p.image_url?.[0]}
+				<img src={p.image_url[0]} alt="" loading="lazy" class="h-full w-full object-cover" />
+			{/if}
+		</div>
+
+		<div class="col-span-3 min-w-0 pl-1 @3xl:col-span-1 @3xl:pl-0">
+			<a
+				href={resolve('/admin/edit/[id]', { id: p.id })}
+				class="line-clamp-2 font-semibold break-words text-brand-dark hover:text-brand-red"
+				>{p.name}</a
+			>
+			{#if p.is_bundle && p.component_names.length}
+				<p class="truncate text-sm text-brand-mid-text">{p.component_names.join(', ')}</p>
+			{/if}
+			<div class="mt-0.5 flex flex-wrap items-center gap-x-3">
+				<span class="font-semibold text-brand-red tabular-nums @3xl:hidden">{price}</span>
+				{#if !p.in_stock}
+					<StatusPill tone="bad">Sold</StatusPill>
+				{:else if isLow(p)}
+					<StatusPill tone="warn">{p.available_quantity} left</StatusPill>
+				{:else}
+					<StatusPill tone="good">In stock</StatusPill>
+				{/if}
+			</div>
+		</div>
+
+		<span class="hidden text-right font-semibold text-brand-red tabular-nums @3xl:block"
+			>{price}</span
+		>
+
+		<div class="col-span-2 min-w-0 @3xl:col-span-1">
+			{#if p.is_bundle}
+				<p class="flex min-h-11 items-center text-sm text-brand-mid-text">
+					Stock follows its pieces
+				</p>
+			{:else if p.stock_quantity !== null}
+				<form
+					id="stock-{p.id}"
+					method="POST"
+					action="?/updateQuantity"
+					use:enhance={saveStock(p.id)}
+					class="flex h-11 overflow-hidden rounded-[var(--radius-md)] border border-brand-mid bg-white focus-within:border-brand-dark"
+				>
+					<input type="hidden" name="id" value={p.id} />
+					<!-- First in the form, so Enter saves the typed count rather than pressing minus. -->
+					<button type="submit" class="sr-only" tabindex="-1" aria-hidden="true" disabled={!dirty}
+						>Save</button
+					>
+					<button
+						type="submit"
+						formaction="?/adjustQuantity"
+						name="delta"
+						value="-1"
+						class={stepper}
+						disabled={busy[p.id] || dirty || p.stock_quantity <= 0}
+						aria-label="Reduce stock of {p.name} by one">−</button
+					>
+					<input
+						type="number"
+						name="quantity"
+						inputmode="numeric"
+						min="0"
+						step="1"
+						required
+						aria-label="Number in stock, {p.name}"
+						bind:value={
+							() => drafts[p.id] ?? p.stock_quantity, (v) => (drafts[p.id] = String(v ?? ''))
+						}
+						class="w-full min-w-0 [appearance:textfield] border-0 border-x border-brand-light p-0 text-center text-base font-semibold tabular-nums focus:ring-2 focus:ring-brand-dark focus:ring-inset [&::-webkit-inner-spin-button]:appearance-none"
+					/>
+					<button
+						type="submit"
+						formaction="?/adjustQuantity"
+						name="delta"
+						value="1"
+						class={stepper}
+						disabled={busy[p.id] || dirty}
+						aria-label="Increase stock of {p.name} by one">+</button
+					>
+				</form>
+			{:else}
+				<form method="POST" action="?/toggleInStock" use:enhance={saveStock(p.id)}>
+					<input type="hidden" name="id" value={p.id} />
+					<input type="hidden" name="in_stock" value={(!p.in_stock).toString()} />
+					<button type="submit" class="{outlineButton} w-full" disabled={busy[p.id]}>
+						{p.in_stock ? 'Mark sold' : 'Mark in stock'}
+					</button>
+				</form>
+			{/if}
+		</div>
+
+		<!-- While a typed count is unsaved, Save and Cancel take these two places. -->
+		{#if dirty}
+			<button type="submit" form="stock-{p.id}" class="{primaryButton} !px-0" disabled={busy[p.id]}
+				>Save</button
+			>
+			<button type="button" class="{outlineButton} !px-0" onclick={() => delete drafts[p.id]}
+				>Cancel</button
+			>
+		{:else}
+			<a href={resolve('/admin/edit/[id]', { id: p.id })} class="{outlineButton} !px-0"
+				>Edit<span class="sr-only">, {p.name}</span></a
+			>
+			<form method="POST" action="?/delete" use:enhance>
+				<input type="hidden" name="id" value={p.id} />
+				<button
+					type="submit"
+					class="{dangerButton} w-full !px-0"
+					onclick={(e) => {
+						if (!confirm(`Delete "${p.name}"? This can't be undone.`)) e.preventDefault();
+					}}
+				>
+					Delete<span class="sr-only">, {p.name}</span>
+				</button>
+			</form>
+		{/if}
+
+		{#if rowErrors[p.id]}
+			<p class="col-span-full text-sm text-red-700" role="alert">{rowErrors[p.id]}</p>
+		{/if}
+	</li>
+{/snippet}
+
 <div class="px-4 py-6 sm:px-6 lg:px-8">
-	<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-		<h1 class="text-3xl font-extrabold text-brand-dark">Inventory</h1>
-	</div>
+	<PageHeader
+		title={setSlug ? setName || 'Set not found' : 'Inventory'}
+		back={setSlug ? { href: '/admin/inventory', label: 'All inventory' } : undefined}
+		actions={setSlug ? undefined : addProduct}
+	/>
 
 	{#if form?.error}
-		<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{form.error}</div>
+		<Notice tone="error">{form.error}</Notice>
 	{/if}
 	{#if form?.deleted}
-		<div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
-			Product deleted successfully.
-		</div>
+		<Notice tone="success">Product deleted.</Notice>
 	{/if}
 
-	<!-- Summary -->
-	<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-		<div class="rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
-			<div class="text-2xl font-bold text-brand-dark">{totals.total}</div>
-			<div class="text-xs text-brand-mid-text">Products</div>
+	{#if data.loadFailed}
+		<Notice tone="error">The products didn't load. Reload the page to try again.</Notice>
+	{:else if setMissing}
+		<div class={panel}>
+			<p class="text-brand-dark">There is no set called "{setSlug}". It may have been removed.</p>
+			<a href={resolve('/admin/inventory')} class="{outlineButton} mt-4">See all inventory</a>
 		</div>
-		<div class="rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
-			<div class="text-2xl font-bold text-green-700">{totals.inStock}</div>
-			<div class="text-xs text-brand-mid-text">In Stock</div>
-		</div>
-		<div class="rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
-			<div class="text-2xl font-bold text-red-700">{totals.outOfStock}</div>
-			<div class="text-xs text-brand-mid-text">Out of Stock</div>
-		</div>
-		<div class="rounded-[var(--radius-xl)] bg-white p-4 ring-1 ring-brand-light">
-			<div class="text-2xl font-bold text-amber-600">{totals.lowStock}</div>
-			<div class="text-xs text-brand-mid-text">Low Stock (&le;3)</div>
-		</div>
-	</div>
-
-	<!-- Filters -->
-	<div class="mb-4 flex flex-wrap gap-3">
-		<input
-			type="text"
-			placeholder="Search name or slug…"
-			bind:value={search}
-			class="min-h-11 min-w-[220px] flex-1 rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-		/>
-		<select
-			bind:value={categoryFilter}
-			class="min-h-11 rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-		>
-			<option value="all">All categories</option>
-			{#each categories as cat}
-				<option value={cat}>{cat}</option>
-			{/each}
-		</select>
-		<select
-			bind:value={stockFilter}
-			class="min-h-11 rounded-[var(--radius-md)] border border-brand-mid px-3 py-2 text-base focus:border-brand-action focus:ring-brand-action focus:outline-none sm:text-sm"
-		>
-			<option value="all">All stock</option>
-			<option value="in">In stock</option>
-			<option value="low">Low stock (&le;3)</option>
-			<option value="out">Out of stock</option>
-		</select>
-	</div>
-
-	<p class="mb-2 text-xs text-brand-mid-text">Showing {filtered.length} of {products.length}</p>
-
-	<div class="overflow-x-auto rounded-[var(--radius-xl)] bg-white ring-1 ring-brand-light">
-		<table class="min-w-full divide-y divide-brand-light max-sm:block">
-			<thead class="bg-brand-bg max-sm:hidden">
-				<tr>
-					<th class="py-3 pr-3 pl-4 text-left text-sm font-bold text-brand-dark sm:pl-6">Product</th
+	{:else}
+		<!-- One set is a handful of rows, so it needs no search. -->
+		{#if !setSlug}
+			<search class="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem_20rem]">
+				<div>
+					<label for="inv-search" class={label}>Search by name</label>
+					<input
+						id="inv-search"
+						type="search"
+						autocomplete="off"
+						enterkeyhint="search"
+						bind:value={filters.q}
+						oninput={filtersChanged}
+						onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+						class="{field} mt-1.5"
+					/>
+				</div>
+				<div>
+					<label for="inv-category" class={label}>Category</label>
+					<select
+						id="inv-category"
+						bind:value={filters.category}
+						onchange={filtersChanged}
+						class="{field} mt-1.5"
 					>
-					<th class="hidden px-3 py-3 text-left text-sm font-bold text-brand-dark sm:table-cell"
-						>Category</th
+						<option value="all">All categories</option>
+						{#each categories as category (category)}
+							<option value={category}>{categoryName(category)}</option>
+						{/each}
+					</select>
+				</div>
+				<fieldset>
+					<legend class={label}>Stock</legend>
+					<div class="mt-1.5 grid grid-cols-4 gap-1.5">
+						{#each stockOptions as option (option.value)}
+							<button
+								type="button"
+								aria-pressed={filters.stock === option.value}
+								class="min-h-12 rounded-[var(--radius-md)] border text-[0.95rem] font-semibold whitespace-nowrap sm:min-h-11 {filters.stock ===
+								option.value
+									? 'border-brand-dark bg-brand-dark text-white'
+									: 'border-brand-mid bg-white text-brand-dark hover:border-brand-dark'}"
+								onclick={() => {
+									filters.stock = option.value;
+									filtersChanged();
+								}}>{option.text}</button
+							>
+						{/each}
+					</div>
+				</fieldset>
+			</search>
+		{/if}
+
+		<div class="mb-2 flex min-h-11 items-center justify-between gap-3">
+			<p class="text-sm text-brand-mid-text" role="status">
+				{filtered.length}
+				{filtered.length === 1 ? 'product' : 'products'}
+			</p>
+			{#if filtering}
+				<button
+					type="button"
+					class="min-h-11 text-sm font-semibold text-brand-dark underline underline-offset-2 hover:text-brand-red"
+					onclick={clearFilters}>Clear filters</button
+				>
+			{/if}
+		</div>
+
+		{#if filtered.length === 0}
+			<div class="{panel} text-center">
+				{#if filtering}
+					<p class="text-brand-dark">No products match those filters.</p>
+					<button type="button" class="{outlineButton} mt-4" onclick={clearFilters}
+						>Clear filters</button
 					>
-					<th class="hidden px-3 py-3 text-left text-sm font-bold text-brand-dark sm:table-cell"
-						>Price</th
-					>
-					<th class="px-3 py-3 text-left text-sm font-bold text-brand-dark">Stock</th>
-					<th class="px-3 py-3 text-left text-sm font-bold text-brand-dark">Status</th>
-					<th class="relative px-3 py-3"><span class="sr-only">Actions</span></th>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-brand-light bg-white max-sm:block">
-				{#if paginated.length === 0}
-					<tr>
-						<td colspan="6" class="px-4 py-8 text-center text-sm text-brand-mid-text">
-							No products match those filters.
-						</td>
-					</tr>
 				{:else}
-					{#each paginated as product (product.id)}
-						<tr
-							class="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:px-4 max-sm:py-3"
-						>
-							<td class="max-sm:w-full max-sm:pb-3 sm:py-3 sm:pr-3 sm:pl-6">
-								<div class="flex items-center gap-3">
-									<div
-										class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md border border-brand-light bg-brand-bg"
-									>
-										{#if product.image_url?.[0]}
-											<img src={product.image_url[0]} alt="" class="h-full w-full object-cover" />
-										{/if}
-									</div>
-									<div class="min-w-0">
-										<a
-											href="/admin/edit/{product.id}"
-											class="block text-sm font-bold text-brand-dark hover:text-brand-dark"
-										>
-											{product.name}
-										</a>
-										{#if product.is_bundle}
-											<div class="text-xs text-brand-mid-text">
-												Bundle of: {product.component_names.join(', ')}
-											</div>
-										{/if}
-									</div>
-								</div>
-							</td>
-							<td class="hidden px-3 py-3 text-sm text-brand-mid-text sm:table-cell"
-								>{product.category}</td
-							>
-							<td class="hidden px-3 py-3 text-sm font-medium text-brand-dark sm:table-cell">
-								${Number(product.price).toFixed(2)}
-							</td>
-							<td class="sm:px-3 sm:py-3">
-								{#if product.is_bundle}
-									<span
-										class="text-sm text-brand-mid-text"
-										title="Computed from component stock — not directly editable"
-									>
-										{product.available_quantity} (auto)
-									</span>
-								{:else if product.stock_quantity !== null}
-									<form
-										method="POST"
-										action="?/updateQuantity"
-										class="flex items-center gap-2"
-										use:enhance
-									>
-										<input type="hidden" name="id" value={product.id} />
-										<input
-											type="number"
-											name="quantity"
-											min="0"
-											value={draftValue(product)}
-											oninput={(e) =>
-												(quantityDrafts = {
-													...quantityDrafts,
-													[product.id]: /** @type {HTMLInputElement} */ (e.target).value
-												})}
-											class="min-h-11 w-20 rounded-md border border-brand-light px-2 py-1 text-sm shadow-sm focus:border-brand-action focus:ring-brand-action focus:outline-none"
-										/>
-										<button
-											type="submit"
-											class="min-h-11 rounded-md bg-brand-action px-3 text-sm font-medium text-white hover:bg-brand-action-hover"
-										>
-											Save
-										</button>
-									</form>
-								{:else}
-									<form method="POST" action="?/toggleInStock" use:enhance>
-										<input type="hidden" name="id" value={product.id} />
-										<input type="hidden" name="in_stock" value={(!product.in_stock).toString()} />
-										<button
-											type="submit"
-											class="min-h-11 text-sm font-medium text-brand-mid-text underline hover:text-brand-dark"
-										>
-											Mark {product.in_stock ? 'sold' : 'in stock'}
-										</button>
-									</form>
-								{/if}
-							</td>
-							<td class="sm:px-3 sm:py-3">
-								{#if product.in_stock}
-									<span
-										class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium whitespace-nowrap text-green-700 ring-1 ring-green-600/20 ring-inset"
-									>
-										In Stock
-									</span>
-								{:else}
-									<span
-										class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium whitespace-nowrap text-red-700 ring-1 ring-red-600/10 ring-inset"
-									>
-										Sold
-									</span>
-								{/if}
-							</td>
-							<td
-								class="text-right text-sm font-medium whitespace-nowrap max-sm:ml-auto sm:px-3 sm:py-3"
-							>
-								<form method="POST" action="?/delete" class="inline" use:enhance>
-									<input type="hidden" name="id" value={product.id} />
-									<button
-										type="submit"
-										class="min-h-11 text-red-700 underline-offset-2 hover:underline"
-										onclick={(e) => {
-											if (!confirm(`Delete "${product.name}"?`)) e.preventDefault();
-										}}
-									>
-										Delete<span class="sr-only">, {product.name}</span>
-									</button>
-								</form>
-							</td>
-						</tr>
-					{/each}
+					<p class="text-brand-dark">No products yet. Use "Add product" to list your first one.</p>
 				{/if}
-			</tbody>
-		</table>
-	</div>
+			</div>
+		{/if}
 
-	{#if totalPages > 1}
-		<div class="mt-4 flex items-center justify-center gap-3">
-			<button
-				type="button"
-				disabled={page <= 1}
-				onclick={() => (page = Math.max(1, page - 1))}
-				class="rounded-md border border-brand-light px-3 py-1.5 text-sm font-medium text-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+		{#each groups as group (group.title)}
+			{#if group.rows.length}
+				{#if group.title}
+					<h2 class="mt-4 mb-2 text-lg font-bold text-brand-dark first-of-type:mt-0">
+						{group.title}
+					</h2>
+				{/if}
+				<div class="@container">
+					<ul
+						class="divide-y divide-brand-light rounded-[var(--radius-xl)] border border-brand-light bg-white"
+					>
+						{#each group.rows as p (p.id)}
+							{@render row(p)}
+						{/each}
+					</ul>
+				</div>
+			{/if}
+		{/each}
+
+		{#if filtered.length > limit}
+			<button type="button" class="{outlineButton} mt-4 w-full" onclick={() => (limit += STEP)}
+				>Show more ({filtered.length - limit} left)</button
 			>
-				Prev
-			</button>
-			<span class="text-sm text-brand-mid-text">Page {page} of {totalPages}</span>
-			<button
-				type="button"
-				disabled={page >= totalPages}
-				onclick={() => (page = Math.min(totalPages, page + 1))}
-				class="rounded-md border border-brand-light px-3 py-1.5 text-sm font-medium text-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
-			>
-				Next
-			</button>
-		</div>
+		{/if}
 	{/if}
 </div>

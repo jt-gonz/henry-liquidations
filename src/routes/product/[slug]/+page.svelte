@@ -1,6 +1,7 @@
 <!-- Product Detail Page — also serves as a set's grouped page when
      data.members has more than one entry (see +page.server.js) -->
 <script>
+	import { tick } from 'svelte';
 	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import { formatDescriptionHtml, splitFeatures } from '$lib/utils/description.js';
 	import { conditionForCategory } from '$lib/constants/condition.js';
@@ -17,7 +18,7 @@
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import ProductCard from '$lib/components/ProductCard.svelte';
 	import { formatPrice } from '$lib/utils/price.js';
-	import { shortenPieces } from '$lib/utils/setTitle.js';
+	import { pieceKinds, shortenPieces } from '$lib/utils/setTitle.js';
 	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
@@ -122,6 +123,14 @@
 			if (/^\s/.test(rest) && rest.trim()) return rest.trim();
 		}
 		return shortenPieces(m.name);
+	}
+	// "Sofa" first, features second, when a long name hides what the piece is.
+	let kinds = $derived(pieceKinds(members));
+	/** @param {any} m @returns {{ title: string, note: string }} */
+	function optionText(m) {
+		const text = pieceLabel(m);
+		const kind = kinds.get(m.id);
+		return kind && text.length > 40 ? { title: kind, note: text } : { title: text, note: '' };
 	}
 	// The set's name without its trailing stock code, e.g. "(U105)".
 	let setLabel = $derived(data.set?.name.replace(/\s*\([a-z]*\d[a-z0-9-]*\)\s*$/i, '') ?? '');
@@ -332,11 +341,28 @@
 
 	// Lightbox (native <dialog>, opened with showModal()).
 	let showLightbox = $state(false);
+	let zoomed = $state(false);
+	/** @type {HTMLDivElement | undefined} */
+	let zoomEl = $state();
+
+	/** Magnify where the shopper tapped; tap again to go back. @param {MouseEvent} e */
+	async function toggleZoom(e) {
+		const box = /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect();
+		// Keyboard presses have no position: use the middle.
+		const x = e.detail ? (e.clientX - box.left) / box.width : 0.5;
+		const y = e.detail ? (e.clientY - box.top) / box.height : 0.5;
+		zoomed = !zoomed;
+		await tick();
+		if (!zoomed || !zoomEl) return;
+		zoomEl.scrollLeft = x * zoomEl.scrollWidth - zoomEl.clientWidth / 2;
+		zoomEl.scrollTop = y * zoomEl.scrollHeight - zoomEl.clientHeight / 2;
+	}
 	/** @type {HTMLDialogElement | undefined} */
 	let lightboxEl = $state();
 
 	function openLightbox() {
 		if (images.length === 0 || mainImageFailed) return;
+		zoomed = false;
 		showLightbox = true;
 		lightboxEl?.showModal();
 	}
@@ -364,12 +390,14 @@
 	}
 
 	function nextImage() {
+		zoomed = false;
 		if (images.length > 1) {
 			currentImageIndex = (currentImageIndex + 1) % images.length;
 		}
 	}
 
 	function prevImage() {
+		zoomed = false;
 		if (images.length > 1) {
 			currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
 		}
@@ -597,7 +625,7 @@
 			<!-- Thumbnail Gallery -->
 			{#if images.length > 1}
 				<div class="flex gap-2 overflow-x-auto pb-1">
-					{#each images as img, index (img)}
+					{#each images as img, index (index)}
 						<button
 							type="button"
 							class="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] border-2 transition-colors sm:h-20 sm:w-20 {index ===
@@ -737,6 +765,7 @@
 							{#each group.items as m (m.id)}
 								{@const savings = bundleSavings(m)}
 								{@const isSelected = m.id === product.id}
+								{@const text = optionText(m)}
 								<button
 									type="button"
 									onclick={() => selectMember(m.id)}
@@ -748,7 +777,10 @@
 										: ''}"
 								>
 									<span class="min-w-0">
-										<span class="block font-medium text-brand-dark">{pieceLabel(m)}</span>
+										<span class="block font-medium text-brand-dark">{text.title}</span>
+										{#if text.note}
+											<span class="block text-brand-mid-text">{text.note}</span>
+										{/if}
 										{#if !m.in_stock}
 											<span class="block text-brand-red">Sold out</span>
 										{:else if savings}
@@ -960,6 +992,7 @@
 						created_at={item.created_at}
 						colors={item.colors}
 						condition={conditionForCategory(item.category)?.label === 'Used' ? 'Used' : null}
+						facts={listingFacts(item)}
 						productSet={item.product_sets}
 						stock_quantity={item.stock_quantity}
 						bundle_component_ids={item.bundle_component_ids}
@@ -1004,15 +1037,30 @@
 				if (e.target === e.currentTarget) closeLightbox();
 			}}
 			ontouchstart={handleTouchStart}
-			ontouchend={handleTouchEnd}
+			ontouchend={(e) => {
+				// While magnified, a drag moves around the photo.
+				if (!zoomed) handleTouchEnd(e);
+			}}
 		>
-			<img
-				src={imageUrl(currentImage, 1600)}
-				srcset={imageSrcset(currentImage, 1600)}
-				sizes="100vw"
-				alt={product.name}
-				class="max-h-[90vh] max-w-full rounded-md object-contain"
-			/>
+			<div
+				bind:this={zoomEl}
+				class={zoomed ? 'absolute inset-0 overflow-auto overscroll-contain' : 'contents'}
+			>
+				<button
+					type="button"
+					class={zoomed ? 'block w-[250vw] cursor-zoom-out lg:w-[180vw]' : 'cursor-zoom-in'}
+					onclick={toggleZoom}
+					aria-label={zoomed ? 'Show the whole photo' : 'Magnify photo'}
+				>
+					<img
+						src={imageUrl(currentImage, 1600)}
+						srcset={imageSrcset(currentImage, 1600)}
+						sizes={zoomed ? '250vw' : '100vw'}
+						alt={product.name}
+						class={zoomed ? 'w-full' : 'max-h-[90vh] max-w-full rounded-md object-contain'}
+					/>
+				</button>
+			</div>
 
 			<button
 				type="button"

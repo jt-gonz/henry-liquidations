@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { formatPrice, priceParts } from '../src/lib/utils/price.js';
 import { hasRoomPhoto, listingFacts } from '../src/lib/utils/listingFacts.js';
 import { splitFeatures } from '../src/lib/utils/description.js';
-import { setTitle, shortenPieces } from '../src/lib/utils/setTitle.js';
+import { setTitle, shortenPieces, tidyName, pieceKinds } from '../src/lib/utils/setTitle.js';
 import { leadWithWholeSet } from '../src/lib/server/productImages.js';
 import { WHOLE_SET_PHOTO } from '../src/lib/constants/setPhotos.js';
 import { openStatus } from '../src/lib/constants/hours.js';
@@ -131,4 +131,48 @@ test('only cards standing for a room get the wide photo', () => {
 	assert.equal(hasRoomPhoto({ category: 'BEDROOMS', is_primary_listing: true }), true);
 	assert.equal(hasRoomPhoto({ category: 'BEDROOMS', is_primary_listing: false }), false);
 	assert.equal(hasRoomPhoto({ category: 'APPLIANCES', is_primary_listing: true }), false);
+});
+
+test('names cut short by the catalog lose the unfinished end', () => {
+	assert.equal(
+		tidyName('Black Sectional W/Bluetooth Speaker, And'),
+		'Black Sectional W/Bluetooth Speaker'
+	);
+	assert.equal(
+		tidyName('Black Sectional W/Bluetooth Speaker,'),
+		'Black Sectional W/Bluetooth Speaker'
+	);
+	assert.equal(
+		tidyName('Sofa W/Panel, Storage Arms/Usb And Wireles...'),
+		'Sofa W/Panel, Storage Arms/Usb'
+	);
+	assert.equal(tidyName('Cool Gray Night Stand'), 'Cool Gray Night Stand');
+});
+
+test('pieces of a set are named by kind, worked out from the bundles if needed', () => {
+	const kinds = pieceKinds([
+		{ id: 'l', name: 'Sand Power Reclining Loveseat' },
+		{ id: 's', name: 'Sand Power Reclining W/Reading Light, Usb And Wireles...' },
+		{ id: 'c', name: 'Sand Power Recl...' },
+		{ id: 'b1', name: 'Sofa & Loveseat', bundle_component_ids: ['s', 'l'] },
+		{ id: 'b2', name: 'Sofa, Loveseat & Chair', bundle_component_ids: ['s', 'l', 'c'] }
+	]);
+	assert.deepEqual([...kinds].sort(), [
+		['c', 'Chair'],
+		['l', 'Loveseat'],
+		['s', 'Sofa']
+	]);
+
+	// Two unknown pieces in one bundle: no guessing.
+	const unsure = pieceKinds([
+		{ id: 'a', name: 'Black Power Recl...' },
+		{ id: 'b', name: 'Black Power Reclining W/...' },
+		{ id: 'c', name: 'Sofa & Loveseat', bundle_component_ids: ['a', 'b'] }
+	]);
+	assert.equal(unsure.size, 0);
+});
+
+test('a photo listed twice is shown once', () => {
+	const p = leadWithWholeSet({ image_url: ['x/a.jpg', 'x/b.jpg', 'x/a.jpg'], set_id: 1 });
+	assert.deepEqual(p.image_url, ['x/a.jpg', 'x/b.jpg']);
 });

@@ -134,7 +134,10 @@ export const actions = {
 		// A bundle's stock is always computed from its components — never
 		// let a stray form field override that here, even if one somehow
 		// arrives (e.g. a stale tab from before it became a bundle).
-		if (!existingProduct.bundle_component_ids?.length) {
+		// Untouched counts are left alone too, so fixing a price can't undo a
+		// sale made since the page was opened.
+		const stockTouched = stockQuantityStr !== (form.get('original_stock')?.toString() ?? null);
+		if (stockTouched && !existingProduct.bundle_component_ids?.length) {
 			updates.stock_quantity = stockQuantity;
 			if (stockQuantity !== null) {
 				updates.in_stock = stockQuantity > 0;

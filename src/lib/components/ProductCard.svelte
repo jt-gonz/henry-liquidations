@@ -7,7 +7,7 @@
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { formatPrice } from '$lib/utils/price.js';
-	import { setTitle } from '$lib/utils/setTitle.js';
+	import { setTitle, tidyName } from '$lib/utils/setTitle.js';
 
 	/**
 	 * @type {{
@@ -93,7 +93,7 @@
 					colors,
 					isBundle: !!bundle_component_ids?.length
 				})
-			: name
+			: tidyName(name)
 	);
 	let details = $derived(
 		[condition, ...facts, isGrouped ? `${productSet?.member_count} options` : null].filter(Boolean)

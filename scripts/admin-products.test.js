@@ -1,6 +1,7 @@
 // Run with: npm test. Mocks only: no Supabase or network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { needsAdmin } from '../src/lib/server/auth.js';
 import { handleAdminProductRequest, adjustStock } from '../src/lib/server/adminProducts.js';
 
 /**
@@ -181,6 +182,17 @@ test('admin products: delete removes the row and only its own images', async () 
 		['p2']
 	);
 	assert.deepEqual(db.state.removedFiles, ['p1/a.webp']);
+});
+
+test('admin pages: the sign-in check follows the matched route', () => {
+	const at = (/** @type {string} */ path, /** @type {string | null} */ id) =>
+		needsAdmin({ url: new URL(path, 'https://shop.example'), route: { id } });
+	assert.equal(at('/admin/orders', '/admin/orders'), true);
+	assert.equal(at('/%61dmin/orders', '/admin/orders'), true);
+	assert.equal(at('/admin', '/admin'), true);
+	assert.equal(at('/admin/no-such-page', null), true);
+	assert.equal(at('/shop', '/shop/[[category]]'), false);
+	assert.equal(at('/login', '/login'), false);
 });
 
 test('admin products: deleting one piece of a set keeps the photos the others use', async () => {

@@ -48,22 +48,25 @@
 	</button>
 {:else}
 	<span
-		class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand-brown/20 bg-brand-brown/10 px-3 py-1 text-xs font-medium whitespace-nowrap text-brand-brown-text {className}"
+		class="inline-flex min-h-11 max-w-full items-center rounded-full border border-brand-mid bg-white text-sm font-medium text-brand-dark {removable
+			? 'pl-3.5'
+			: 'px-3.5'} {className}"
 	>
-		{label}
+		<span class="truncate">{label}</span>
 		{#if removable}
 			<button
 				type="button"
 				onclick={onRemove}
-				class="ml-0.5 rounded-full p-0.5 hover:bg-brand-brown/20"
+				class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:text-brand-red"
 				aria-label="Remove {label} filter"
 			>
 				<svg
-					class="h-3 w-3"
+					class="h-4 w-4"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
 					stroke-width="2.5"
+					aria-hidden="true"
 				>
 					<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
 				</svg>

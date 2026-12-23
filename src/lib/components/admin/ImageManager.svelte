@@ -37,7 +37,7 @@
 
 		if (filesToAdd.length < files.length) {
 			clearTimeout(capMessageTimeout);
-			capMessage = `Only added ${filesToAdd.length} of ${files.length} — max ${maxImages} images per product.`;
+			capMessage = `Added ${filesToAdd.length} of ${files.length}. A product can have ${maxImages} photos.`;
 			capMessageTimeout = setTimeout(() => (capMessage = ''), 4000);
 		}
 
@@ -102,163 +102,176 @@
 		[next[index], next[target]] = [next[target], next[index]];
 		items = next;
 	}
+
+	/** One tap instead of many moves when a later photo should lead. @param {string} id */
+	function makeMain(id) {
+		items = [...items.filter((i) => i.id === id), ...items.filter((i) => i.id !== id)];
+	}
+
+	/** @param {DragEvent} e */
+	function handleDragOver(e) {
+		e.preventDefault();
+		isDragging = true;
+	}
+
+	const control =
+		'flex min-h-11 flex-1 items-center justify-center hover:bg-brand-bg disabled:pointer-events-none disabled:opacity-25';
 </script>
 
-<div>
-	{#if !atCapacity}
-		<button
-			type="button"
-			onclick={() => fileInput?.click()}
-			ondragover={(e) => {
-				e.preventDefault();
-				isDragging = true;
-			}}
-			ondragleave={() => (isDragging = false)}
-			ondrop={handleDrop}
-			class="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors {isDragging
-				? 'border-brand-dark bg-brand-bg'
-				: 'border-brand-light bg-brand-bg/50 hover:border-brand-mid'}"
-		>
-			<svg
-				class="h-8 w-8 text-brand-mid-text"
-				fill="none"
-				viewBox="0 0 24 24"
-				stroke="currentColor"
-				stroke-width="1.5"
-			>
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-				/>
-			</svg>
-			<p class="text-sm font-medium text-brand-dark">
-				<span class="text-brand-dark">Drag photos here</span> or click to browse
-			</p>
-			<p class="text-xs text-brand-mid-text">Images are compressed automatically before upload.</p>
-		</button>
-		<input
-			bind:this={fileInput}
-			type="file"
-			accept="image/*"
-			multiple
-			onchange={handleFileInputChange}
-			class="hidden"
+{#snippet camera()}
+	<svg
+		class="h-7 w-7 text-brand-mid-text"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="1.5"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path
+			d="M4 8.5A1.5 1.5 0 015.5 7h2L9 4.5h6L16.5 7h2A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"
 		/>
+		<circle cx="12" cy="13" r="3.5" />
+	</svg>
+{/snippet}
+
+{#snippet addTile(/** @type {string} */ text, /** @type {string} */ shape)}
+	<button
+		type="button"
+		onclick={() => fileInput?.click()}
+		ondragover={handleDragOver}
+		ondragleave={() => (isDragging = false)}
+		ondrop={handleDrop}
+		class="flex w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border-2 border-dashed px-2 text-center font-semibold text-brand-dark hover:border-brand-dark {shape} {isDragging
+			? 'border-brand-dark bg-brand-bg'
+			: 'border-brand-mid'}"
+	>
+		{@render camera()}
+		{text}
+	</button>
+{/snippet}
+
+<div>
+	<!-- No `capture`, so iPhones offer both the camera and the photo library. -->
+	<input
+		bind:this={fileInput}
+		type="file"
+		accept="image/*"
+		multiple
+		onchange={handleFileInputChange}
+		class="hidden"
+	/>
+
+	{#if items.length === 0}
+		{@render addTile('Take or choose photos', 'min-h-40')}
+		<p class="mt-1.5 text-sm text-brand-mid-text">Add at least one. The first is the main photo.</p>
 	{:else}
-		<p
-			class="rounded-lg border border-brand-light bg-brand-bg/50 px-4 py-3 text-center text-sm text-brand-mid-text"
-		>
-			Maximum {maxImages} images reached. Remove one to add another.
-		</p>
-	{/if}
-
-	{#if capMessage}
-		<p class="mt-2 text-xs text-amber-700">{capMessage}</p>
-	{/if}
-
-	{#if items.length > 0}
-		<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+		<ul class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
 			{#each items as item, index (item.id)}
-				<div class="group relative aspect-square">
-					<img
-						src={item.url}
-						alt="Product photo {index + 1}"
-						class="h-full w-full rounded-lg border border-brand-light object-cover {item.compressing
-							? 'opacity-60'
-							: ''}"
-					/>
+				<li
+					class="min-w-0 overflow-hidden rounded-[var(--radius-md)] border border-brand-light bg-white"
+				>
+					<div class="relative aspect-square bg-brand-bg">
+						<img
+							src={item.url}
+							alt="Product {index + 1} of {items.length}"
+							class="h-full w-full object-cover {item.compressing ? 'opacity-50' : ''}"
+						/>
 
-					{#if item.compressing}
-						<div class="absolute inset-0 flex items-center justify-center">
-							<svg class="h-6 w-6 animate-spin text-brand-dark" viewBox="0 0 24 24" fill="none">
-								<circle
-									class="opacity-25"
-									cx="12"
-									cy="12"
-									r="10"
-									stroke="currentColor"
-									stroke-width="4"
-								/>
-								<path
-									class="opacity-75"
-									fill="currentColor"
-									d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-								/>
-							</svg>
-						</div>
-					{/if}
+						{#if item.compressing}
+							<div class="absolute inset-0 flex items-center justify-center" role="status">
+								<span
+									class="h-6 w-6 animate-spin rounded-full border-2 border-brand-dark/25 border-t-brand-dark"
+									aria-hidden="true"
+								></span>
+								<span class="sr-only">Preparing photo</span>
+							</div>
+						{/if}
 
-					{#if index === 0}
-						<span
-							class="absolute top-1.5 left-1.5 rounded bg-brand-dark px-2 py-0.5 text-xs font-medium text-white"
-						>
-							Primary
-						</span>
-					{/if}
+						{#if item.kind === 'new' && !item.compressing && item.compressedSize != null}
+							<span
+								class="absolute top-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white"
+							>
+								{formatBytes(item.compressedSize)}
+							</span>
+						{/if}
 
-					{#if item.kind === 'new' && !item.compressing && item.compressedSize != null}
-						<span
-							class="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white"
-						>
-							{formatBytes(item.compressedSize)}
-						</span>
-					{/if}
-
-					<!-- Controls: always visible (not hover-only) for touch devices -->
-					<div class="absolute top-1.5 right-1.5 flex gap-1">
-						<button
-							type="button"
-							onclick={() => removeItem(item.id)}
-							title="Remove"
-							class="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-red-600 shadow hover:bg-white"
-						>
-							<svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-								<path
-									fill-rule="evenodd"
-									d="M5.28 4.22a.75.75 0 00-1.06 1.06L8.94 10l-4.72 4.72a.75.75 0 101.06 1.06L10 11.06l4.72 4.72a.75.75 0 101.06-1.06L11.06 10l4.72-4.72a.75.75 0 00-1.06-1.06L10 8.94 5.28 4.22z"
-									clip-rule="evenodd"
-								/>
-							</svg>
-						</button>
+						{#if index === 0}
+							<span
+								class="absolute inset-x-0 bottom-0 flex min-h-11 items-center justify-center bg-brand-dark text-sm font-semibold text-white"
+							>
+								Main photo
+							</span>
+						{:else}
+							<button
+								type="button"
+								onclick={() => makeMain(item.id)}
+								aria-label="Make photo {index + 1} the main photo"
+								class="absolute inset-x-0 bottom-0 flex min-h-11 items-center justify-center bg-white/90 text-sm font-semibold text-brand-dark hover:bg-white"
+							>
+								Make main
+							</button>
+						{/if}
 					</div>
-					<div class="absolute right-1.5 bottom-1.5 flex gap-1">
+
+					<div class="flex divide-x divide-brand-light border-t border-brand-light text-brand-dark">
 						<button
 							type="button"
 							onclick={() => moveItem(item.id, -1)}
 							disabled={index === 0}
-							title="Move earlier"
-							class="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow hover:bg-white disabled:pointer-events-none disabled:opacity-30"
+							aria-label="Move photo {index + 1} earlier"
+							class={control}
 						>
-							<svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-								<path
-									fill-rule="evenodd"
-									d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z"
-									clip-rule="evenodd"
-								/>
-							</svg>
+							{@render stroke('M14.5 6l-6 6 6 6')}
 						</button>
 						<button
 							type="button"
 							onclick={() => moveItem(item.id, 1)}
 							disabled={index === items.length - 1}
-							title="Move later"
-							class="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow hover:bg-white disabled:pointer-events-none disabled:opacity-30"
+							aria-label="Move photo {index + 1} later"
+							class={control}
 						>
-							<svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-								<path
-									fill-rule="evenodd"
-									d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
-									clip-rule="evenodd"
-								/>
-							</svg>
+							{@render stroke('M9.5 6l6 6-6 6')}
+						</button>
+						<button
+							type="button"
+							onclick={() => removeItem(item.id)}
+							aria-label="Remove photo {index + 1}"
+							class="{control} text-red-700"
+						>
+							{@render stroke('M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 10.5v5M14 10.5v5')}
 						</button>
 					</div>
-				</div>
+				</li>
 			{/each}
-		</div>
-		<p class="mt-2 text-xs text-brand-mid-text">
-			The first photo is the primary image. Use the arrows to reorder.
-		</p>
+			{#if !atCapacity}
+				<li class="min-w-0">{@render addTile('Add photos', 'aspect-square')}</li>
+			{/if}
+		</ul>
+		{#if atCapacity}
+			<p class="mt-2 text-sm text-brand-mid-text">
+				That is {maxImages} photos, the most allowed. Remove one to add another.
+			</p>
+		{/if}
+	{/if}
+
+	{#if capMessage}
+		<p class="mt-2 text-sm text-red-700" role="status">{capMessage}</p>
 	{/if}
 </div>
+
+{#snippet stroke(/** @type {string} */ d)}
+	<svg
+		class="h-5 w-5"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="1.8"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path {d} />
+	</svg>
+{/snippet}

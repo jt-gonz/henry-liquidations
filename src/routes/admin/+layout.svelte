@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
 	import { track } from '@vercel/analytics';
 
@@ -19,7 +20,7 @@
 	const links = [
 		{
 			href: '/admin/analytics',
-			label: 'Analytics',
+			label: 'Overview',
 			icon: 'M15.5 2A1.5 1.5 0 0014 3.5v13a1.5 1.5 0 001.5 1.5h1a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0016.5 2h-1zM9.5 6A1.5 1.5 0 008 7.5v9A1.5 1.5 0 009.5 18h1a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0010.5 6h-1zM3.5 10A1.5 1.5 0 002 11.5v5A1.5 1.5 0 003.5 18h1A1.5 1.5 0 006 16.5v-5A1.5 1.5 0 004.5 10h-1z'
 		},
 		{
@@ -44,7 +45,7 @@
 		},
 		{
 			href: '/admin/shipping-rates',
-			label: 'Shipping rates',
+			label: 'Delivery rates',
 			icon: 'M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM18.5 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0h4.1a2.5 2.5 0 014.9 0H19a1 1 0 001-1v-4.586a1 1 0 00-.293-.707l-3.414-3.414A1 1 0 0015.586 6H14V5a1 1 0 00-1-1H3z'
 		},
 		{
@@ -69,7 +70,10 @@
 		const current = /** @type {HTMLElement | null | undefined} */ (
 			tabs?.querySelector('[aria-current]')
 		);
-		if (tabs && current) tabs.scrollLeft = current.offsetLeft - 16;
+		// Centred, so the tabs on either side show that the row scrolls.
+		if (tabs && current) {
+			tabs.scrollLeft = current.offsetLeft - (tabs.clientWidth - current.offsetWidth) / 2;
+		}
 	});
 </script>
 
@@ -95,27 +99,27 @@
 <nav
 	bind:this={tabs}
 	aria-label="Admin"
-	class="relative flex overflow-x-auto bg-brand-red px-2 text-white [scrollbar-width:none] lg:hidden"
+	class="relative flex gap-1 overflow-x-auto bg-brand-red px-2 py-1.5 text-white [scrollbar-width:none] lg:hidden"
 >
 	{#each links as link (link.href)}
 		<a
-			href={link.href}
+			href={resolve(/** @type {'/admin/orders'} */ (link.href))}
 			aria-current={isCurrent(link.href) ? 'page' : undefined}
-			class="flex min-h-12 shrink-0 items-center border-b-4 px-3 text-[0.95rem] font-semibold {isCurrent(
+			class="flex min-h-11 shrink-0 items-center rounded-[var(--radius-md)] px-3 text-[0.95rem] font-semibold focus-visible:!-outline-offset-4 {isCurrent(
 				link.href
 			)
-				? 'border-white'
-				: 'border-transparent'}">{link.label}</a
+				? 'bg-white text-brand-dark'
+				: 'focus-visible:!outline-white'}">{link.label}</a
 		>
 	{/each}
 </nav>
 
 <div class="mx-auto flex min-h-[80vh] max-w-7xl flex-col lg:flex-row">
-	<aside class="hidden w-60 shrink-0 border-r border-brand-light px-4 py-8 lg:block">
+	<aside class="hidden w-60 shrink-0 border-r border-brand-light px-4 py-6 lg:block">
 		<nav aria-label="Admin" class="space-y-1">
 			{#each links as link (link.href)}
 				<a
-					href={link.href}
+					href={resolve(/** @type {'/admin/orders'} */ (link.href))}
 					aria-current={isCurrent(link.href) ? 'page' : undefined}
 					class="flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] px-3 font-semibold {isCurrent(
 						link.href
