@@ -419,6 +419,7 @@
 					<p class="text-sm text-brand-mid-text">Setup: ${setupTotal.toFixed(2)}</p>
 				{/if}
 				<p class="text-xl font-bold text-brand-dark">${orderTotal.toFixed(2)}</p>
+				<p class="text-sm text-brand-mid-text">Any sales tax is added at checkout.</p>
 			</div>
 		</div>
 
