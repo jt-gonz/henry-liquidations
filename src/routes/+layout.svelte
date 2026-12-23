@@ -55,7 +55,6 @@
 			logo: $page.url.origin + '/icon-512.png',
 			image: $page.url.origin + '/icon-512.png',
 			telephone: '+1-765-977-2492',
-			email: 'support@henrysliquidation.com',
 			priceRange: '$$',
 			address: {
 				'@type': 'PostalAddress',
