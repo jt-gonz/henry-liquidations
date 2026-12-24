@@ -6,13 +6,14 @@ import { getActiveCategories } from '$lib/server/categories.js';
 
 const NEW_ARRIVALS_LIMIT = 8;
 const WASHER_DRYER_LIMIT = 8;
+const KITCHEN_LIMIT = 8;
 
 // Listings whose first photo works as a large home page picture, best first.
 // If all of them are sold or removed, the newest listing with a photo is used.
 const WASHER_PHOTOS = [
-	'kenmore-electric-washer-and-dryer-set',
-	'whirlpool-electric-washer-and-dryer',
-	'amana-washer-and-dryer-set'
+	'speed-queen-heavy-duty-electric-washer-and-dryer-set-aws17nw',
+	'whirlpool-electric-washer-and-dryer-set-wed4950hw',
+	'lg-top-load-electric-washer-and-dryer-set-wt1201cv'
 ];
 const BEDROOM_PHOTOS = ['b205-qdm-queen-bed-dresser-mirror'];
 
@@ -44,6 +45,12 @@ export async function load({ url }) {
 		washerDryer: true
 	});
 
+	const { query: applianceQuery } = buildProductQuery(
+		supabase,
+		{ inStock: 'true', sort: 'price_asc', category: 'APPLIANCES' },
+		{ count: false }
+	);
+
 	const { query: bedroomQuery } = buildProductQuery(
 		supabase,
 		{ inStock: 'true', sort: 'newest', category: 'BEDROOMS' },
@@ -61,6 +68,7 @@ export async function load({ url }) {
 		{ data: newArrivalsPool, error: newArrivalsError },
 		categories,
 		{ data: washerDryerPool, error: washerDryerError },
+		{ data: appliancePool, error: applianceError },
 		{ data: bedrooms },
 		{ data: livingRooms },
 		{ data: cheapestFurniture }
@@ -71,6 +79,7 @@ export async function load({ url }) {
 		newArrivalsQuery.limit(NEW_ARRIVALS_LIMIT * 3),
 		getActiveCategories(),
 		washerDryerQuery.limit(WASHER_DRYER_LIMIT * 5),
+		applianceQuery.limit(100),
 		bedroomQuery.limit(40),
 		livingRoomQuery.limit(12),
 		// Every piece counts here, not only the one card shown per set.
@@ -94,6 +103,10 @@ export async function load({ url }) {
 		console.error('Failed to load washers and dryers:', washerDryerError.message);
 	}
 
+	if (applianceError) {
+		console.error('Failed to load fridges and stoves:', applianceError.message);
+	}
+
 	// The name match on "washer" also catches dishwashers.
 	const washerDryerStock = (await withComputedStock(supabase, washerDryerPool ?? [])).filter(
 		(p) => p.in_stock && !/dish\s*washer/i.test(p.name)
@@ -101,7 +114,19 @@ export async function load({ url }) {
 	const washerDryers = prioritizeImages(washerDryerStock, WASHER_DRYER_LIMIT).sort(
 		(a, b) => Number(a.price) - Number(b.price)
 	);
-	const shownIds = new Set(washerDryers.map((p) => p.id));
+
+	// Half fridges and half stoves, so neither crowds out the other.
+	const kitchenStock = prioritizeImages(
+		(await withComputedStock(supabase, appliancePool ?? [])).filter((p) => p.in_stock),
+		100
+	);
+	const fridges = kitchenStock.filter((p) => /\b(fridge|refrigerator)/i.test(p.name));
+	const stoves = kitchenStock.filter((p) => /\b(stove|range|oven)\b/i.test(p.name));
+	const stoveCount = Math.max(KITCHEN_LIMIT / 2, KITCHEN_LIMIT - fridges.length);
+	const shownStoves = stoves.slice(0, stoveCount);
+	const kitchen = [...fridges.slice(0, KITCHEN_LIMIT - shownStoves.length), ...shownStoves];
+
+	const shownIds = new Set([...washerDryers, ...kitchen].map((p) => p.id));
 
 	const newArrivalsPicked = prioritizeImages(
 		(newArrivalsPool ?? []).filter((p) => !shownIds.has(p.id)),
@@ -130,6 +155,7 @@ export async function load({ url }) {
 			: null,
 		furnitureFrom: cheapestFurniture?.[0] ? Number(cheapestFurniture[0].price) : null,
 		washerDryers: withLabels(washerDryers),
+		kitchen: withLabels(kitchen),
 		newArrivals: withLabels(newArrivals),
 		canonicalUrl: `${url.origin}/`
 	};

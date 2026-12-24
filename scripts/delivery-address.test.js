@@ -2,7 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkDeliveryAddress } from '../src/lib/server/deliveryAddressCheck.js';
-import { conditionForCategory } from '../src/lib/constants/condition.js';
+import {
+	cardCondition,
+	conditionForCategory,
+	conditionForProduct
+} from '../src/lib/constants/condition.js';
 
 // Store at (0,0); 1 degree of latitude is about 69.09 miles.
 const fake = {
@@ -83,4 +87,16 @@ test('catalog category codes map to the right condition', () => {
 	for (const c of fresh) assert.equal(conditionForCategory(c)?.label, 'New', c);
 	for (const c of ['SUPPLIES', 'ACCESSORIES', '', null])
 		assert.equal(conditionForCategory(c), null);
+});
+
+test('an appliance is used unless its listing says scratch and dent', () => {
+	const fridge = (description) => ({ category: 'APPLIANCES', name: 'Fridge', description });
+	assert.equal(conditionForProduct(fridge('Tested, works fine.')).label, 'Used');
+	assert.equal(conditionForProduct(fridge(null)).label, 'Used');
+	assert.equal(conditionForProduct(fridge('New, scratch and dent.')).label, 'Scratch and dent');
+	assert.equal(cardCondition(fridge('Scratch & dent')), 'Scratch and dent');
+	const sofa = { category: 'LIVING_ROOMS', name: 'Sofa', description: 'No scratch and dent' };
+	assert.equal(conditionForProduct(sofa).label, 'New');
+	assert.equal(cardCondition(sofa), null);
+	assert.equal(cardCondition({ category: 'SUPPLIES' }), null);
 });

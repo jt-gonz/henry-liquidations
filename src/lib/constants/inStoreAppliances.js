@@ -1,6 +1,7 @@
 /**
- * Fridges and stoves are sold in the store but not listed online, so a search
- * for one should send the shopper to the phone instead of coming up empty.
+ * The store sells fridges and stoves even when none is listed online, so a
+ * search for one should then send the shopper to the phone instead of coming
+ * up empty. A listed one ends the notice for its kind.
  * No $lib or $app imports: plain `node --test` loads this file.
  */
 

@@ -96,7 +96,10 @@ export async function load({ url, params, cookies }) {
 		if (categoryRow) {
 			return {
 				pageTitle: `${categoryRow.label} | ${SITE_NAME}`,
-				pageDescription: `Shop ${categoryRow.label} at liquidation prices.`
+				pageDescription:
+					categoryRow.value === 'APPLIANCES'
+						? 'Fridges, stoves, washers and dryers at liquidation prices in Lafayette, IN.'
+						: `Shop ${categoryRow.label} at liquidation prices.`
 			};
 		}
 		if (washerDryer) {

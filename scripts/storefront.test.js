@@ -32,6 +32,14 @@ test('appliance facts come only from the listing text', () => {
 		}),
 		['Electric', '30-day warranty']
 	);
+	assert.deepEqual(
+		listingFacts({
+			category: 'APPLIANCES',
+			name: 'Frigidaire refrigerator',
+			description: 'An 18.6 cu. ft. fridge. 1 year warranty, delivery available.'
+		}),
+		['18.6 cu. ft.', '1-year warranty']
+	);
 	// A set's size could be either machine's.
 	assert.deepEqual(
 		listingFacts({

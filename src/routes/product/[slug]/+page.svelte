@@ -4,7 +4,7 @@
 	import { tick } from 'svelte';
 	import { jsonLd } from '$lib/utils/jsonLd.js';
 	import { formatDescriptionHtml, splitFeatures } from '$lib/utils/description.js';
-	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { cardCondition, conditionForProduct } from '$lib/constants/condition.js';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { addToCart } from '$lib/stores/cart.js';
 	import { getColorName } from '$lib/constants/colors.js';
@@ -187,7 +187,7 @@
 		replaceState(url, {});
 	}
 
-	let productCondition = $derived(conditionForCategory(product.category));
+	let productCondition = $derived(conditionForProduct(product));
 
 	let onSale = $derived(!!product.compare_at_price && product.compare_at_price > product.price);
 	let discountPercent = $derived(
@@ -250,8 +250,8 @@
 				availability: product.in_stock
 					? 'https://schema.org/InStock'
 					: 'https://schema.org/OutOfStock',
-				// Owner rule: appliances are used, furniture is new. Derived from
-				// category; omitted (undefined) when the category is unrecognised.
+				// Owner rule: appliances are used unless the listing says scratch and
+				// dent, furniture is new. Omitted when the category is unrecognised.
 				itemCondition: productCondition?.schema,
 				url: canonicalUrl || undefined
 			}
@@ -729,6 +729,10 @@
 				<p class="mt-3 text-brand-mid-text">
 					Used, and fixed and inspected by the store before sale.
 				</p>
+			{:else if productCondition?.label === 'Scratch and dent'}
+				<p class="mt-3 text-brand-mid-text">
+					Scratch and dent, so expect some marks on the outside.
+				</p>
 			{/if}
 
 			{#if isAdmin}
@@ -991,7 +995,7 @@
 						available_quantity={item.available_quantity}
 						created_at={item.created_at}
 						colors={item.colors}
-						condition={conditionForCategory(item.category)?.label === 'Used' ? 'Used' : null}
+						condition={cardCondition(item)}
 						facts={listingFacts(item)}
 						productSet={item.product_sets}
 						stock_quantity={item.stock_quantity}
