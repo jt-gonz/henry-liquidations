@@ -19,7 +19,7 @@
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
 	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
-	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { cardCondition } from '$lib/constants/condition.js';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { debounce } from '$lib/utils/debounce.js';
@@ -296,7 +296,7 @@
 		)
 	);
 
-	/** Fridges and stoves are sold in person, so a search for one says so. */
+	/** With no fridge or stove listed, a search for one sends the shopper to the store. */
 	let notice = $derived(inStoreNotice(data.filters?.search, products));
 
 	/** Only the filters tucked inside the "More filters" popover. */
@@ -407,9 +407,11 @@
 		{#if total > 0}
 			<p class="mt-2 text-brand-mid-text sm:text-lg">
 				{total}
-				{total === 1 ? 'listing' : 'listings'}{washerDryer || selectedCategory === 'APPLIANCES'
+				{total === 1 ? 'listing' : 'listings'}{washerDryer
 					? '. Used, and fixed and inspected before sale.'
-					: ''}
+					: selectedCategory === 'APPLIANCES'
+						? '. Used and scratch and dent. Each listing says which.'
+						: ''}
 			</p>
 		{/if}
 	</div>
@@ -715,7 +717,7 @@
 						created_at={product.created_at}
 						colors={product.colors}
 						priority={i < 4}
-						condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+						condition={cardCondition(product)}
 						facts={listingFacts(product)}
 						productSet={product.product_sets}
 						stock_quantity={product.stock_quantity}

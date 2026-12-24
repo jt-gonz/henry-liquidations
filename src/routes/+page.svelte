@@ -11,7 +11,7 @@
 	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
-	import { conditionForCategory } from '$lib/constants/condition.js';
+	import { cardCondition } from '$lib/constants/condition.js';
 	import { STORE_HOURS, openStatus } from '$lib/constants/hours.js';
 	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import {
@@ -32,6 +32,9 @@
 	);
 	let washerDryers = $derived(
 		/** @type {any[]} */ (data.washerDryers ?? []).filter((p) => !$hiddenProductIds.has(p.id))
+	);
+	let kitchen = $derived(
+		/** @type {any[]} */ (data.kitchen ?? []).filter((p) => !$hiddenProductIds.has(p.id))
 	);
 	let canonicalUrl = $derived(/** @type {any} */ (data).canonicalUrl ?? '');
 	let ogImage = $derived($page.url.origin + DEFAULT_OG_IMAGE);
@@ -89,7 +92,7 @@
 	);
 	const pageTitle = "Henry's Liquidation Store | Furniture & Appliances at Liquidation Prices";
 	const pageDescription =
-		'Used washers and dryers, fixed and inspected before sale, and new furniture at liquidation prices in Lafayette, IN. Pick up free or get delivery.';
+		'Used washers and dryers, fixed and inspected before sale, fridges, stoves and new furniture at liquidation prices in Lafayette, IN. Pick up free or get delivery.';
 
 	const more =
 		'inline-flex min-h-11 shrink-0 items-center font-bold text-brand-action underline underline-offset-4 hover:text-brand-dark';
@@ -140,7 +143,7 @@
 				created_at={product.created_at}
 				colors={product.colors}
 				priority={i < eager}
-				condition={conditionForCategory(product.category)?.label === 'Used' ? 'Used' : null}
+				condition={cardCondition(product)}
 				facts={listingFacts(product)}
 				productSet={product.product_sets}
 				stock_quantity={product.stock_quantity}
@@ -218,23 +221,35 @@
 		</section>
 	{/if}
 
-	<!-- Sold in the store only, and among the most searched for -->
-	<section
-		class="flex flex-col gap-5 rounded-[var(--radius-xl)] bg-brand-bg p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10"
-		aria-labelledby="in-store-heading"
-	>
-		<div>
-			<h2 id="in-store-heading" class="text-2xl font-extrabold sm:text-3xl">
-				Need a fridge or a stove?
-			</h2>
-			<p class="mt-2 text-lg text-brand-mid-text">
-				We sell both at the store. Call and we'll tell you what's in stock today.
-			</p>
-		</div>
-		<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="min-h-13 shrink-0 text-lg">
-			Call {STORE_PHONE_DISPLAY}
-		</Button>
-	</section>
+	<!-- Fridges and stoves, among the most searched for. With none listed, point to the phone. -->
+	{#if kitchen.length > 0}
+		<section aria-labelledby="kitchen-heading">
+			<div class="flex flex-wrap items-end justify-between gap-x-6">
+				<h2 id="kitchen-heading" class="text-3xl font-extrabold sm:text-4xl">
+					Fridges &amp; stoves in stock
+				</h2>
+				<a href={shopLink('appliances')} class={more}>See all appliances</a>
+			</div>
+			{@render productGrid(kitchen, 0, 'max-sm:[&>:nth-child(n+7)]:hidden')}
+		</section>
+	{:else}
+		<section
+			class="flex flex-col gap-5 rounded-[var(--radius-xl)] bg-brand-bg p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10"
+			aria-labelledby="in-store-heading"
+		>
+			<div>
+				<h2 id="in-store-heading" class="text-2xl font-extrabold sm:text-3xl">
+					Need a fridge or a stove?
+				</h2>
+				<p class="mt-2 text-lg text-brand-mid-text">
+					We sell both at the store. Call and we'll tell you what's in stock today.
+				</p>
+			</div>
+			<Button href="tel:{STORE_PHONE_TEL}" size="lg" class="min-h-13 shrink-0 text-lg">
+				Call {STORE_PHONE_DISPLAY}
+			</Button>
+		</section>
+	{/if}
 
 	{#if rooms.length > 0}
 		<section aria-labelledby="rooms-heading">

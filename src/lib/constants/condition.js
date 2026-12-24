@@ -35,3 +35,34 @@ export function conditionForCategory(category) {
 	}
 	return null;
 }
+
+const SCRATCH_AND_DENT = /\bscratch(ed)?\s*(and|&|n)\s*dent(ed)?\b/i;
+
+/**
+ * Condition of one listing. Appliances count as used unless the store's own
+ * listing text says scratch and dent.
+ *
+ * @param {{ category?: string | null, description?: string | null, name?: string | null }} product
+ * @returns {{ label: 'Used' | 'New' | 'Scratch and dent', schema: string } | null}
+ */
+export function conditionForProduct(product) {
+	const condition = conditionForCategory(product.category);
+	if (
+		condition?.label === 'Used' &&
+		SCRATCH_AND_DENT.test(`${product.name ?? ''} ${product.description ?? ''}`)
+	) {
+		return { label: 'Scratch and dent', schema: 'https://schema.org/DamagedCondition' };
+	}
+	return condition;
+}
+
+/**
+ * The condition shown on a product card. New is the default there, so only
+ * the others are worth the space.
+ *
+ * @param {Parameters<typeof conditionForProduct>[0]} product
+ */
+export function cardCondition(product) {
+	const label = conditionForProduct(product)?.label;
+	return label === 'New' ? null : (label ?? null);
+}

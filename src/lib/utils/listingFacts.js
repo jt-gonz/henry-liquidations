@@ -25,8 +25,8 @@ export function listingFacts(product) {
 	const sizes = [...text.matchAll(/(\d+(?:\.\d+)?)\s*cu\.?\s*ft/gi)].map((m) => m[1]);
 	if (new Set(sizes).size === 1 && (combo || !(washer && dryer))) facts.push(`${sizes[0]} cu. ft.`);
 
-	const warranty = text.match(/\b(\d+)[\s-]*day[’']?s?[’']?\s+warranty\b/i);
-	if (warranty) facts.push(`${warranty[1]}-day warranty`);
+	const warranty = text.match(/\b(\d+)[\s-]*(day|year)[’']?s?[’']?\s+warranty\b/i);
+	if (warranty) facts.push(`${warranty[1]}-${warranty[2].toLowerCase()} warranty`);
 
 	return facts;
 }
