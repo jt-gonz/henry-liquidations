@@ -21,7 +21,14 @@
 	} from '$lib/constants/hours.js';
 	import { PUBLIC_CLARITY_PROJECT_ID } from '$env/static/public';
 
-	injectAnalytics();
+	// The address of a private photo link is its password, so it never goes to
+	// analytics or Clarity, and the page shows none of the storefront around it.
+	/** @param {string} pathname */
+	const isPhotoLink = (pathname) => pathname.startsWith('/add-photos');
+
+	injectAnalytics({
+		beforeSend: (event) => (isPhotoLink(new URL(event.url).pathname) ? null : event)
+	});
 
 	let { children } = $props();
 
@@ -29,19 +36,20 @@
 	// footer (About Us blurb, contact info, etc.) is unnecessary scroll
 	// length and noise there.
 	let isAdminRoute = $derived($page.url.pathname.startsWith('/admin'));
-	let showFooter = $derived(!isAdminRoute);
+	let isPhotoRoute = $derived(isPhotoLink($page.url.pathname));
+	let showFooter = $derived(!isAdminRoute && !isPhotoRoute);
 
 	// Christmas / New Year's theme — date-driven, storefront only.
 	// Switch off or preview in $lib/constants/seasonal.js.
 	const holiday = activeHoliday();
-	let showHoliday = $derived(!!holiday && !isAdminRoute);
+	let showHoliday = $derived(!!holiday && !isAdminRoute && !isPhotoRoute);
 
 	// Microsoft Clarity (heatmaps, scrollmaps, session replay, rage-click
 	// detection) — see the Design Signal Playbook. Public storefront only —
 	// excludes /admin and /login, same posture as page_views tracking in
 	// hooks.server.js — and inert until PUBLIC_CLARITY_PROJECT_ID is set.
 	let showClarity = $derived(
-		!isAdminRoute && $page.url.pathname !== '/login' && !!PUBLIC_CLARITY_PROJECT_ID
+		!isAdminRoute && !isPhotoRoute && $page.url.pathname !== '/login' && !!PUBLIC_CLARITY_PROJECT_ID
 	);
 
 	const specialHours = specialHoursSpec(holidayHoursStatus().upcoming);
@@ -108,7 +116,9 @@
 	{#if showHoliday && holiday}
 		<HolidayBanner {holiday} />
 	{/if}
-	<Navbar />
+	{#if !isPhotoRoute}
+		<Navbar />
+	{/if}
 	<main id="main" class="flex-1">
 		{@render children()}
 	</main>

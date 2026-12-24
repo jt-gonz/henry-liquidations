@@ -13,8 +13,12 @@
 	 * }} ImageItem
 	 */
 
-	/** @type {{ items: ImageItem[], maxImages?: number }} */
-	let { items = $bindable([]), maxImages = 12 } = $props();
+	/**
+	 * `ordered` is for product photos, where the first one leads. Turn it off
+	 * when the order means nothing, and the main photo and move buttons go away.
+	 * @type {{ items: ImageItem[], maxImages?: number, ordered?: boolean }}
+	 */
+	let { items = $bindable([]), maxImages = 12, ordered = true } = $props();
 
 	let isDragging = $state(false);
 	let capMessage = $state('');
@@ -165,7 +169,11 @@
 
 	{#if items.length === 0}
 		{@render addTile('Take or choose photos', 'min-h-40')}
-		<p class="mt-1.5 text-sm text-brand-mid-text">Add at least one. The first is the main photo.</p>
+		{#if ordered}
+			<p class="mt-1.5 text-sm text-brand-mid-text">
+				Add at least one. The first is the main photo.
+			</p>
+		{/if}
 	{:else}
 		<ul class="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
 			{#each items as item, index (item.id)}
@@ -197,7 +205,9 @@
 							</span>
 						{/if}
 
-						{#if index === 0}
+						{#if !ordered}
+							<!-- No main photo -->
+						{:else if index === 0}
 							<span
 								class="absolute inset-x-0 bottom-0 flex min-h-11 items-center justify-center bg-brand-dark text-sm font-semibold text-white"
 							>
@@ -216,24 +226,26 @@
 					</div>
 
 					<div class="flex divide-x divide-brand-light border-t border-brand-light text-brand-dark">
-						<button
-							type="button"
-							onclick={() => moveItem(item.id, -1)}
-							disabled={index === 0}
-							aria-label="Move photo {index + 1} earlier"
-							class={control}
-						>
-							{@render stroke('M14.5 6l-6 6 6 6')}
-						</button>
-						<button
-							type="button"
-							onclick={() => moveItem(item.id, 1)}
-							disabled={index === items.length - 1}
-							aria-label="Move photo {index + 1} later"
-							class={control}
-						>
-							{@render stroke('M9.5 6l6 6-6 6')}
-						</button>
+						{#if ordered}
+							<button
+								type="button"
+								onclick={() => moveItem(item.id, -1)}
+								disabled={index === 0}
+								aria-label="Move photo {index + 1} earlier"
+								class={control}
+							>
+								{@render stroke('M14.5 6l-6 6 6 6')}
+							</button>
+							<button
+								type="button"
+								onclick={() => moveItem(item.id, 1)}
+								disabled={index === items.length - 1}
+								aria-label="Move photo {index + 1} later"
+								class={control}
+							>
+								{@render stroke('M9.5 6l6 6-6 6')}
+							</button>
+						{/if}
 						<button
 							type="button"
 							onclick={() => removeItem(item.id)}
