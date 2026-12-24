@@ -38,6 +38,8 @@ function isTrackablePageView(event) {
 	if (pathname.startsWith('/api')) return false;
 	if (pathname.startsWith('/_app')) return false;
 	if (pathname === '/login') return false;
+	// The address of a photo link is its password, so never record it.
+	if (pathname.startsWith('/add-photos')) return false;
 	// Skip static assets (favicon.ico, robots.txt, *.js, *.css, *.png, ...)
 	if (/\.[a-zA-Z0-9]+$/.test(pathname)) return false;
 	// Skip search crawlers, link-unfurl bots, uptime monitors, generic HTTP
