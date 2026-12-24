@@ -7,6 +7,7 @@ import {
 	removeDrop,
 	isActiveKey,
 	newKey,
+	parsePrice,
 	replaceKey,
 	saveDrop,
 	savePhoto
@@ -81,12 +82,23 @@ async function upload(db, count) {
 	return paths;
 }
 
+test('reads prices the way people type them', () => {
+	assert.equal(parsePrice('$1,299.50'), 1299.5);
+	assert.equal(parsePrice(' 450 '), 450);
+	assert.equal(parsePrice('.99'), 0.99);
+	for (const bad of ['', '0', '-5', '12,5', '1.299,00', '1e3', 'abc', '$', '9999999', null]) {
+		assert.equal(parsePrice(bad), null, String(bad));
+	}
+});
+
 test('product and tag photos are saved together, in order', async () => {
 	const db = mockDb();
 	const [tag, ...photos] = (await upload(db, 4)).reverse();
-	const body = { id: ID, photos, tag_photos: [tag] };
+	const body = { id: ID, price: '$450', photos, tag_photos: [tag] };
 	assert.equal((await saveDrop({ db, key: KEY, body })).status, 200);
-	assert.deepEqual(db.tables.photo_drops, [{ id: ID, photos, tag_photos: [tag], status: 'new' }]);
+	assert.deepEqual(db.tables.photo_drops, [
+		{ id: ID, price: 450, photos, tag_photos: [tag], status: 'new' }
+	]);
 
 	// A retry after a lost answer succeeds and doesn't make a second one.
 	assert.equal((await saveDrop({ db, key: KEY, body })).status, 200);
@@ -96,7 +108,7 @@ test('product and tag photos are saved together, in order', async () => {
 test('a wrong or replaced link can do nothing', async () => {
 	const db = mockDb();
 	const [photo1, tag] = await upload(db, 2);
-	const body = { id: ID, photos: [photo1], tag_photos: [tag] };
+	const body = { id: ID, price: '1', photos: [photo1], tag_photos: [tag] };
 	for (const key of [null, '', 'x'.repeat(32)]) {
 		assert.equal((await savePhoto({ db, key, ...photo })).status, 404);
 		assert.equal((await saveDrop({ db, key, body })).status, 404);
@@ -124,11 +136,12 @@ test('refuses photos that are the wrong type, too big or misplaced', async () =>
 test('refuses a product without both kinds of photo or with ones it does not own', async () => {
 	const db = mockDb();
 	const [one, tag] = await upload(db, 2);
-	const good = { id: ID, photos: [one], tag_photos: [tag] };
+	const good = { id: ID, price: '1', photos: [one], tag_photos: [tag] };
 	const status = async (/** @type {any} */ change) =>
 		(await saveDrop({ db, key: KEY, body: { ...good, ...change } })).status;
 	assert.equal(await status({ photos: [] }), 400);
 	assert.equal(await status({ tag_photos: [] }), 400);
+	assert.equal(await status({ price: 'free' }), 400);
 	assert.equal(await status({ tag_photos: undefined }), 400);
 	assert.equal(await status({ photos: ['someone-else/1.jpg'] }), 400);
 	assert.equal(await status({ tag_photos: [one] }), 400);
@@ -140,7 +153,7 @@ test('refuses a product without both kinds of photo or with ones it does not own
 test('an item can be removed until it is processed, and keeps its photos', async () => {
 	const db = mockDb();
 	const [one, tag] = await upload(db, 2);
-	await saveDrop({ db, key: KEY, body: { id: ID, photos: [one], tag_photos: [tag] } });
+	await saveDrop({ db, key: KEY, body: { id: ID, price: '1', photos: [one], tag_photos: [tag] } });
 	const remove = () => removeDrop({ db, key: KEY, body: { id: ID } });
 
 	db.tables.photo_drops[0].status = 'done';

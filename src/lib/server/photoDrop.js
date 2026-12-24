@@ -1,6 +1,6 @@
 /**
  * Photo drop: someone without a login opens a private link and sends in
- * photos of a product and of the tag that shows its ID and price. Nothing here
+ * photos of a product and of the tag that shows its ID, and a price. Nothing here
  * reaches the store; the items wait in /admin/photo-inbox.
  *
  * The key in the link is the only thing that gives access, so every function
@@ -11,6 +11,7 @@
 export const BUCKET = 'photo-drops';
 export const MAX_PHOTOS = 12;
 export const MAX_TAG_PHOTOS = 3;
+const MAX_PRICE = 100_000;
 /** Vercel refuses request bodies over 4.5 MB, so stay under that. */
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const SIGNED_URL_SECONDS = 60 * 60;
@@ -21,7 +22,7 @@ const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'web
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** @typedef {{ status: number, body: Record<string, any> }} Result */
-/** @typedef {{ id: string, photos: string[], tag_photos: string[], status: string, created_at: string }} Drop */
+/** @typedef {{ id: string, price: number, photos: string[], tag_photos: string[], status: string, created_at: string }} Drop */
 
 /** @param {number} status @param {string} error @returns {Result} */
 const refuse = (status, error) => ({ status, body: { error } });
@@ -34,6 +35,18 @@ export function newKey() {
 	return btoa(String.fromCharCode(...bytes))
 		.replaceAll('+', '-')
 		.replaceAll('/', '_');
+}
+
+/**
+ * Reads a price as people type it: "$1,299.50", "450".
+ * @param {unknown} raw
+ * @returns {number | null} Dollars, or null if it isn't a usable price.
+ */
+export function parsePrice(raw) {
+	const text = String(raw ?? '').replace(/[$\s]/g, '');
+	if (!/^(\d+|\d{1,3}(,\d{3})+)?(\.\d{1,2})?$/.test(text)) return null;
+	const price = Number(text.replaceAll(',', ''));
+	return price > 0 && price <= MAX_PRICE ? price : null;
 }
 
 /**
@@ -101,10 +114,14 @@ export async function saveDrop({ db, key, body }) {
 		return refuse(400, 'Add at least one photo of the product.');
 	}
 	if (!Array.isArray(tag_photos) || tag_photos.length === 0) {
-		return refuse(400, 'Add a photo of the ID and price.');
+		return refuse(400, 'Add a photo of the ID.');
 	}
 	if (photos.length > MAX_PHOTOS || tag_photos.length > MAX_TAG_PHOTOS) {
 		return refuse(400, 'Too many photos for one product.');
+	}
+	const price = parsePrice(body.price);
+	if (price === null) {
+		return refuse(400, 'Enter the price as a number, such as 450 or 1299.99.');
 	}
 
 	const { data: stored, error: listError } = await db.storage.from(BUCKET).list(id);
@@ -118,7 +135,7 @@ export async function saveDrop({ db, key, body }) {
 		return refuse(400, 'Some photos did not upload. Try again.');
 	}
 
-	const { error } = await db.from('photo_drops').insert({ id, photos, tag_photos });
+	const { error } = await db.from('photo_drops').insert({ id, price, photos, tag_photos });
 	if (error && error.code !== '23505') {
 		console.error('Photo drop insert failed:', error.message);
 		return refuse(500, TRY_AGAIN);
@@ -160,7 +177,7 @@ export async function removeDrop({ db, key, body }) {
 export async function listDrops(db, status) {
 	const { data, error } = await db
 		.from('photo_drops')
-		.select('id, photos, tag_photos, status, created_at')
+		.select('id, price, photos, tag_photos, status, created_at')
 		.eq('status', status)
 		.order('created_at', { ascending: false })
 		.limit(LIST_LIMIT);
@@ -181,6 +198,7 @@ export async function listDrops(db, status) {
 	}
 	return drops.map((d) => ({
 		...d,
+		price: Number(d.price),
 		urls: d.photos.flatMap((p) => urls.get(p) ?? []),
 		tagUrls: d.tag_photos.flatMap((p) => urls.get(p) ?? [])
 	}));

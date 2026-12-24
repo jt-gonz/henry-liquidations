@@ -1,10 +1,11 @@
-<!-- Private page for sending in photos of a product and its tag. No login. -->
+<!-- Private page for sending in photos of a product and its ID, with a price. No login. -->
 <script>
 	import { tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import ImageManager from '$lib/components/admin/ImageManager.svelte';
 	import Notice from '$lib/components/admin/Notice.svelte';
-	import { panel, primaryButton, dangerButton } from '$lib/components/admin/styles.js';
+	import { panel, field, primaryButton, dangerButton } from '$lib/components/admin/styles.js';
+	import { formatPrice } from '$lib/utils/price.js';
 
 	let { data } = $props();
 
@@ -12,6 +13,7 @@
 	let photos = $state([]);
 	/** @type {any[]} */
 	let tagPhotos = $state([]);
+	let price = $state('');
 
 	let progress = $state('');
 	let problem = $state('');
@@ -65,7 +67,7 @@
 		added = false;
 		problem = '';
 		if (photos.length === 0) problem = 'Add at least one photo of the product.';
-		else if (tagPhotos.length === 0) problem = 'Add a photo of the ID and price.';
+		else if (tagPhotos.length === 0) problem = 'Add a photo of the ID.';
 		if (problem) return;
 
 		id ||= crypto.randomUUID();
@@ -84,6 +86,7 @@
 			progress = 'Saving';
 			await sendJson('POST', {
 				id,
+				price,
 				photos: photos.map((p) => sent[p.id]),
 				tag_photos: tagPhotos.map((p) => sent[p.id])
 			});
@@ -96,6 +99,7 @@
 		for (const photo of all) URL.revokeObjectURL(photo.url);
 		photos = [];
 		tagPhotos = [];
+		price = '';
 		id = '';
 		sent = {};
 		progress = '';
@@ -163,9 +167,20 @@
 				<ImageManager bind:items={photos} />
 			</section>
 			<section>
-				<h2 class="mb-2 text-lg font-bold">Photo of the ID and price</h2>
+				<h2 class="mb-2 text-lg font-bold">Photo of the ID</h2>
 				<ImageManager bind:items={tagPhotos} maxImages={3} ordered={false} />
 			</section>
+			<div>
+				<label for="price" class="text-lg font-bold">Price in dollars</label>
+				<input
+					id="price"
+					bind:value={price}
+					required
+					inputmode="decimal"
+					autocomplete="off"
+					class="{field} mt-2"
+				/>
+			</div>
 			{#if problem}
 				<Notice tone="error" class="!mb-0">{problem}</Notice>
 			{/if}
@@ -190,9 +205,11 @@
 			{#each data.drops as drop (drop.id)}
 				<li class="flex flex-wrap items-center gap-3 py-3">
 					{@render thumbnail(drop.urls[0], 'Product')}
-					{@render thumbnail(drop.tagUrls[0], 'ID and price')}
+					{@render thumbnail(drop.tagUrls[0], 'ID')}
 					<p class="min-w-0 flex-1 text-sm text-brand-mid-text">
-						{when(drop.created_at)}<br />
+						<span class="text-base font-semibold text-brand-dark">{formatPrice(drop.price)}</span>
+						<br />
+						{when(drop.created_at)},
 						{drop.photos.length}
 						{drop.photos.length === 1 ? 'photo' : 'photos'}
 					</p>

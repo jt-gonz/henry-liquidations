@@ -13,6 +13,8 @@
 		outlineButton
 	} from '$lib/components/admin/styles.js';
 
+	import { formatPrice } from '$lib/utils/price.js';
+
 	let { data, form } = $props();
 	let copied = $state(false);
 
@@ -142,7 +144,10 @@
 				{#each data.drops as drop (drop.id)}
 					<li class={panel}>
 						<div class="flex flex-wrap items-start justify-between gap-3">
-							<h2 class="text-lg font-bold">Added {when(drop.created_at)}</h2>
+							<div>
+								<h2 class="text-lg font-bold tabular-nums">{formatPrice(drop.price)}</h2>
+								<p class="text-sm text-brand-mid-text">Added {when(drop.created_at)}</p>
+							</div>
 							<div class="flex flex-wrap gap-2">
 								{#if data.view === 'new'}
 									{@render move(drop, 'removed', 'Remove')}
@@ -153,7 +158,7 @@
 							</div>
 						</div>
 						{@render gallery('Product', drop.urls)}
-						{@render gallery('ID and price', drop.tagUrls)}
+						{@render gallery('ID', drop.tagUrls)}
 					</li>
 				{/each}
 			</ul>
