@@ -17,10 +17,10 @@ alter table public.photo_drop_links enable row level security;
 
 create table if not exists public.photo_drops (
   id uuid primary key,
-  item_code text not null check (length(item_code) between 1 and 60),
-  price numeric not null check (price > 0),
   -- Paths in the photo-drops bucket, main photo first.
   photos text[] not null check (cardinality(photos) between 1 and 12),
+  -- Photos of the tag, where the ID and price can be read.
+  tag_photos text[] not null check (cardinality(tag_photos) between 1 and 3),
   status text not null default 'new' check (status in ('new', 'done', 'removed')),
   created_at timestamptz not null default now()
 );

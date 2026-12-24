@@ -15,6 +15,6 @@ export async function load({ params, setHeaders }) {
 	}
 	return {
 		key: params.key,
-		drops: await listDrops(supabaseAdmin, 'new', { mainPhotoOnly: true })
+		drops: await listDrops(supabaseAdmin, 'new')
 	};
 }

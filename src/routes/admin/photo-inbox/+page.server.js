@@ -15,23 +15,10 @@ export async function load({ url }) {
 			listDrops(supabaseAdmin, view)
 		]);
 
-		// Items whose ID matches a store product, so it's clear which are new.
-		/** @type {Record<string, { id: string, name: string, price: number }>} */
-		const inStore = {};
-		const codes = [...new Set(drops.flatMap((d) => [d.item_code, d.item_code.toUpperCase()]))];
-		if (codes.length > 0) {
-			const { data, error } = await supabaseAdmin
-				.from('products')
-				.select('id, name, price, item_code')
-				.in('item_code', codes);
-			if (error) console.error('Failed to match product IDs:', error.message);
-			for (const p of /** @type {any[]} */ (data ?? [])) inStore[p.item_code.toUpperCase()] = p;
-		}
-
 		return {
 			view,
 			link: key ? `${url.origin}/add-photos/${key}` : null,
-			drops: drops.map((d) => ({ ...d, match: inStore[d.item_code.toUpperCase()] ?? null })),
+			drops,
 			loadError: false
 		};
 	} catch (e) {

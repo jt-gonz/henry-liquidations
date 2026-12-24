@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import { supabaseAdmin } from '$lib/server/supabase.js';
-import { changeDrop, saveDrop } from '$lib/server/photoDrop.js';
+import { removeDrop, saveDrop } from '$lib/server/photoDrop.js';
 
 /**
- * POST saves a product whose photos are already uploaded; PATCH fixes or
- * removes one. The key from the private link is checked in photoDrop.js.
+ * POST saves a product whose photos are already uploaded; DELETE takes one off
+ * the list. The key from the private link is checked in photoDrop.js.
  *
  * @param {typeof saveDrop} action
  * @returns {import('./$types').RequestHandler}
@@ -19,4 +19,4 @@ const handler =
 	};
 
 export const POST = handler(saveDrop);
-export const PATCH = handler(changeDrop);
+export const DELETE = handler(removeDrop);

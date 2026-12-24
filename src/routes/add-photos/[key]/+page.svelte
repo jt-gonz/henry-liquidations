@@ -1,29 +1,21 @@
-<!-- Private page for sending in product photos with an ID and a price. No login. -->
+<!-- Private page for sending in photos of a product and its tag. No login. -->
 <script>
 	import { tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import ImageManager from '$lib/components/admin/ImageManager.svelte';
 	import Notice from '$lib/components/admin/Notice.svelte';
-	import {
-		panel,
-		label,
-		field,
-		primaryButton,
-		outlineButton,
-		dangerButton
-	} from '$lib/components/admin/styles.js';
-	import { formatPrice } from '$lib/utils/price.js';
+	import { panel, primaryButton, dangerButton } from '$lib/components/admin/styles.js';
 
 	let { data } = $props();
 
 	/** @type {any[]} */
 	let photos = $state([]);
-	let itemCode = $state('');
-	let price = $state('');
+	/** @type {any[]} */
+	let tagPhotos = $state([]);
 
 	let progress = $state('');
 	let problem = $state('');
-	let savedCode = $state('');
+	let added = $state(false);
 	/** @type {HTMLElement | undefined} */
 	let top = $state();
 
@@ -33,12 +25,9 @@
 	/** @type {Record<string, string>} Photo id to stored path. */
 	let sent = {};
 
-	let preparing = $derived(photos.some((p) => p.compressing));
+	let preparing = $derived([...photos, ...tagPhotos].some((p) => p.compressing));
 
-	let editing = $state('');
-	let editCode = $state('');
-	let editPrice = $state('');
-	let changing = $state(false);
+	let removing = $state('');
 	let listProblem = $state('');
 
 	/**
@@ -70,20 +59,21 @@
 		});
 
 	/** @param {SubmitEvent} event */
-	async function save(event) {
+	async function add(event) {
 		event.preventDefault();
 		if (progress) return;
+		added = false;
 		problem = '';
-		savedCode = '';
-		if (photos.length === 0) {
-			problem = 'Add at least one photo.';
-			return;
-		}
+		if (photos.length === 0) problem = 'Add at least one photo of the product.';
+		else if (tagPhotos.length === 0) problem = 'Add a photo of the ID and price.';
+		if (problem) return;
+
 		id ||= crypto.randomUUID();
+		const all = [...photos, ...tagPhotos];
 		try {
-			for (const [index, photo] of photos.entries()) {
+			for (const [index, photo] of all.entries()) {
 				if (sent[photo.id]) continue;
-				progress = `Sending photo ${index + 1} of ${photos.length}`;
+				progress = `Sending photo ${index + 1} of ${all.length}`;
 				const { path } = await send(`/api/photo-drop/photo?item=${id}`, {
 					method: 'PUT',
 					headers: { 'content-type': photo.file.type },
@@ -94,9 +84,8 @@
 			progress = 'Saving';
 			await sendJson('POST', {
 				id,
-				item_code: itemCode,
-				price,
-				photos: photos.map((p) => sent[p.id])
+				photos: photos.map((p) => sent[p.id]),
+				tag_photos: tagPhotos.map((p) => sent[p.id])
 			});
 		} catch (e) {
 			problem = /** @type {Error} */ (e).message;
@@ -104,40 +93,41 @@
 			return;
 		}
 
-		savedCode = itemCode.trim();
-		for (const photo of photos) URL.revokeObjectURL(photo.url);
+		for (const photo of all) URL.revokeObjectURL(photo.url);
 		photos = [];
-		itemCode = '';
-		price = '';
+		tagPhotos = [];
 		id = '';
 		sent = {};
 		progress = '';
+		added = true;
 		await tick();
 		top?.scrollIntoView({ block: 'start' });
 		await invalidateAll();
 	}
 
-	/** @param {any} drop */
-	function startEdit(drop) {
-		editing = drop.id;
-		editCode = drop.item_code;
-		editPrice = String(drop.price);
-		listProblem = '';
-	}
-
-	/** @param {object} body */
-	async function change(body) {
-		changing = true;
+	/** @param {string} dropId */
+	async function remove(dropId) {
+		if (!confirm('Remove this product?')) return;
+		removing = dropId;
 		listProblem = '';
 		try {
-			await sendJson('PATCH', { id: editing, ...body });
+			await sendJson('DELETE', { id: dropId });
 			await invalidateAll();
-			editing = '';
 		} catch (e) {
 			listProblem = /** @type {Error} */ (e).message;
 		}
-		changing = false;
+		removing = '';
 	}
+
+	/** @param {string} iso */
+	const when = (iso) =>
+		new Date(iso).toLocaleString('en-US', {
+			month: 'short',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit',
+			timeZone: 'America/Indiana/Indianapolis'
+		});
 </script>
 
 <svelte:head>
@@ -147,147 +137,72 @@
 
 <svelte:window
 	onbeforeunload={(e) => {
-		if (photos.length > 0) e.preventDefault();
+		if (photos.length + tagPhotos.length > 0) e.preventDefault();
 	}}
 />
+
+{#snippet thumbnail(/** @type {string | undefined} */ url, /** @type {string} */ alt)}
+	<div class="h-16 w-16 shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-brand-bg">
+		{#if url}
+			<img src={url} {alt} loading="lazy" class="h-full w-full object-cover" />
+		{/if}
+	</div>
+{/snippet}
 
 <div bind:this={top} class="mx-auto max-w-2xl px-4 py-6 sm:px-6">
 	<h1 class="mb-5 text-3xl font-extrabold">Add a product</h1>
 
-	{#if savedCode}
-		<Notice tone="success">{savedCode} is saved. You can add the next one.</Notice>
+	{#if added}
+		<Notice tone="success">Product added. You can start the next one.</Notice>
 	{/if}
 
-	<form onsubmit={save} class={panel}>
-		<fieldset disabled={!!progress} class="grid gap-5">
-			<div>
-				<p class="{label} mb-1.5">Photos</p>
+	<form onsubmit={add} class={panel}>
+		<fieldset disabled={!!progress} class="grid gap-6">
+			<section>
+				<h2 class="mb-2 text-lg font-bold">Product photos</h2>
 				<ImageManager bind:items={photos} />
-			</div>
-			<div class="grid gap-5 sm:grid-cols-2">
-				<div>
-					<label for="item-code" class={label}>Product ID</label>
-					<input
-						id="item-code"
-						bind:value={itemCode}
-						required
-						maxlength="60"
-						autocomplete="off"
-						autocapitalize="characters"
-						autocorrect="off"
-						spellcheck="false"
-						class="{field} mt-1.5"
-					/>
-				</div>
-				<div>
-					<label for="price" class={label}>Price in dollars</label>
-					<input
-						id="price"
-						bind:value={price}
-						required
-						inputmode="decimal"
-						autocomplete="off"
-						class="{field} mt-1.5"
-					/>
-				</div>
-			</div>
+			</section>
+			<section>
+				<h2 class="mb-2 text-lg font-bold">Photo of the ID and price</h2>
+				<ImageManager bind:items={tagPhotos} maxImages={3} ordered={false} />
+			</section>
 			{#if problem}
 				<Notice tone="error" class="!mb-0">{problem}</Notice>
 			{/if}
 			<button type="submit" disabled={preparing} class="{primaryButton} min-h-12 w-full">
-				{progress || (preparing ? 'Preparing photos' : 'Save product')}
+				{progress || (preparing ? 'Preparing photos' : 'Add product')}
 			</button>
 		</fieldset>
 		<p class="sr-only" role="status">{progress}</p>
 	</form>
 
 	<h2 class="mt-8 mb-3 text-lg font-bold">
-		Saved so far
+		Added so far
 		<span class="font-normal text-brand-mid-text tabular-nums">({data.drops.length})</span>
 	</h2>
+	{#if listProblem}
+		<Notice tone="error">{listProblem}</Notice>
+	{/if}
 	{#if data.drops.length === 0}
-		<p class="text-brand-mid-text">Products you save will show here.</p>
+		<p class="text-brand-mid-text">Products you add will show here.</p>
 	{:else}
 		<ul class="divide-y divide-brand-light border-y border-brand-light">
 			{#each data.drops as drop (drop.id)}
-				<li class="py-3">
-					<div class="flex items-center gap-3">
-						<div class="h-16 w-16 shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-brand-bg">
-							{#if drop.urls[0]}
-								<img src={drop.urls[0]} alt="" loading="lazy" class="h-full w-full object-cover" />
-							{/if}
-						</div>
-						<div class="min-w-0 flex-1">
-							<p class="font-semibold break-words">{drop.item_code}</p>
-							<p class="text-sm text-brand-mid-text">
-								{formatPrice(drop.price)}, {drop.photos.length}
-								{drop.photos.length === 1 ? 'photo' : 'photos'}
-							</p>
-						</div>
-						{#if editing !== drop.id}
-							<button
-								type="button"
-								class={outlineButton}
-								disabled={changing}
-								aria-label="Edit {drop.item_code}"
-								onclick={() => startEdit(drop)}>Edit</button
-							>
-						{/if}
-					</div>
-					{#if editing === drop.id}
-						<form
-							class="mt-3 grid gap-3"
-							onsubmit={(e) => {
-								e.preventDefault();
-								change({ item_code: editCode, price: editPrice });
-							}}
-						>
-							<div class="grid grid-cols-2 gap-3">
-								<div>
-									<label for="edit-code" class={label}>Product ID</label>
-									<input
-										id="edit-code"
-										bind:value={editCode}
-										required
-										maxlength="60"
-										autocomplete="off"
-										class="{field} mt-1.5"
-									/>
-								</div>
-								<div>
-									<label for="edit-price" class={label}>Price in dollars</label>
-									<input
-										id="edit-price"
-										bind:value={editPrice}
-										required
-										inputmode="decimal"
-										autocomplete="off"
-										class="{field} mt-1.5"
-									/>
-								</div>
-							</div>
-							{#if listProblem}
-								<Notice tone="error" class="!mb-0">{listProblem}</Notice>
-							{/if}
-							<div class="flex flex-wrap gap-2">
-								<button type="submit" class={primaryButton} disabled={changing}>Save</button>
-								<button
-									type="button"
-									class={outlineButton}
-									disabled={changing}
-									onclick={() => (editing = '')}>Cancel</button
-								>
-								<button
-									type="button"
-									class="{dangerButton} ml-auto"
-									disabled={changing}
-									onclick={() => {
-										if (confirm(`Remove ${drop.item_code}?`)) change({ remove: true });
-									}}>Remove</button
-								>
-							</div>
-						</form>
-					{/if}
+				<li class="flex flex-wrap items-center gap-3 py-3">
+					{@render thumbnail(drop.urls[0], 'Product')}
+					{@render thumbnail(drop.tagUrls[0], 'ID and price')}
+					<p class="min-w-0 flex-1 text-sm text-brand-mid-text">
+						{when(drop.created_at)}<br />
+						{drop.photos.length}
+						{drop.photos.length === 1 ? 'photo' : 'photos'}
+					</p>
+					<button
+						type="button"
+						class={dangerButton}
+						disabled={!!removing}
+						aria-label="Remove the product added {when(drop.created_at)}"
+						onclick={() => remove(drop.id)}>Remove</button
+					>
 				</li>
 			{/each}
 		</ul>

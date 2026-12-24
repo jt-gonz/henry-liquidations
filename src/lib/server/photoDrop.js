@@ -1,7 +1,7 @@
 /**
  * Photo drop: someone without a login opens a private link and sends in
- * product photos with an ID and a price. Nothing here reaches the store; the
- * items wait in /admin/photo-inbox.
+ * photos of a product and of the tag that shows its ID and price. Nothing here
+ * reaches the store; the items wait in /admin/photo-inbox.
  *
  * The key in the link is the only thing that gives access, so every function
  * that a visitor can reach takes it and checks it first. The Supabase client is
@@ -10,9 +10,9 @@
 
 export const BUCKET = 'photo-drops';
 export const MAX_PHOTOS = 12;
+export const MAX_TAG_PHOTOS = 3;
 /** Vercel refuses request bodies over 4.5 MB, so stay under that. */
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
-const MAX_PRICE = 100_000;
 const SIGNED_URL_SECONDS = 60 * 60;
 const LIST_LIMIT = 1000;
 
@@ -21,7 +21,7 @@ const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'web
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** @typedef {{ status: number, body: Record<string, any> }} Result */
-/** @typedef {{ id: string, item_code: string, price: number, photos: string[], status: string, created_at: string }} Drop */
+/** @typedef {{ id: string, photos: string[], tag_photos: string[], status: string, created_at: string }} Drop */
 
 /** @param {number} status @param {string} error @returns {Result} */
 const refuse = (status, error) => ({ status, body: { error } });
@@ -34,31 +34,6 @@ export function newKey() {
 	return btoa(String.fromCharCode(...bytes))
 		.replaceAll('+', '-')
 		.replaceAll('/', '_');
-}
-
-/**
- * Reads a price as people type it: "$1,299.50", "450".
- * @param {unknown} raw
- * @returns {number | null} Dollars, or null if it isn't a usable price.
- */
-export function parsePrice(raw) {
-	const text = String(raw ?? '').replace(/[$\s]/g, '');
-	if (!/^(\d+|\d{1,3}(,\d{3})+)?(\.\d{1,2})?$/.test(text)) return null;
-	const price = Number(text.replaceAll(',', ''));
-	return price > 0 && price <= MAX_PRICE ? price : null;
-}
-
-/**
- * @param {any} body
- * @returns {{ error: string } | { item_code: string, price: number }}
- */
-function readDetails(body) {
-	const item_code = String(body?.item_code ?? '').trim();
-	if (!item_code) return { error: 'Enter the product ID.' };
-	if (item_code.length > 60) return { error: 'The product ID is too long.' };
-	const price = parsePrice(body?.price);
-	if (price === null) return { error: 'Enter the price as a number, such as 450 or 1299.99.' };
-	return { item_code, price };
 }
 
 /**
@@ -98,7 +73,8 @@ export async function savePhoto({ db, key, itemId, type, bytes }) {
 		return refuse(500, TRY_AGAIN);
 	}
 	// Twice the limit leaves room for a retry whose first answer got lost.
-	if (existing.length >= MAX_PHOTOS * 2) return refuse(400, 'Too many photos for one product.');
+	if (existing.length >= (MAX_PHOTOS + MAX_TAG_PHOTOS) * 2)
+		return refuse(400, 'Too many photos for one product.');
 
 	const path = `${itemId}/${crypto.randomUUID()}.${extension}`;
 	const { error } = await bucket.upload(path, bytes, { contentType: type });
@@ -119,12 +95,17 @@ export async function saveDrop({ db, key, body }) {
 	if (!(await isActiveKey(db, key))) return BAD_LINK;
 	const id = body?.id;
 	if (typeof id !== 'string' || !UUID.test(id)) return refuse(400, TRY_AGAIN);
-	const details = readDetails(body);
-	if ('error' in details) return refuse(400, details.error);
 
-	const photos = body.photos;
-	if (!Array.isArray(photos) || photos.length === 0) return refuse(400, 'Add at least one photo.');
-	if (photos.length > MAX_PHOTOS) return refuse(400, `Use ${MAX_PHOTOS} photos or fewer.`);
+	const { photos, tag_photos } = body;
+	if (!Array.isArray(photos) || photos.length === 0) {
+		return refuse(400, 'Add at least one photo of the product.');
+	}
+	if (!Array.isArray(tag_photos) || tag_photos.length === 0) {
+		return refuse(400, 'Add a photo of the ID and price.');
+	}
+	if (photos.length > MAX_PHOTOS || tag_photos.length > MAX_TAG_PHOTOS) {
+		return refuse(400, 'Too many photos for one product.');
+	}
 
 	const { data: stored, error: listError } = await db.storage.from(BUCKET).list(id);
 	if (listError) {
@@ -132,11 +113,12 @@ export async function saveDrop({ db, key, body }) {
 		return refuse(500, TRY_AGAIN);
 	}
 	const paths = new Set(stored.map((/** @type {{ name: string }} */ f) => `${id}/${f.name}`));
-	if (new Set(photos).size !== photos.length || !photos.every((p) => paths.has(p))) {
+	const all = [...photos, ...tag_photos];
+	if (new Set(all).size !== all.length || !all.every((p) => paths.has(p))) {
 		return refuse(400, 'Some photos did not upload. Try again.');
 	}
 
-	const { error } = await db.from('photo_drops').insert({ id, ...details, photos });
+	const { error } = await db.from('photo_drops').insert({ id, photos, tag_photos });
 	if (error && error.code !== '23505') {
 		console.error('Photo drop insert failed:', error.message);
 		return refuse(500, TRY_AGAIN);
@@ -145,34 +127,24 @@ export async function saveDrop({ db, key, body }) {
 }
 
 /**
- * Fixes the ID or price of an item, or takes it off the list. Only items that
- * haven't been processed can change, and a removed one keeps its photos so the
- * admin can bring it back.
+ * Takes an item off the list. Only items that haven't been processed can be
+ * removed, and the photos are kept so the admin can bring it back.
  * @param {{ db: any, key: string | null, body: any }} input
  * @returns {Promise<Result>}
  */
-export async function changeDrop({ db, key, body }) {
+export async function removeDrop({ db, key, body }) {
 	if (!(await isActiveKey(db, key))) return BAD_LINK;
 	const id = body?.id;
 	if (typeof id !== 'string' || !UUID.test(id)) return refuse(400, TRY_AGAIN);
 
-	/** @type {Record<string, any>} */
-	let patch;
-	if (body.remove === true) {
-		patch = { status: 'removed' };
-	} else {
-		const details = readDetails(body);
-		if ('error' in details) return refuse(400, details.error);
-		patch = details;
-	}
 	const { data, error } = await db
 		.from('photo_drops')
-		.update(patch)
+		.update({ status: 'removed' })
 		.eq('id', id)
 		.eq('status', 'new')
 		.select('id');
 	if (error) {
-		console.error('Photo drop change failed:', error.message);
+		console.error('Photo drop removal failed:', error.message);
 		return refuse(500, TRY_AGAIN);
 	}
 	if (data.length === 0) return refuse(409, 'This product was already processed.');
@@ -183,13 +155,12 @@ export async function changeDrop({ db, key, body }) {
  * Items with links to their photos that work for an hour, newest first.
  * @param {any} db
  * @param {string} status
- * @param {{ mainPhotoOnly?: boolean }} [options]
- * @returns {Promise<Array<Drop & { urls: string[] }>>}
+ * @returns {Promise<Array<Drop & { urls: string[], tagUrls: string[] }>>}
  */
-export async function listDrops(db, status, { mainPhotoOnly = false } = {}) {
+export async function listDrops(db, status) {
 	const { data, error } = await db
 		.from('photo_drops')
-		.select('id, item_code, price, photos, status, created_at')
+		.select('id, photos, tag_photos, status, created_at')
 		.eq('status', status)
 		.order('created_at', { ascending: false })
 		.limit(LIST_LIMIT);
@@ -197,7 +168,7 @@ export async function listDrops(db, status, { mainPhotoOnly = false } = {}) {
 
 	/** @type {Drop[]} */
 	const drops = data;
-	const wanted = drops.flatMap((d) => (mainPhotoOnly ? d.photos.slice(0, 1) : d.photos));
+	const wanted = drops.flatMap((d) => [...d.photos, ...d.tag_photos]);
 	/** @type {Map<string, string>} */
 	const urls = new Map();
 	if (wanted.length > 0) {
@@ -210,8 +181,8 @@ export async function listDrops(db, status, { mainPhotoOnly = false } = {}) {
 	}
 	return drops.map((d) => ({
 		...d,
-		price: Number(d.price),
-		urls: d.photos.flatMap((p) => urls.get(p) ?? [])
+		urls: d.photos.flatMap((p) => urls.get(p) ?? []),
+		tagUrls: d.tag_photos.flatMap((p) => urls.get(p) ?? [])
 	}));
 }
 

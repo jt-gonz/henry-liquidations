@@ -12,7 +12,6 @@
 		primaryButton,
 		outlineButton
 	} from '$lib/components/admin/styles.js';
-	import { formatPrice } from '$lib/utils/price.js';
 
 	let { data, form } = $props();
 	let copied = $state(false);
@@ -44,9 +43,27 @@
 		<button
 			type="submit"
 			class={status === 'done' ? primaryButton : outlineButton}
-			aria-label="{text}: {drop.item_code}">{text}</button
+			aria-label="{text}: {when(drop.created_at)}">{text}</button
 		>
 	</form>
+{/snippet}
+
+{#snippet gallery(/** @type {string} */ title, /** @type {string[]} */ urls)}
+	<h3 class="mt-4 mb-2 {label}">{title}</h3>
+	<ul class="flex gap-2 overflow-x-auto">
+		{#each urls as url, index (url)}
+			<li class="shrink-0">
+				<a href={url} target="_blank" rel="noopener noreferrer external">
+					<img
+						src={url}
+						alt="{title}, {index + 1} of {urls.length}"
+						loading="lazy"
+						class="h-32 w-32 rounded-[var(--radius-md)] bg-brand-bg object-cover"
+					/>
+				</a>
+			</li>
+		{/each}
+	</ul>
 {/snippet}
 
 <div class="px-4 py-6 sm:px-6 lg:px-8">
@@ -125,24 +142,7 @@
 				{#each data.drops as drop (drop.id)}
 					<li class={panel}>
 						<div class="flex flex-wrap items-start justify-between gap-3">
-							<div class="min-w-0">
-								<h2 class="text-lg font-bold break-words">{drop.item_code}</h2>
-								<p class="font-semibold text-brand-red tabular-nums">{formatPrice(drop.price)}</p>
-								<p class="mt-1 text-sm text-brand-mid-text">
-									Added {when(drop.created_at)}.
-									{#if drop.match}
-										Already in the store as
-										<a
-											href={resolve('/admin/edit/[id]', { id: drop.match.id })}
-											class="font-semibold text-brand-dark underline underline-offset-2"
-											>{drop.match.name}</a
-										>
-										for {formatPrice(drop.match.price)}.
-									{:else}
-										No store product has this ID.
-									{/if}
-								</p>
-							</div>
+							<h2 class="text-lg font-bold">Added {when(drop.created_at)}</h2>
 							<div class="flex flex-wrap gap-2">
 								{#if data.view === 'new'}
 									{@render move(drop, 'removed', 'Remove')}
@@ -152,20 +152,8 @@
 								{/if}
 							</div>
 						</div>
-						<ul class="mt-4 flex gap-2 overflow-x-auto">
-							{#each drop.urls as url, index (url)}
-								<li class="shrink-0">
-									<a href={url} target="_blank" rel="noopener noreferrer external">
-										<img
-											src={url}
-											alt="{drop.item_code}, {index + 1} of {drop.urls.length}"
-											loading="lazy"
-											class="h-32 w-32 rounded-[var(--radius-md)] bg-brand-bg object-cover"
-										/>
-									</a>
-								</li>
-							{/each}
-						</ul>
+						{@render gallery('Product', drop.urls)}
+						{@render gallery('ID and price', drop.tagUrls)}
 					</li>
 				{/each}
 			</ul>
