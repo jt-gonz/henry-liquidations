@@ -3,12 +3,27 @@
 	import { onMount } from 'svelte';
 	import { clearCart } from '$lib/stores/cart.js';
 	import { track } from '@vercel/analytics';
+	import { trackAd } from '$lib/ads.js';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 
+	let { data } = $props();
+
 	onMount(() => {
+		const { purchase } = data;
+
+		// Ad tags report the page address, so take the checkout session id out of
+		// it before they load. Not SvelteKit's replaceState: it throws this early.
+		const url = new URL(window.location.href);
+		if (url.searchParams.has('session_id')) {
+			url.searchParams.delete('session_id');
+			window.history.replaceState(window.history.state, '', url);
+		}
+
+		if (purchase) trackAd((ads) => ads.purchase(purchase));
+
 		// Track successful purchase
 		track('purchase_completed', {
 			timestamp: new Date().toISOString()

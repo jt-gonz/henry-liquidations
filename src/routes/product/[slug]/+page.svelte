@@ -9,6 +9,7 @@
 	import { addToCart } from '$lib/stores/cart.js';
 	import { getColorName } from '$lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
+	import { trackAd } from '$lib/ads.js';
 	import { replaceState, goto } from '$app/navigation';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
@@ -302,6 +303,8 @@
 				category: categoryLabel,
 				in_stock: product.in_stock
 			});
+			const item = { id: product.id, name: product.name, price: Number(product.price) };
+			trackAd((ads) => ads.viewItem(item));
 		}
 	});
 
@@ -430,6 +433,9 @@
 			category: categoryLabel,
 			color: selectedColor ?? 'none'
 		});
+		trackAd((ads) =>
+			ads.addToCart({ id: product.id, name: product.name, price: Number(product.price) })
+		);
 
 		addedKey = cartKey;
 	}

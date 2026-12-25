@@ -14,6 +14,8 @@
 	import { activeHoliday } from '$lib/constants/seasonal.js';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import { page } from '$app/stores';
+	import { afterNavigate } from '$app/navigation';
+	import { trackAd } from '$lib/ads.js';
 	import {
 		OPENING_HOURS_SPEC,
 		holidayHoursStatus,
@@ -31,6 +33,10 @@
 	});
 
 	let { children } = $props();
+
+	// Google Ads and Meta Pixel page views. Off until their ids are set, and
+	// never on private pages (see $lib/ads.js).
+	afterNavigate(() => trackAd((ads) => ads.pageView()));
 
 	// Admin is an internal tool, not a marketing page — the full storefront
 	// footer (About Us blurb, contact info, etc.) is unnecessary scroll
