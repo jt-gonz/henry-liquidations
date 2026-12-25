@@ -92,3 +92,27 @@ test('only paid orders are reported, before tax', async () => {
 	assert.equal(await getPurchaseSummary('junk', stripeWith(paid)), null);
 	assert.equal(await getPurchaseSummary(null, stripeWith(paid)), null);
 });
+
+test('a slow Stripe cannot hold up the confirmation page', async () => {
+	/** @type {any} */
+	let options;
+	const stripe = {
+		checkout: {
+			sessions: {
+				retrieve: async (/** @type {any[]} */ ...args) => {
+					options = args[2];
+					throw new Error('timed out');
+				}
+			}
+		}
+	};
+	const original = console.error;
+	console.error = () => {};
+	try {
+		assert.equal(await getPurchaseSummary('cs_live_a', stripe), null);
+	} finally {
+		console.error = original;
+	}
+	assert.ok(options.timeout <= 5000);
+	assert.equal(options.maxNetworkRetries, 0);
+});

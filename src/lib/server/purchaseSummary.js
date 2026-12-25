@@ -1,15 +1,22 @@
+/** Ad tracking must not hold up the order confirmation page. */
+const STRIPE_TIMEOUT_MS = 3000;
+
 /**
  * What the ad networks need to know about a paid order: a reference, the
  * amount before tax, and the currency. No customer details.
  *
  * @param {string | null} sessionId
- * @param {{ checkout: { sessions: { retrieve: (id: string) => Promise<any> } } }} stripe
+ * @param {{ checkout: { sessions: { retrieve: (id: string, params: any, options: any) => Promise<any> } } }} stripe
  * @returns {Promise<{ id: string, value: number, currency: string } | null>}
  */
 export async function getPurchaseSummary(sessionId, stripe) {
 	if (!sessionId || !/^cs_(live|test)_[A-Za-z0-9]+$/.test(sessionId)) return null;
 	try {
-		const session = await stripe.checkout.sessions.retrieve(sessionId);
+		const session = await stripe.checkout.sessions.retrieve(
+			sessionId,
+			{},
+			{ timeout: STRIPE_TIMEOUT_MS, maxNetworkRetries: 0 }
+		);
 		if (session.payment_status !== 'paid') return null;
 		const cents = (session.amount_total ?? 0) - (session.total_details?.amount_tax ?? 0);
 		return {
