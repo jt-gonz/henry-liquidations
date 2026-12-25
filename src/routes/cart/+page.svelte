@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { getColorName } from '$lib/constants/colors.js';
 	import { track } from '@vercel/analytics';
+	import { trackAd } from '$lib/ads.js';
 	import Button from '$lib/components/ui/Button.svelte';
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
 	import { formatPrice } from '$lib/utils/price.js';
@@ -303,6 +304,17 @@
 					}))
 				)
 			});
+
+			trackAd((ads) =>
+				ads.beginCheckout(
+					items.map((item) => ({
+						id: String(item.id),
+						name: item.name,
+						price: Number(item.price),
+						quantity: item.quantity
+					}))
+				)
+			);
 
 			const res = await fetch('/api/checkout', {
 				method: 'POST',

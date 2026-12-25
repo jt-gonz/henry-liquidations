@@ -3,12 +3,18 @@
 	import { onMount } from 'svelte';
 	import { clearCart } from '$lib/stores/cart.js';
 	import { track } from '@vercel/analytics';
+	import { trackAd } from '$lib/ads.js';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_ADDRESS, STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
 	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 
+	let { data } = $props();
+
 	onMount(() => {
+		const { purchase } = data;
+		if (purchase) trackAd((ads) => ads.purchase(purchase));
+
 		// Track successful purchase
 		track('purchase_completed', {
 			timestamp: new Date().toISOString()

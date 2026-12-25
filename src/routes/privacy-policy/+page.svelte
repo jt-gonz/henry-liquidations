@@ -27,12 +27,12 @@
 
 <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
 	<h1 class="text-3xl font-extrabold text-brand-dark sm:text-4xl">Privacy Policy</h1>
-	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> November 2026</p>
+	<p class="mt-3 text-sm text-gray-500"><strong>Last updated:</strong> December 2026</p>
 	<p class="mt-4 text-base leading-7 text-gray-600">
 		This page explains what information <strong class="text-brand-dark"
 			>Henry's Liquidation Store</strong
 		> collects when you visit or buy from us, why we collect it, and who we share it with. We don't sell
-		your information to anyone.
+		your information for money.
 	</p>
 
 	<div class="mt-10 space-y-10">
@@ -97,6 +97,15 @@
 						class="text-brand-mid-text underline hover:text-brand-dark">Vercel's Privacy Policy</a
 					>.
 				</li>
+				<li>
+					<strong class="text-brand-dark"
+						>Advertising measurement (Google Ads and Meta Pixel).</strong
+					>
+					When we advertise on Google, Facebook, or Instagram, these tools tell us whether an ad led to
+					a visit or an order. They receive the pages and products you view, what you add to your cart,
+					and the total and reference number of an order, along with standard browser details such as
+					your IP address. We don't send them your name, email, phone number, or address.
+				</li>
 			</ul>
 		</section>
 
@@ -107,7 +116,8 @@
 				We use a small number of cookies: one anonymous id (described above) that lets us count
 				unique visitors without identifying you, your shopping cart (stored in your browser, not on
 				our servers), and cookies set by Microsoft Clarity to recognize a return visit within the
-				same session. We don't use advertising or cross-site retargeting cookies.
+				same session. Google and Meta also set advertising cookies, which let them connect a visit
+				or order to one of our ads and may be used to show you our ads on their services.
 			</p>
 		</section>
 
@@ -128,17 +138,20 @@
 		<section>
 			<h2 class="text-xl font-bold text-brand-dark">5. Who We Share Information With</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				We share information only with the service providers that help us run the store, each bound
-				to use it only for that purpose:
+				We share information with the companies that help us run and advertise the store:
 			</p>
 			<ul class="mt-3 list-outside list-disc space-y-2 pl-5 text-base leading-7 text-gray-600">
 				<li><strong class="text-brand-dark">Stripe</strong> — payment processing</li>
 				<li><strong class="text-brand-dark">Supabase</strong> — our database host</li>
 				<li><strong class="text-brand-dark">Vercel</strong> — our web host</li>
 				<li><strong class="text-brand-dark">Microsoft Clarity</strong> — behavior analytics</li>
+				<li>
+					<strong class="text-brand-dark">Google and Meta</strong> — advertising and measuring our ads,
+					under their own privacy policies
+				</li>
 			</ul>
 			<p class="mt-3 text-base leading-7 text-gray-600">
-				We don't sell, rent, or trade your information to any third party for marketing purposes.
+				We don't sell or rent your name or contact details to anyone.
 			</p>
 		</section>
 
@@ -156,6 +169,10 @@
 					>Digital Advertising Alliance</a
 				>. If you'd like us to delete information we hold about you, contact us below and we'll take
 				care of it.
+			</p>
+			<p class="mt-3 text-base leading-7 text-gray-600">
+				To turn off the Google and Meta advertising tools on our site, use a browser or extension
+				that sends the Global Privacy Control signal. We honor it automatically.
 			</p>
 		</section>
 

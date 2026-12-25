@@ -1,6 +1,7 @@
 <script>
 	import { addToCart } from '$lib/stores/cart.js';
 	import { track } from '@vercel/analytics';
+	import { trackAd } from '$lib/ads.js';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import AdminProductControls from '$lib/components/admin/AdminProductControls.svelte';
@@ -146,6 +147,7 @@
 			color: colors?.[0] ?? 'none',
 			source: 'quick_add'
 		});
+		trackAd((ads) => ads.addToCart({ id, name, price: Number(price) }));
 
 		added = true;
 		setTimeout(() => {
