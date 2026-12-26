@@ -28,6 +28,10 @@ function pickPhoto(products, preferred) {
 	return pick ? (leadWithWholeSet(pick, { card: true }).image_url?.[0] ?? null) : null;
 }
 
+/** @param {any[]} products */
+const lowestPrice = (products) =>
+	products.length ? Math.min(...products.map((p) => Number(p.price))) : null;
+
 /**
  * Load quotes + product highlights for the home page.
  *
@@ -150,10 +154,10 @@ export async function load({ url }) {
 			bedrooms: pickPhoto(bedrooms ?? [], BEDROOM_PHOTOS),
 			livingRooms: pickPhoto(livingRooms ?? [], [])
 		},
-		washerDryerFrom: washerDryerStock.length
-			? Math.min(...washerDryerStock.map((p) => Number(p.price)))
-			: null,
+		washerDryerFrom: lowestPrice(washerDryerStock),
 		furnitureFrom: cheapestFurniture?.[0] ? Number(cheapestFurniture[0].price) : null,
+		/** @type {Record<string, number | null>} By shelf slug. */
+		shelfFrom: { refrigerators: lowestPrice(fridges), stoves: lowestPrice(stoves) },
 		washerDryers: withLabels(washerDryers),
 		kitchen: withLabels(kitchen),
 		newArrivals: withLabels(newArrivals),

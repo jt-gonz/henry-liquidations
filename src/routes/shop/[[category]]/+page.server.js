@@ -6,6 +6,7 @@ import {
 	buildProductQuery,
 	WASHER_DRYER_SLUG
 } from '$lib/server/productFilters.js';
+import { shelfBySearch, shelfBySlug } from '$lib/constants/shop.js';
 import { hasReliableImage, leadWithWholeSet } from '$lib/server/productImages.js';
 import { getActiveCategories } from '$lib/server/categories.js';
 import { runAfterResponse } from '$lib/server/background.js';
@@ -67,9 +68,10 @@ export async function load({ url, params, cookies }) {
 	// ── Resolve the category from the path segment ────────────
 	let categoryRow = null;
 	let washerDryer = false;
+	const shelf = shelfBySlug(params.category);
 	if (params.category === WASHER_DRYER_SLUG) {
 		washerDryer = true;
-	} else if (params.category) {
+	} else if (params.category && !shelf) {
 		categoryRow = categories.find((c) => c.slug === params.category) ?? null;
 
 		if (!categoryRow && params.category in LEGACY_CATEGORY_SLUGS) {
@@ -85,26 +87,40 @@ export async function load({ url, params, cookies }) {
 	const filters = parseProductFilters(url.searchParams);
 	filters.category = categoryRow?.value ?? '';
 	filters.washerDryer = washerDryer;
+	filters.shelf = shelf?.slug ?? '';
+
+	// /shop/appliances?search=refrigerator is the refrigerators page under
+	// another address (Google Ads sends people there), so it says so too.
+	const headingShelf =
+		shelf ?? (categoryRow?.value === 'APPLIANCES' ? shelfBySearch(filters.search) : null);
 
 	const { query, sortCol } = buildProductQuery(supabase, filters);
 	const { data, error: queryError, count } = await query.limit(PAGE_SIZE);
 
 	const categoryMap = new Map(categories.map((cat) => [cat.value, cat.label]));
 
-	/** @param {string | undefined} slug */
-	const seoMeta = (slug) => {
+	const seoMeta = () => {
+		if (headingShelf) {
+			return {
+				pageTitle: `${headingShelf.label} in Lafayette, IN | ${SITE_NAME}`,
+				pageDescription: headingShelf.description
+			};
+		}
 		if (categoryRow) {
 			return {
-				pageTitle: `${categoryRow.label} | ${SITE_NAME}`,
+				pageTitle:
+					categoryRow.value === 'APPLIANCES'
+						? `Used Appliances in Lafayette, IN | ${SITE_NAME}`
+						: `${categoryRow.label} | ${SITE_NAME}`,
 				pageDescription:
 					categoryRow.value === 'APPLIANCES'
-						? 'Fridges, stoves, washers and dryers at liquidation prices in Lafayette, IN.'
+						? 'Used and scratch and dent fridges, stoves, washers and dryers at liquidation prices in Lafayette, IN.'
 						: `Shop ${categoryRow.label} at liquidation prices.`
 			};
 		}
 		if (washerDryer) {
 			return {
-				pageTitle: `Washers & Dryers | ${SITE_NAME}`,
+				pageTitle: `Used Washers & Dryers in Lafayette, IN | ${SITE_NAME}`,
 				pageDescription:
 					'Used washers and dryers, fixed and inspected before sale, at liquidation prices in Lafayette, IN.'
 			};
@@ -116,8 +132,9 @@ export async function load({ url, params, cookies }) {
 		};
 	};
 
-	const { pageTitle, pageDescription } = seoMeta(params.category);
-	const canonicalUrl = `${url.origin}/shop${params.category ? '/' + params.category : ''}`;
+	const { pageTitle, pageDescription } = seoMeta();
+	const canonicalSlug = headingShelf?.slug ?? params.category;
+	const canonicalUrl = `${url.origin}/shop${canonicalSlug ? '/' + canonicalSlug : ''}`;
 
 	if (queryError) {
 		console.error('Shop page load error:', queryError.message);
@@ -129,6 +146,7 @@ export async function load({ url, params, cookies }) {
 			filters,
 			categorySlug: params.category ?? '',
 			categories,
+			heading: headingShelf?.label ?? null,
 			pageTitle,
 			pageDescription,
 			canonicalUrl
@@ -192,6 +210,7 @@ export async function load({ url, params, cookies }) {
 		filters,
 		categorySlug: params.category ?? '',
 		categories,
+		heading: headingShelf?.label ?? null,
 		pageTitle,
 		pageDescription,
 		canonicalUrl

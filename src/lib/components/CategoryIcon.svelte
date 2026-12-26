@@ -6,8 +6,8 @@
 	 * Keyed by `categories.value`, so every value in the supplier taxonomy
 	 * (supabase/migrations/021) has a glyph whether or not that category is
 	 * active yet — activating one in Admin must never leave a blank tile.
-	 * `washers-dryers` is the one non-taxonomy key: it's a saved filter over
-	 * Appliances, not a row in `categories`.
+	 * The lowercase keys (`washers-dryers`, `refrigerators`, `stoves`) are saved
+	 * filters over Appliances, not rows in `categories`.
 	 *
 	 * @type {{ category: string; class?: string }}
 	 */
@@ -35,7 +35,7 @@
 		<path d="M5 11V9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2" />
 		<path d="M3 11h18v6H3z" />
 		<path d="M6 17v2M18 17v2" />
-	{:else if category === 'APPLIANCES'}
+	{:else if category === 'APPLIANCES' || category === 'refrigerators'}
 		<!-- refrigerator -->
 		<rect x="5" y="2" width="14" height="20" rx="2" />
 		<path d="M5 10h14" />
@@ -96,6 +96,13 @@
 		<rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
 		<rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
 		<rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+	{:else if category === 'stoves'}
+		<!-- stove: control panel, oven door with handle and window -->
+		<rect x="4" y="3" width="16" height="18" rx="2" />
+		<path d="M4 8h16" />
+		<path d="M7.5 5.5h.01M12 5.5h.01M16.5 5.5h.01" />
+		<path d="M8 11h8" />
+		<rect x="7.5" y="13.5" width="9" height="4.5" rx="1" />
 	{:else if category === 'washers-dryers'}
 		<!-- washing machine -->
 		<rect x="4" y="2" width="16" height="20" rx="2" />

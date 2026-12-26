@@ -5,7 +5,7 @@
 	import Logo from '$lib/components/Logo.svelte';
 	import StoreStatus from '$lib/components/StoreStatus.svelte';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { BUILT_IN_SHELVES } from '$lib/constants/shop.js';
 
 	let itemCount = $derived($cart.reduce((sum, item) => sum + item.quantity, 0));
 	let path = $derived($page.url.pathname);
@@ -16,7 +16,7 @@
 
 	let links = $derived([
 		{ href: '/shop', label: 'Shop all' },
-		{ href: `/shop/${WASHER_DRYER_SLUG}`, label: 'Washers & Dryers' },
+		...BUILT_IN_SHELVES.map((s) => ({ href: `/shop/${s.slug}`, label: s.label })),
 		.../** @type {{ slug: string, label: string }[]} */ ($page.data?.navCategories ?? []).map(
 			(c) => ({ href: `/shop/${c.slug}`, label: c.label })
 		),

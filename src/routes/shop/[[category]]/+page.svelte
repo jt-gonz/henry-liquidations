@@ -16,7 +16,7 @@
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { APPLIANCE_SHELVES, BUILT_IN_SHELVES, WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
 	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { cardCondition } from '$lib/constants/condition.js';
@@ -67,6 +67,7 @@
 	let inStock = $state(data.filters?.inStock ?? 'true');
 	let searchQuery = $state(data.filters?.search ?? '');
 	let washerDryer = $state(data.filters?.washerDryer ?? false);
+	let shelf = $state(data.filters?.shelf ?? '');
 	let sortBy = $state(data.filters?.sort ?? 'newest');
 	let moreFiltersOpen = $state(false);
 
@@ -88,7 +89,8 @@
 
 	let currentCategoryLabel = $derived.by(() => {
 		if (washerDryer) return 'Washers & Dryers';
-		return categories.find((c) => c.value === selectedCategory)?.label ?? 'Shop all';
+		const shelfLabel = APPLIANCE_SHELVES.find((s) => s.slug === shelf)?.label;
+		return shelfLabel ?? categories.find((c) => c.value === selectedCategory)?.label ?? 'Shop all';
 	});
 
 	let breadcrumbJsonLd = $derived.by(() =>
@@ -149,6 +151,7 @@
 		inStock = data.filters?.inStock ?? 'true';
 		searchQuery = data.filters?.search ?? '';
 		washerDryer = data.filters?.washerDryer ?? false;
+		shelf = data.filters?.shelf ?? '';
 		sortBy = data.filters?.sort ?? 'newest';
 	});
 
@@ -254,6 +257,8 @@
 			const params = buildOtherParams();
 			if (washerDryer) {
 				params.set('washerDryer', 'true');
+			} else if (shelf) {
+				params.set('shelf', shelf);
 			} else if (selectedCategory) {
 				params.set('category', selectedCategory);
 			}
@@ -283,6 +288,7 @@
 			maxPrice !== '' ||
 			inStock !== 'true' ||
 			searchQuery !== '' ||
+			shelf !== '' ||
 			washerDryer
 	);
 
@@ -291,13 +297,14 @@
 		Boolean(
 			data.filters?.category ||
 			data.filters?.washerDryer ||
+			data.filters?.shelf ||
 			data.filters?.minPrice ||
 			data.filters?.maxPrice
 		)
 	);
 
 	/** With no fridge or stove listed, a search for one sends the shopper to the store. */
-	let notice = $derived(inStoreNotice(data.filters?.search, products));
+	let notice = $derived(inStoreNotice(data.filters?.search || data.filters?.shelf, products));
 
 	/** Only the filters tucked inside the "More filters" popover. */
 	let moreFiltersActiveCount = $derived(
@@ -402,14 +409,14 @@
 		<h1 class="text-3xl font-extrabold break-words sm:text-5xl">
 			{data.filters?.search && currentCategoryLabel === 'Shop all'
 				? `Results for “${data.filters.search}”`
-				: currentCategoryLabel}
+				: (data.heading ?? currentCategoryLabel)}
 		</h1>
 		{#if total > 0}
 			<p class="mt-2 text-brand-mid-text sm:text-lg">
 				{total}
 				{total === 1 ? 'listing' : 'listings'}{washerDryer
 					? '. Used, and fixed and inspected before sale.'
-					: selectedCategory === 'APPLIANCES'
+					: shelf || selectedCategory === 'APPLIANCES'
 						? '. Used and scratch and dent. Each listing says which.'
 						: ''}
 			</p>
@@ -588,12 +595,22 @@
 		<!-- Category pill rail — All first, then Washers & Dryers, our best-seller -->
 		<div class="relative -mx-4 sm:-mx-6 lg:-mx-8">
 			<div class="flex gap-2 overflow-x-auto px-4 pb-1 sm:px-6 lg:px-8">
-				<Chip label="All" active={!washerDryer && !selectedCategory} href={categoryHref('')}>
+				<Chip
+					label="All"
+					active={!washerDryer && !shelf && !selectedCategory}
+					href={categoryHref('')}
+				>
 					<CategoryIcon category="ALL" class="h-4 w-4 shrink-0" />
 				</Chip>
-				<Chip label="Washers & Dryers" active={washerDryer} href={categoryHref(WASHER_DRYER_SLUG)}>
-					<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
-				</Chip>
+				{#each BUILT_IN_SHELVES as s (s.slug)}
+					<Chip
+						label={s.label}
+						active={s.slug === (washerDryer ? WASHER_DRYER_SLUG : shelf)}
+						href={categoryHref(s.slug)}
+					>
+						<CategoryIcon category={s.slug} class="h-4 w-4 shrink-0" />
+					</Chip>
+				{/each}
 				{#each categories as cat (cat.id)}
 					<Chip
 						label={cat.label}
@@ -640,7 +657,7 @@
 	<div class="mt-6">
 		{#if products.length === 0}
 			<div class="flex flex-col items-center gap-5 py-10 text-center sm:py-16">
-				{#if data.filters?.search}
+				{#if data.filters?.search || notice}
 					<div class="max-w-md space-y-2">
 						{#if notice}
 							<h2 class="text-lg font-semibold text-brand-dark">
@@ -672,9 +689,11 @@
 						Or browse a category
 					</span>
 					<!-- Plain paths: carrying the search along would land on another empty page. -->
-					<Chip label="Washers & Dryers" href="/shop/{WASHER_DRYER_SLUG}">
-						<CategoryIcon category={WASHER_DRYER_SLUG} class="h-4 w-4 shrink-0" />
-					</Chip>
+					{#each BUILT_IN_SHELVES as s (s.slug)}
+						<Chip label={s.label} href="/shop/{s.slug}">
+							<CategoryIcon category={s.slug} class="h-4 w-4 shrink-0" />
+						</Chip>
+					{/each}
 					{#each categories as cat (cat.id)}
 						<Chip label={cat.label} href="/shop/{cat.slug}">
 							<CategoryIcon category={cat.value} class="h-4 w-4 shrink-0" />

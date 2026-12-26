@@ -7,13 +7,15 @@
 	import StoreStatus from '$lib/components/StoreStatus.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import PriceTag from '$lib/components/ui/PriceTag.svelte';
+	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
+	import { formatPrice } from '$lib/utils/price.js';
 	import { imageUrl, imageSrcset } from '$lib/utils/image.js';
 	import { hasRoomPhoto, listingFacts } from '$lib/utils/listingFacts.js';
 	import { DEFAULT_OG_IMAGE } from '$lib/constants/seo.js';
 	import { EXCHANGE_ONLY_LABEL } from '$lib/constants/policy.js';
 	import { cardCondition } from '$lib/constants/condition.js';
 	import { STORE_HOURS, openStatus } from '$lib/constants/hours.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { APPLIANCE_SHELVES, WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
 	import {
 		DELIVERY_LIMIT_MILES,
 		DELIVERY_TIERS,
@@ -205,6 +207,25 @@
 				</a>
 			{/each}
 		</div>
+		<!-- The most searched-for items, on the first screen: half of phone
+		     visitors never scroll as far as the fridges further down. -->
+		<div class="mt-3 grid grid-cols-2 gap-3 sm:mt-5 sm:gap-5">
+			{#each APPLIANCE_SHELVES as shelf (shelf.slug)}
+				{@const from = data.shelfFrom?.[shelf.slug]}
+				<a
+					href="/shop/{shelf.slug}"
+					class="flex min-h-14 items-center gap-2 rounded-[var(--radius-lg)] bg-white px-3 py-2 text-brand-dark hover:bg-brand-bg sm:gap-3 sm:px-5"
+				>
+					<CategoryIcon category={shelf.slug} class="h-6 w-6 shrink-0" />
+					<span class="min-w-0 leading-tight">
+						<span class="block font-extrabold sm:text-lg">{shelf.label}</span>
+						{#if from}
+							<span class="block text-sm text-brand-mid-text">From {formatPrice(from)}</span>
+						{/if}
+					</span>
+				</a>
+			{/each}
+		</div>
 	</div>
 </section>
 
@@ -228,7 +249,10 @@
 				<h2 id="kitchen-heading" class="text-3xl font-extrabold sm:text-4xl">
 					Fridges &amp; stoves in stock
 				</h2>
-				<a href={shopLink('appliances')} class={more}>See all appliances</a>
+				<div class="flex gap-x-5">
+					<a href="/shop/refrigerators" class={more}>See all refrigerators</a>
+					<a href="/shop/stoves" class={more}>See all stoves</a>
+				</div>
 			</div>
 			{@render productGrid(kitchen, 0, 'max-sm:[&>:nth-child(n+7)]:hidden')}
 		</section>

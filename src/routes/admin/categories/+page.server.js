@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { clearCategoriesCache } from '$lib/server/categories.js';
 import { supabase, supabaseAdmin } from '$lib/server/supabase.js';
 import { slugify } from '$lib/server/slugify.js';
-import { WASHER_DRYER_SLUG } from '$lib/server/productFilters.js';
+import { BUILT_IN_SHELVES } from '$lib/constants/shop.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load() {
@@ -42,11 +42,10 @@ export const actions = {
 		// Convert value to uppercase with underscores
 		const normalizedValue = value.toUpperCase().replace(/\s+/g, '_');
 
-		// "washers-dryers" is reserved for the synthetic Washers & Dryers
-		// filter (see WASHER_DRYER_SLUG) — it has no categories row, so a
-		// real category can't be created at that URL.
+		// Some /shop pages have no categories row (see BUILT_IN_SHELVES), so a
+		// real category can't be created at their URLs.
 		let slug = slugify(label);
-		if (slug === WASHER_DRYER_SLUG) slug = `${slug}-collection`;
+		if (BUILT_IN_SHELVES.some((s) => s.slug === slug)) slug = `${slug}-collection`;
 
 		const { error } = await /** @type {any} */ (supabaseAdmin)
 			.from('categories')
