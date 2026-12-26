@@ -1,11 +1,13 @@
-import { WASHER_DRYER_SLUG } from '../constants/shop.js';
+import { BUILT_IN_SHELVES, WASHER_DRYER_SLUG } from '../constants/shop.js';
 
 /** First match wins. */
 const RULES = [
 	{ slug: WASHER_DRYER_SLUG, words: ['washer', 'dryer', 'laundry'] },
 	{ slug: 'bedrooms', words: ['bed', 'bedroom', 'dresser', 'nightstand'] },
 	{ slug: 'living-rooms', words: ['sofa', 'sectional', 'recliner', 'loveseat', 'living'] },
-	{ slug: 'appliances', words: ['stove', 'range', 'fridge', 'refrigerator', 'appliance'] }
+	{ slug: 'refrigerators', words: ['fridge', 'refrigerator'] },
+	{ slug: 'stoves', words: ['stove', 'range', 'oven'] },
+	{ slug: 'appliances', words: ['appliance'] }
 ];
 
 /**
@@ -22,8 +24,9 @@ export function legacyShopPath(slug, liveSlugs) {
 		.flatMap((w) => [w, w.replace(/s$/, '')]);
 	const match = RULES.find((rule) => rule.words.some((w) => words.includes(w)));
 	if (!match) return '/shop';
-	// Washers & dryers has no category row; its page always exists.
-	if (match.slug !== WASHER_DRYER_SLUG && liveSlugs && !liveSlugs.includes(match.slug)) {
+	// Built-in shelves have no category row; their pages always exist.
+	const builtIn = BUILT_IN_SHELVES.some((s) => s.slug === match.slug);
+	if (!builtIn && liveSlugs && !liveSlugs.includes(match.slug)) {
 		return '/shop';
 	}
 	return `/shop/${match.slug}`;

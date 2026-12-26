@@ -1,3 +1,4 @@
+import { shelfBySlug } from '../constants/shop.js';
 import { parseSearchTerms } from './searchTerms.js';
 
 /**
@@ -29,7 +30,7 @@ export const WASHER_DRYER_FILTER = {
 // (sitemap.xml, admin/categories) — the canonical definition lives in
 // $lib/constants/shop.js since that path is also importable client-side,
 // unlike this $lib/server/ module.
-export { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+export { WASHER_DRYER_SLUG } from '../constants/shop.js';
 
 /**
  * Escapes a value for safe interpolation into a raw PostgREST `.or()`
@@ -55,10 +56,11 @@ export function parseProductFilters(searchParams) {
 	const inStock = searchParams.get('inStock') ?? 'true';
 	const search = searchParams.get('search')?.trim() ?? '';
 	const washerDryer = searchParams.get('washerDryer') === 'true';
+	const shelf = shelfBySlug(searchParams.get('shelf'))?.slug ?? '';
 	const sortParam = searchParams.get('sort') ?? 'newest';
 	const sort = SORT_OPTIONS[sortParam] ? sortParam : 'newest';
 
-	return { category, minPrice, maxPrice, inStock, search, washerDryer, sort };
+	return { category, minPrice, maxPrice, inStock, search, washerDryer, shelf, sort };
 }
 
 /**
@@ -71,7 +73,7 @@ export function parseProductFilters(searchParams) {
  * @param {import('@supabase/supabase-js').SupabaseClient} client
  * @param {{
  *   category?: string, minPrice?: string, maxPrice?: string,
- *   inStock?: string, search?: string, washerDryer?: boolean, sort?: string
+ *   inStock?: string, search?: string, washerDryer?: boolean, shelf?: string, sort?: string
  * }} filters
  * @param {{ select?: string, count?: boolean }} [options] Override the
  *   selected columns, or skip the exact total count (which makes Postgres
@@ -114,10 +116,16 @@ export function buildProductQuery(client, filters = {}, options = {}) {
 		query = query.eq('in_stock', false);
 	}
 
+	const shelf = shelfBySlug(filters.shelf);
 	if (filters.washerDryer) {
 		query = query
 			.eq('category', WASHER_DRYER_FILTER.category)
 			.or(WASHER_DRYER_FILTER.nameIlike.map((term) => `name.ilike.%${term}%`).join(','));
+	} else if (shelf) {
+		query = query
+			.eq('category', 'APPLIANCES')
+			.filter('name', 'imatch', shelf.pattern)
+			.not('name', 'ilike', '%microwave%');
 	} else if (filters.category) {
 		const cats = filters.category
 			.split(',')

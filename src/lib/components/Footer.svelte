@@ -2,7 +2,7 @@
 	import Logo from '$lib/components/Logo.svelte';
 	import HolidayHours from '$lib/components/seasonal/HolidayHours.svelte';
 	import { page } from '$app/stores';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { BUILT_IN_SHELVES } from '$lib/constants/shop.js';
 	import { STORE_HOURS } from '$lib/constants/hours.js';
 	import {
 		STORE_ADDRESS,
@@ -16,7 +16,7 @@
 
 	let shopLinks = $derived([
 		{ href: '/shop', label: 'Shop all' },
-		{ href: `/shop/${WASHER_DRYER_SLUG}`, label: 'Washers & Dryers' },
+		...BUILT_IN_SHELVES.map((s) => ({ href: `/shop/${s.slug}`, label: s.label })),
 		.../** @type {{ slug: string, label: string }[]} */ ($page.data?.navCategories ?? []).map(
 			(c) => ({ href: `/shop/${c.slug}`, label: c.label })
 		)

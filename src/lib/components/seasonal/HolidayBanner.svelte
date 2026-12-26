@@ -48,8 +48,19 @@
 				}
 	);
 
+	// Hides an already dismissed banner before the first paint. onMount alone
+	// drew it, then removed it, and the whole page jumped up.
+	let hideScript = $derived(
+		`<script>try{if(localStorage.getItem(${JSON.stringify(storageKey)})==='1')document.documentElement.dataset.bannerDismissed=''}catch(e){}</` +
+			'script>'
+	);
+
 	const BULBS = 48;
 </script>
+
+<svelte:head>
+	{@html hideScript}
+</svelte:head>
 
 {#if !dismissed}
 	<div class="holiday-banner {holiday}" role="region" aria-label="Holiday announcement">
@@ -91,6 +102,9 @@
 </div>
 
 <style>
+	:global(html[data-banner-dismissed]) .holiday-banner {
+		display: none;
+	}
 	.holiday-banner {
 		position: relative;
 		color: #fff;

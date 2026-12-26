@@ -5,7 +5,7 @@
 	import { formatPrice } from '$lib/utils/price.js';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { STORE_PHONE_DISPLAY, STORE_PHONE_TEL } from '$lib/constants/delivery.js';
-	import { WASHER_DRYER_SLUG } from '$lib/constants/shop.js';
+	import { BUILT_IN_SHELVES } from '$lib/constants/shop.js';
 	import { inStoreNotice } from '$lib/constants/inStoreAppliances.js';
 
 	/**
@@ -192,7 +192,7 @@
 						Call {STORE_PHONE_DISPLAY}
 					</Button>
 					<ul class="flex flex-wrap gap-2">
-						{#each [{ label: 'Washers & Dryers', slug: WASHER_DRYER_SLUG }, ...categories.filter((c) => c.slug)] as cat (cat.slug)}
+						{#each [...BUILT_IN_SHELVES, ...categories.filter((c) => c.slug)] as cat (cat.slug)}
 							<li>
 								<Button
 									variant="outline"

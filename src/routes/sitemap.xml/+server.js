@@ -1,5 +1,5 @@
 import { supabase } from '$lib/server/supabase.js';
-import { WASHER_DRYER_SLUG } from '$lib/server/productFilters.js';
+import { BUILT_IN_SHELVES } from '$lib/constants/shop.js';
 
 /** @param {string} path @param {string} [lastmod] */
 function urlEntry(path, lastmod) {
@@ -85,7 +85,7 @@ export async function GET({ url }) {
 
 	const categoryEntries = [
 		...(categories ?? []).map((c) => urlEntry(`${origin}/shop/${c.slug}`, newestProductDate)),
-		urlEntry(`${origin}/shop/${WASHER_DRYER_SLUG}`, newestProductDate)
+		...BUILT_IN_SHELVES.map((s) => urlEntry(`${origin}/shop/${s.slug}`, newestProductDate))
 	];
 
 	const productEntries = [...sets, ...products].map((p) =>
