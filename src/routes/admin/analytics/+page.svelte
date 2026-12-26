@@ -8,7 +8,7 @@
 
 	/** @type {any} */
 	let stats = $derived(/** @type {any} */ (data).stats);
-	/** @type {{ orders: number | null, low: number | null, sold: number | null }} */
+	/** @type {{ orders: number | null, chats: number | null, low: number | null, sold: number | null }} */
 	let counts = $derived(/** @type {any} */ (data).attention);
 
 	const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -40,6 +40,15 @@
 				many: 'orders to get ready or deliver',
 				note: 'Open an order and mark it done when it is finished.',
 				failed: 'Could not load the number of open orders.'
+			},
+			{
+				path: '/admin/chats',
+				query: '?view=waiting',
+				count: counts.chats,
+				one: 'chat customer who wants a person',
+				many: 'chat customers who want a person',
+				note: '',
+				failed: 'Could not load the number of waiting chats.'
 			},
 			{
 				path: '/admin/inventory',

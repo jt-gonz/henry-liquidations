@@ -32,6 +32,7 @@ export async function getReportStats(periodType, now = new Date()) {
  * @property {{ pageViews: number, pageViewsPrev: number, uniqueVisitors: number, uniqueVisitorsPrev: number, topPages: {path: string, count: number}[] }} traffic
  * @property {{ revenue: number, revenuePrev: number, orderCount: number, orderCountPrev: number, avgOrderValue: number, topProducts: {name: string, quantity: number, revenue: number}[] }} orders
  * @property {{ totalSearches: number, zeroResultCount: number, topSearches: {term: string, count: number}[], topZeroResultSearches: {term: string, count: number}[] }} search
+ * @property {import('$lib/server/chat/types.js').ChatStats} [chat] Added by the report cron, if it could be read.
  */
 
 /**

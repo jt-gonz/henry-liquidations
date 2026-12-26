@@ -38,10 +38,16 @@ function mockDb(answer) {
 
 /** @param {{ table: string, calls: any[][] }} q */
 const kind = (q) =>
-	q.table === 'orders' ? 'orders' : q.calls.some(([m]) => m === 'lte') ? 'low' : 'sold';
+	q.table === 'orders'
+		? 'orders'
+		: q.table === 'chat_conversations'
+			? 'chats'
+			: q.calls.some(([m]) => m === 'lte')
+				? 'low'
+				: 'sold';
 
 test('uses count-only queries, so the 1000 row limit does not apply', async () => {
-	const counts = { orders: 1500, low: 3, sold: 0 };
+	const counts = { orders: 1500, chats: 4, low: 3, sold: 0 };
 	const { db, queries } = mockDb((q) => ({ count: counts[kind(q)], error: null }));
 	assert.deepEqual(await getAttentionCounts(db), counts);
 	for (const q of queries) {
@@ -103,5 +109,5 @@ test('a failed count is null, not 0, and the others still load', async (t) => {
 		if (kind(q) === 'low') throw new Error('network');
 		return { count: 2, error: null };
 	});
-	assert.deepEqual(await getAttentionCounts(db), { orders: null, low: null, sold: 2 });
+	assert.deepEqual(await getAttentionCounts(db), { orders: null, chats: 2, low: null, sold: 2 });
 });

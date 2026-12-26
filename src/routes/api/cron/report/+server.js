@@ -4,6 +4,7 @@ import { supabaseAdmin } from '$lib/server/supabase.js';
 import { getReportStats } from '$lib/server/reportStats.js';
 import { toISODate } from '$lib/server/reportPeriods.js';
 import { renderReportEmail } from '$lib/server/reportEmail.js';
+import { chatStats } from '$lib/server/chat/conversations.js';
 import { deliverEmail, emailSettings } from '$lib/server/mailer.js';
 
 const SITE_NAME = "Henry's Liquidation Store";
@@ -59,6 +60,13 @@ export async function GET({ request, url }) {
 
 	const { bounds, metrics } = await getReportStats(period);
 
+	// The report is still worth sending without the chat numbers.
+	try {
+		metrics.chat = await chatStats(supabaseAdmin, bounds.start, bounds.end);
+	} catch (e) {
+		console.error(e);
+	}
+
 	const periodStartISO = toISODate(bounds.start);
 	const periodEndISO = toISODate(bounds.end);
 
@@ -77,7 +85,12 @@ export async function GET({ request, url }) {
 	}
 
 	try {
-		const html = renderReportEmail({ siteName: SITE_NAME, kind: bounds.kind, label: bounds.label, metrics });
+		const html = renderReportEmail({
+			siteName: SITE_NAME,
+			kind: bounds.kind,
+			label: bounds.label,
+			metrics
+		});
 		const subject = `${bounds.kind} report — ${SITE_NAME} — ${bounds.label}`;
 
 		await deliverEmail(settings, { to: env.REPORT_TO_EMAIL, subject, html });

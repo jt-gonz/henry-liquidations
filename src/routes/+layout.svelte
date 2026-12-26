@@ -9,6 +9,7 @@
 	import './layout.css';
 	import Navbar from '$lib/components/Navbar.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import ChatWidget from '$lib/components/chat/ChatWidget.svelte';
 	import AdminUndoToast from '$lib/components/admin/AdminUndoToast.svelte';
 	import HolidayBanner from '$lib/components/seasonal/HolidayBanner.svelte';
 	import { activeHoliday } from '$lib/constants/seasonal.js';
@@ -44,6 +45,11 @@
 	let isAdminRoute = $derived($page.url.pathname.startsWith('/admin'));
 	let isPhotoRoute = $derived(isPhotoLink($page.url.pathname));
 	let showFooter = $derived(!isAdminRoute && !isPhotoRoute);
+
+	// Customers only: not on the admin, sign-in or photo pages.
+	let showChat = $derived(
+		!!$page.data?.chatEnabled && !isAdminRoute && !isPhotoRoute && $page.url.pathname !== '/login'
+	);
 
 	// Christmas / New Year's theme — date-driven, storefront only.
 	// Switch off or preview in $lib/constants/seasonal.js.
@@ -136,5 +142,8 @@
 	{/if}
 	{#if showFooter}
 		<Footer />
+	{/if}
+	{#if showChat}
+		<ChatWidget />
 	{/if}
 </div>

@@ -13,7 +13,8 @@ const COLORS = {
 };
 
 /** @param {number} n */
-const money = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n) =>
+	`$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** @param {number} n */
 const count = (n) => Number(n).toLocaleString('en-US');
 
@@ -23,7 +24,8 @@ const count = (n) => Number(n).toLocaleString('en-US');
  */
 function deltaBadge(current, prev) {
 	const pct = percentChange(current, prev);
-	if (pct === null) return `<span style="color:${COLORS.mid};font-size:13px;">new this period</span>`;
+	if (pct === null)
+		return `<span style="color:${COLORS.mid};font-size:13px;">new this period</span>`;
 	const sign = pct >= 0 ? '+' : '';
 	const color = pct >= 0 ? COLORS.good : COLORS.bad;
 	return `<span style="color:${color};font-size:13px;font-weight:600;">${sign}${pct.toFixed(0)}% vs. prior period</span>`;
@@ -90,7 +92,8 @@ function statCell(label, value, deltaHtml) {
  */
 export function renderReportEmail({ siteName, kind, label, metrics }) {
 	const { traffic, orders, search } = metrics;
-	const conversionRate = traffic.uniqueVisitors > 0 ? (orders.orderCount / traffic.uniqueVisitors) * 100 : 0;
+	const conversionRate =
+		traffic.uniqueVisitors > 0 ? (orders.orderCount / traffic.uniqueVisitors) * 100 : 0;
 	const conversionRatePrev =
 		traffic.uniqueVisitorsPrev > 0 ? (orders.orderCountPrev / traffic.uniqueVisitorsPrev) * 100 : 0;
 
@@ -103,6 +106,22 @@ export function renderReportEmail({ siteName, kind, label, metrics }) {
 			${rankedList(search.topZeroResultSearches, 'term', 'count')}
 		</td></tr>`
 			: '';
+
+	const chat = metrics.chat;
+	const chatSection = chat?.chats
+		? `
+<tr><td style="padding:28px 0 0 0;">
+	<div style="font-size:15px;font-weight:700;color:${COLORS.dark};margin-bottom:4px;">Customer chats</div>
+	<p style="margin:0 0 10px 0;color:${COLORS.mid};font-size:13px;">${count(chat.chats)} ${chat.chats === 1 ? 'chat' : 'chats'}. ${count(chat.askedForPerson)} asked for a person.</p>
+	${rankedList(chat.topics.slice(0, 5), 'topic', 'count')}
+	${
+		chat.missingProducts.length
+			? `<div style="font-size:14px;font-weight:700;color:${COLORS.dark};margin:16px 0 4px 0;">Wanted in chat and not found</div>
+	${rankedList(chat.missingProducts.slice(0, 5), 'name', 'count')}`
+			: ''
+	}
+</td></tr>`
+		: '';
 
 	return `<!DOCTYPE html>
 <html>
@@ -152,6 +171,8 @@ export function renderReportEmail({ siteName, kind, label, metrics }) {
 </td></tr>
 
 ${zeroResultSection}
+
+${chatSection}
 
 <tr><td style="padding-top:36px;border-top:1px solid ${COLORS.light};margin-top:28px;">
 	<p style="margin:16px 0 0 0;color:${COLORS.mid};font-size:12px;">

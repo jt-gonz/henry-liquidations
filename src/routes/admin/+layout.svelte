@@ -34,6 +34,11 @@
 			icon: 'M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zM2 9v5a2 2 0 002 2h12a2 2 0 002-2V9H2zm3 3a1 1 0 011-1h4a1 1 0 110 2H6a1 1 0 01-1-1z'
 		},
 		{
+			href: '/admin/chats',
+			label: 'Chats',
+			icon: 'M4 3a2 2 0 00-2 2v8a2 2 0 002 2h2v3l4-3h6a2 2 0 002-2V5a2 2 0 00-2-2H4z'
+		},
+		{
 			href: '/admin/add',
 			label: 'Add product',
 			icon: 'M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z'

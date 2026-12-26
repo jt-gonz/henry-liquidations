@@ -49,6 +49,13 @@
 			<p class="mt-3 text-base leading-7 text-gray-600">
 				If you email or call us, we keep that correspondence to respond to your question or request.
 			</p>
+			<p class="mt-3 text-base leading-7 text-gray-600">
+				If you use the chat on our site, your messages are answered by an automated assistant, and
+				our staff can read them and join in. We save the conversation, the page you were on, whether
+				you opened your cart afterward, and the name, phone number, or email you choose to leave. We
+				use chats to help you and to see what customers ask about, and delete them 12 months after
+				the last message. Please don't share card numbers or other sensitive details in chat.
+			</p>
 		</section>
 
 		<!-- 2 -->
@@ -114,10 +121,11 @@
 			<h2 class="text-xl font-bold text-brand-dark">3. Cookies</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
 				We use a small number of cookies: one anonymous id (described above) that lets us count
-				unique visitors without identifying you, your shopping cart (stored in your browser, not on
-				our servers), and cookies set by Microsoft Clarity to recognize a return visit within the
-				same session. Google and Meta also set advertising cookies, which let them connect a visit
-				or order to one of our ads and may be used to show you our ads on their services.
+				unique visitors without identifying you, one that keeps your chat open for up to two days if
+				you use it, your shopping cart (stored in your browser, not on our servers), and cookies set
+				by Microsoft Clarity to recognize a return visit within the same session. Google and Meta
+				also set advertising cookies, which let them connect a visit or order to one of our ads and
+				may be used to show you our ads on their services.
 			</p>
 		</section>
 
@@ -144,6 +152,10 @@
 				<li><strong class="text-brand-dark">Stripe</strong> — payment processing</li>
 				<li><strong class="text-brand-dark">Supabase</strong> — our database host</li>
 				<li><strong class="text-brand-dark">Vercel</strong> — our web host</li>
+				<li>
+					<strong class="text-brand-dark">Anthropic</strong> — the AI service that writes the chat assistant's
+					answers and sorts finished chats by topic
+				</li>
 				<li><strong class="text-brand-dark">Microsoft Clarity</strong> — behavior analytics</li>
 				<li>
 					<strong class="text-brand-dark">Google and Meta</strong> — advertising and measuring our ads,

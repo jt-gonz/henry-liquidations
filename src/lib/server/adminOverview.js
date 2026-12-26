@@ -39,13 +39,13 @@ async function readCount(name, query) {
 
 /**
  * @param {any} db Service-role Supabase client.
- * @returns {Promise<{ orders: number | null, low: number | null, sold: number | null }>}
+ * @returns {Promise<{ orders: number | null, chats: number | null, low: number | null, sold: number | null }>}
  */
 export async function getAttentionCounts(db) {
 	/** @param {string} table */
 	const counting = (table) => db.from(table).select('id', { count: 'exact', head: true });
 
-	const [orders, low, sold] = await Promise.all([
+	const [orders, chats, low, sold] = await Promise.all([
 		// Same rule as "Needs action" on the orders page.
 		readCount('orders to prepare', () =>
 			counting('orders')
@@ -53,6 +53,7 @@ export async function getAttentionCounts(db) {
 				.is('shipping_address->>completed_at', null)
 				.or(NEEDS_ACTION)
 		),
+		readCount('chats waiting', () => counting('chat_conversations').eq('status', 'waiting')),
 		readCount('low stock products', () =>
 			counting('products')
 				.gte('stock_quantity', 1)
@@ -67,5 +68,5 @@ export async function getAttentionCounts(db) {
 		)
 	]);
 
-	return { orders, low, sold };
+	return { orders, chats, low, sold };
 }
