@@ -629,7 +629,7 @@
 							>Which floor is the setup on?</legend
 						>
 						<div class="clear-both flex flex-col gap-2 pt-3">
-							{#each [{ v: 'ground', t: 'Ground floor (no extra charge)' }, { v: 'second', t: 'Second floor ($190)' }, { v: 'third_plus', t: 'Third floor or higher ($20 per piece)' }] as opt (opt.v)}
+							{#each [{ v: 'ground', t: 'Ground floor (no extra charge)' }, { v: 'second', t: 'Second floor ($190)' }, { v: 'third_plus', t: 'Third floor or higher ($190 plus $20 per piece)' }] as opt (opt.v)}
 								<label
 									class="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-2 bg-white px-3 py-2 text-sm {floor ===
 									opt.v
