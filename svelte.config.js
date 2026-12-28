@@ -26,12 +26,14 @@ const config = {
 		adapter: adapter({
 			runtime: 'nodejs22.x',
 			images: {
-				// Must match IMAGE_WIDTHS in src/lib/utils/image.js.
+				// Must include every width in IMAGE_WIDTHS (src/lib/utils/image.js).
+				// The site no longer asks for 96, 384, 828 or 1600. They stay allowed
+				// so pages already open in a browser keep their photos.
 				sizes: [96, 192, 384, 640, 828, 1080, 1600],
 				formats: ['image/webp'],
 				// Admin uploads get a new file name every time, so resized
-				// copies can be cached for a long while (30 days).
-				minimumCacheTTL: 60 * 60 * 24 * 30,
+				// copies can be cached for a long while (31 days).
+				minimumCacheTTL: 60 * 60 * 24 * 31,
 				domains: supabaseHost ? [supabaseHost] : [],
 				remotePatterns: [
 					{

@@ -173,7 +173,7 @@
 				{:else}
 					<img
 						src={imageUrl(displayImage, 640)}
-						srcset={imageSrcset(displayImage, 828)}
+						srcset={imageSrcset(displayImage, wide ? 1080 : 640)}
 						sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, {wide ? '100vw' : '50vw'}"
 						alt={title}
 						class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] {!in_stock

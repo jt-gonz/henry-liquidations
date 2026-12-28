@@ -525,7 +525,7 @@
 					{#if images.length > 0 && !mainImageFailed}
 						<img
 							src={imageUrl(currentImage, 1080)}
-							srcset={imageSrcset(currentImage, 1600)}
+							srcset={imageSrcset(currentImage)}
 							sizes="(min-width: 1280px) 700px, (min-width: 1024px) 58vw, 100vw"
 							alt={product.name}
 							class="h-full w-full {roomPhotos
@@ -1063,9 +1063,7 @@
 					aria-label={zoomed ? 'Show the whole photo' : 'Magnify photo'}
 				>
 					<img
-						src={imageUrl(currentImage, 1600)}
-						srcset={imageSrcset(currentImage, 1600)}
-						sizes={zoomed ? '250vw' : '100vw'}
+						src={currentImage}
 						alt={product.name}
 						class={zoomed ? 'w-full' : 'max-h-[90vh] max-w-full rounded-md object-contain'}
 					/>
