@@ -16,6 +16,7 @@
 	import { page } from '$app/stores';
 	import { afterNavigate } from '$app/navigation';
 	import { trackAd } from '$lib/ads.js';
+	import { isPhoneLinkClick } from '$lib/utils/adTracking.js';
 	import {
 		OPENING_HOURS_SPEC,
 		holidayHoursStatus,
@@ -37,6 +38,12 @@
 	// Google Ads and Meta Pixel page views. Off until their ids are set, and
 	// never on private pages (see $lib/ads.js).
 	afterNavigate(() => trackAd((ads) => ads.pageView()));
+
+	// One listener covers every phone link on the store.
+	/** @param {MouseEvent} event */
+	function handleClick(event) {
+		if (isPhoneLinkClick(event)) trackAd((ads) => ads.phoneTap());
+	}
 
 	// Admin is an internal tool, not a marketing page — the full storefront
 	// footer (About Us blurb, contact info, etc.) is unnecessary scroll
@@ -85,6 +92,8 @@
 		})
 	);
 </script>
+
+<svelte:window onclick={handleClick} />
 
 <svelte:head>
 	<!-- Baseline fallback — routes with their own <svelte:head> override these per-field. -->

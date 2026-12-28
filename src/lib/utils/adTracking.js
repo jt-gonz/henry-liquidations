@@ -12,8 +12,16 @@ export function isPrivatePath(pathname) {
 }
 
 /**
+ * Whether a click landed on a link that calls a phone number.
+ * @param {{ target: any }} event
+ */
+export function isPhoneLinkClick(event) {
+	return !!event.target?.closest?.('a[href^="tel:"]');
+}
+
+/**
  * @typedef {{ id: string, name: string, price: number, quantity?: number }} AdItem
- * @typedef {{ googleId?: string, googlePurchaseLabel?: string, metaPixelId?: string }} AdConfig
+ * @typedef {{ googleId?: string, googlePurchaseLabel?: string, googleCallLabel?: string, metaPixelId?: string }} AdConfig
  */
 
 /** @param {AdItem[]} items */
@@ -125,6 +133,12 @@ export function createAdTracker(config, win) {
 		addToCart: (item) => itemEvent('add_to_cart', 'AddToCart', [item]),
 		/** @param {AdItem[]} items */
 		beginCheckout: (items) => itemEvent('begin_checkout', 'InitiateCheckout', items),
+		/** A tap on the store's phone number. Google only. */
+		phoneTap() {
+			if (!googleId || !config.googleCallLabel) return;
+			load();
+			google('conversion', { send_to: `${googleId}/${config.googleCallLabel}` });
+		},
 		/**
 		 * `id` lets both networks drop repeats when the page is reloaded.
 		 * @param {{ id: string, value: number, currency: string }} order

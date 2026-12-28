@@ -102,9 +102,11 @@
 						>Advertising measurement (Google Ads and Meta Pixel).</strong
 					>
 					When we advertise on Google, Facebook, or Instagram, these tools tell us whether an ad led to
-					a visit or an order. They receive the pages and products you view, what you add to your cart,
-					and the total and reference number of an order, along with standard browser details such as
-					your IP address. We don't send them your name, email, phone number, or address.
+					a visit, an order, or a call. They receive the pages and products you view, what you add to
+					your cart, and the total and reference number of an order, along with standard browser details
+					such as your IP address. Google is also told when you tap our phone number on the site, but
+					not whether the call went through or what was said. We don't send them your name, email, phone
+					number, or address.
 				</li>
 			</ul>
 		</section>
@@ -116,8 +118,9 @@
 				We use a small number of cookies: one anonymous id (described above) that lets us count
 				unique visitors without identifying you, your shopping cart (stored in your browser, not on
 				our servers), and cookies set by Microsoft Clarity to recognize a return visit within the
-				same session. Google and Meta also set advertising cookies, which let them connect a visit
-				or order to one of our ads and may be used to show you our ads on their services.
+				same session. Google and Meta also set advertising cookies, which let them connect a visit,
+				order, or tap on our phone number to one of our ads and may be used to show you our ads on
+				their services.
 			</p>
 		</section>
 

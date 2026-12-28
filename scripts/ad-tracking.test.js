@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAdTracker, isPrivatePath } from '../src/lib/utils/adTracking.js';
+import { createAdTracker, isPhoneLinkClick, isPrivatePath } from '../src/lib/utils/adTracking.js';
 import { getPurchaseSummary } from '../src/lib/server/purchaseSummary.js';
 
 const ids = { googleId: 'AW-1', googlePurchaseLabel: 'lbl', metaPixelId: '99' };
@@ -59,6 +59,34 @@ test('a purchase goes to the conversion label with an id for de-duplication', ()
 		{ value: 500, currency: 'USD' },
 		{ eventID: 'pi_1' }
 	]);
+});
+
+test('a phone tap goes to the call label, and only to Google', () => {
+	const w = fakeWindow();
+	const ads = createAdTracker({ ...ids, googleCallLabel: 'call' }, w);
+	ads.pageView();
+	const metaBefore = metaCalls(w).length;
+	ads.phoneTap();
+	assert.deepEqual(googleCalls(w).at(-1), ['event', 'conversion', { send_to: 'AW-1/call' }]);
+	assert.equal(metaCalls(w).length, metaBefore);
+});
+
+test('a phone tap sends nothing without a call label or when the browser opts out', () => {
+	const noLabel = fakeWindow();
+	createAdTracker(ids, noLabel).phoneTap();
+	assert.deepEqual(noLabel.scripts, []);
+	const optedOut = fakeWindow({ globalPrivacyControl: true });
+	createAdTracker({ ...ids, googleCallLabel: 'call' }, optedOut).phoneTap();
+	assert.deepEqual(optedOut.scripts, []);
+});
+
+test('only clicks inside a phone link count as phone taps', () => {
+	const inside = (/** @type {string | null} */ match) => ({
+		target: { closest: (/** @type {string} */ s) => (s === match ? {} : null) }
+	});
+	assert.equal(isPhoneLinkClick(inside('a[href^="tel:"]')), true);
+	assert.equal(isPhoneLinkClick(inside(null)), false);
+	assert.equal(isPhoneLinkClick({ target: null }), false);
 });
 
 test('private pages are recognised', () => {
