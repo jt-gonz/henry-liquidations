@@ -128,7 +128,7 @@ test('ground floor: setup only, priced per unit', () => {
 	const r = run([{ id: 'bed-King', quantity: 2, setup: true }], 'ground');
 	assert.equal(r.ok, true);
 	assert.equal(r.setup.total, 240);
-	assert.equal(r.setup.floorFee, null);
+	assert.deepEqual(r.setup.floorFees, []);
 	assert.equal(r.setup.pieces, 6);
 	const none = run([{ id: 'bed-King', quantity: 1 }]);
 	assert.equal(none.ok && none.setup.total, 0);
@@ -143,26 +143,27 @@ test('2nd floor adds a flat $190 once per order', () => {
 		'second'
 	);
 	assert.equal(r.ok, true);
-	assert.equal(r.setup.total, 110 + 160 + UPPER_FLOOR_SETUP.secondFloor);
-	assert.equal(r.setup.floorFee.quantity, 1);
-	assert.equal(r.setup.floorFee.unitPrice, 190);
+	assert.equal(r.setup.total, 110 + 160 + UPPER_FLOOR_SETUP.upperFloor);
+	assert.equal(r.setup.floorFees.length, 1);
+	assert.equal(r.setup.floorFees[0].quantity, 1);
+	assert.equal(r.setup.floorFees[0].unitPrice, 190);
 });
 
-test('3rd floor or higher: $20 per piece instead of the $190', () => {
+test('3rd floor or higher: $190 once plus $20 per piece', () => {
 	const r = run([{ id: 'd6', quantity: 1, setup: true }], 'third_plus');
 	assert.equal(r.ok, true);
 	assert.equal(r.setup.pieces, 6);
-	assert.equal(r.setup.floorFee.quantity, 6);
-	assert.equal(r.setup.total, 130 + 6 * 20);
+	assert.equal(r.setup.total, 130 + 190 + 6 * 20);
 	const lines = setupStripeLines(r.setup);
 	assert.deepEqual(lines, [
 		{ name: 'Setup: 6 Pc Dining Table Set', unitCents: 13000, quantity: 1 },
-		{ name: 'Upper-floor setup (3rd floor or higher, 6 pieces)', unitCents: 2000, quantity: 6 }
+		{ name: 'Upper-floor setup (3rd floor or higher)', unitCents: 19000, quantity: 1 },
+		{ name: '3rd floor or higher, per piece (6 pieces)', unitCents: 2000, quantity: 6 }
 	]);
 	// quantity 2 of a bed set (3 pieces each) = 6 pieces
 	const two = run([{ id: 'bed-Full', quantity: 2, setup: true }], 'third_plus');
 	assert.equal(two.setup.pieces, 6);
-	assert.equal(two.setup.total, 200 + 120);
+	assert.equal(two.setup.total, 200 + 190 + 120);
 });
 
 test('pickup rejects setup and upper floors', () => {

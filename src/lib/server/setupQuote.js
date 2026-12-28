@@ -39,6 +39,44 @@ export function describeSetupOptions(cartItems, productMap) {
 	});
 }
 
+/** @typedef {{ name: string, unitPrice: number, quantity: number }} FloorFee */
+
+/**
+ * Upper-floor charges, shared by checkout and the order record so both list
+ * the same amounts.
+ *
+ * @param {string} floor
+ * @param {number} pieces pieces of furniture being set up
+ * @returns {FloorFee[]}
+ */
+function upperFloorFees(floor, pieces) {
+	if (pieces === 0) return [];
+	if (floor === 'second') {
+		return [
+			{
+				name: 'Upper-floor setup (2nd floor)',
+				unitPrice: UPPER_FLOOR_SETUP.upperFloor,
+				quantity: 1
+			}
+		];
+	}
+	if (floor === 'third_plus') {
+		return [
+			{
+				name: 'Upper-floor setup (3rd floor or higher)',
+				unitPrice: UPPER_FLOOR_SETUP.upperFloor,
+				quantity: 1
+			},
+			{
+				name: `3rd floor or higher, per piece (${pieces} pieces)`,
+				unitPrice: UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece,
+				quantity: pieces
+			}
+		];
+	}
+	return [];
+}
+
 /**
  * Compute the setup charges for an order, validating every input and
  * failing closed.
@@ -48,8 +86,8 @@ export function describeSetupOptions(cartItems, productMap) {
  * - Each opted-in line must exist and be eligible by setupKeyForProduct.
  * - Setup is priced PER UNIT: line price x quantity.
  * - floor: 'ground' (default, $0), 'second' (flat $190 once per order, only
- *   when at least one setup is chosen), 'third_plus' ($20 x total pieces
- *   instead of the $190). A non-ground floor with no setup chosen is
+ *   when at least one setup is chosen), 'third_plus' (the $190 plus
+ *   $20 x total pieces). A non-ground floor with no setup chosen is
  *   rejected.
  *
  * @param {{ fulfillmentMethod: 'ship' | 'pickup', cartItems: CartLine[],
@@ -102,31 +140,14 @@ export function computeSetup({ fulfillmentMethod, cartItems, productMap, floor }
 	const pieces = lines.reduce((n, l) => n + l.pieces, 0);
 	const setupSubtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
 
-	/** @type {SetupCharges['floorFee']} */
-	let floorFee = null;
-	if (floorValue === 'second') {
-		floorFee = {
-			name: 'Upper-floor setup (2nd floor)',
-			unitPrice: UPPER_FLOOR_SETUP.secondFloor,
-			quantity: 1,
-			pieces
-		};
-	} else if (floorValue === 'third_plus') {
-		floorFee = {
-			name: `Upper-floor setup (3rd floor or higher, ${pieces} pieces)`,
-			unitPrice: UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece,
-			quantity: pieces,
-			pieces
-		};
-	}
-
-	const floorTotal = floorFee ? floorFee.unitPrice * floorFee.quantity : 0;
+	const floorFees = upperFloorFees(floorValue, pieces);
+	const floorTotal = floorFees.reduce((sum, f) => sum + f.unitPrice * f.quantity, 0);
 	return {
 		ok: true,
 		setup: {
 			floor: floorValue,
 			lines,
-			floorFee,
+			floorFees,
 			pieces,
 			total: setupSubtotal + floorTotal
 		}
@@ -137,7 +158,7 @@ export function computeSetup({ fulfillmentMethod, cartItems, productMap, floor }
  * @typedef {{ id: string, name: string, quantity: number, key: string, label: string,
  *   unitPrice: number, pieces: number }} SetupLine
  * @typedef {{ floor: string, lines: SetupLine[],
- *   floorFee: null | { name: string, unitPrice: number, quantity: number, pieces: number },
+ *   floorFees: FloorFee[],
  *   pieces: number, total: number }} SetupCharges
  */
 
@@ -149,12 +170,8 @@ export function setupStripeLines(setup) {
 		unitCents: l.unitPrice * 100,
 		quantity: l.quantity
 	}));
-	if (setup.floorFee) {
-		out.push({
-			name: setup.floorFee.name,
-			unitCents: setup.floorFee.unitPrice * 100,
-			quantity: setup.floorFee.quantity
-		});
+	for (const f of setup.floorFees) {
+		out.push({ name: f.name, unitCents: f.unitPrice * 100, quantity: f.quantity });
 	}
 	return out;
 }
@@ -228,19 +245,12 @@ export function setupOrderItemsFromMetadata(metadata, productNames) {
 		}
 	}
 
-	if (floor === 'second') {
+	for (const f of upperFloorFees(floor, pieces)) {
 		items.push({
 			product_id: 'setup:upper-floor',
-			name: 'Upper-floor setup (2nd floor)',
-			price: UPPER_FLOOR_SETUP.secondFloor,
-			quantity: 1
-		});
-	} else if (floor === 'third_plus' && pieces > 0) {
-		items.push({
-			product_id: 'setup:upper-floor',
-			name: `Upper-floor setup (3rd floor or higher, ${pieces} pieces)`,
-			price: UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece,
-			quantity: pieces
+			name: f.name,
+			price: f.unitPrice,
+			quantity: f.quantity
 		});
 	}
 	return items;

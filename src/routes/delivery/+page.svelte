@@ -276,15 +276,13 @@
 
 			<h3 class="mt-8 text-lg font-bold text-brand-dark">Upper floors</h3>
 			<p class="mt-2 text-base leading-7 text-gray-600">
-				Second floor setup is {formatUsd(UPPER_FLOOR_SETUP.secondFloor)} (added once to the order's setup).
-				Third floor or higher it is
-				{formatUsd(UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece)} per piece instead. A piece is each unit
-				of furniture that is set up.
+				Second floor setup adds {formatUsd(UPPER_FLOOR_SETUP.upperFloor)} once to the order's setup. Third
+				floor or higher adds the same {formatUsd(UPPER_FLOOR_SETUP.upperFloor)} plus
+				{formatUsd(UPPER_FLOOR_SETUP.thirdFloorOrMorePerPiece)} per piece. A piece is each unit of furniture
+				that is set up.
 			</p>
-			<!-- TODO(owner): confirm that $190 and "$20 per piece" are the intended charges (second floor
-			     flat $190; third floor or higher $20 per piece instead of the $190) and the meaning of
-			     "piece" (a bed set = 3, sofa and loveseat = 2, sofa, loveseat and chair = 3, an N pc
-			     dining set = N, counted per unit). -->
+			<!-- TODO(owner): confirm the meaning of "piece" (a bed set = 3, sofa and loveseat = 2, sofa,
+			     loveseat and chair = 3, an N pc dining set = N, counted per unit). -->
 		</section>
 
 		<p class="text-base leading-7 text-gray-600">

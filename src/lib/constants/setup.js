@@ -67,19 +67,18 @@ export const DINING_SETUP = [
 ];
 
 /**
- * Upper-floor setup (owner decision): choosing a second-floor setup adds a
- * flat $190 to the order's setup (once per order); third floor or higher
- * adds $20 per piece INSTEAD of the $190. Worded on the sign as "$190 for
- * second floor / third floor or more it is $20 per piece".
+ * Upper-floor setup (owner decision, Dec 28, 2026): any upper floor adds a
+ * flat $190 to the order's setup (once per order); third floor or higher adds
+ * $20 per piece ON TOP of the $190. Worded on the sign as "$190 for second
+ * floor / third floor or more it is $20 per piece".
  *
  * "Piece" = one unit of furniture that is set up, counted per unit of
  * quantity: a bed set is 3 pieces (bed frame, dresser, mirror), sofa and
  * loveseat 2, sofa/loveseat/chair 3, an N pc dining set N.
- * TODO(owner): confirm this definition of "piece" and that $190 is correct
- * (it is higher than every other setup price on the sign).
+ * TODO(owner): confirm this definition of "piece".
  */
 export const UPPER_FLOOR_SETUP = {
-	secondFloor: 190,
+	upperFloor: 190,
 	thirdFloorOrMorePerPiece: 20
 };
 
