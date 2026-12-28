@@ -86,11 +86,16 @@
 	let setupTotal = $state(0);
 	let setupPieces = $state(0);
 	let setupError = $state('');
+	let setupPending = $state(false);
 	let setupRequestId = 0;
 
 	/** @param {{ id: string, color?: string }} item */
 	const lineKey = (item) => (item.color ? `${item.id}-${item.color}` : item.id);
 	let anySetupChosen = $derived(items.some((i) => setupChoice[lineKey(i)]));
+	// Checkout charges for setup, so wait until its price is in the total shown.
+	let setupUnpriced = $derived(
+		fulfillment === 'ship' && anySetupChosen && (setupPending || !!setupError)
+	);
 
 	async function refreshSetup() {
 		const requestId = ++setupRequestId;
@@ -99,8 +104,10 @@
 			setupTotal = 0;
 			setupPieces = 0;
 			setupError = '';
+			setupPending = false;
 			return;
 		}
+		setupPending = true;
 		const chosen = items.some((i) => setupChoice[lineKey(i)]);
 		try {
 			const res = await fetch('/api/setup-quote', {
@@ -129,7 +136,13 @@
 			setupTotal = data.setup?.total ?? 0;
 			setupPieces = data.setup?.pieces ?? 0;
 		} catch {
-			if (requestId === setupRequestId) setupError = 'Network error while pricing setup.';
+			if (requestId === setupRequestId) {
+				setupError = 'Network error while pricing setup.';
+				setupTotal = 0;
+				setupPieces = 0;
+			}
+		} finally {
+			if (requestId === setupRequestId) setupPending = false;
 		}
 	}
 
@@ -644,6 +657,13 @@
 				{/if}
 				{#if fulfillment === 'ship' && setupError}
 					<p class="mt-3 text-sm text-red-700" role="alert">{setupError}</p>
+					<button
+						type="button"
+						onclick={refreshSetup}
+						disabled={setupPending}
+						class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-brown-text underline disabled:opacity-50"
+						>Try again</button
+					>
 				{/if}
 			</div>
 
@@ -669,10 +689,16 @@
 								<dd>{quoting ? 'Checking…' : 'Enter your ZIP code'}</dd>
 							{/if}
 						</div>
-						{#if fulfillment === 'ship' && anySetupChosen && setupTotal > 0}
+						{#if fulfillment === 'ship' && anySetupChosen}
 							<div class="flex justify-between gap-4">
 								<dt>Setup</dt>
-								<dd>{formatPrice(setupTotal)}</dd>
+								<dd>
+									{setupPending
+										? 'Checking…'
+										: setupError
+											? 'Not priced yet'
+											: formatPrice(setupTotal)}
+								</dd>
 							</div>
 						{/if}
 						<div
@@ -706,7 +732,8 @@
 							onclick={handleCheckout}
 							disabled={checkingOut ||
 								hasStockProblem ||
-								(fulfillment === 'ship' && !shippingQuote)}
+								(fulfillment === 'ship' && !shippingQuote) ||
+								setupUnpriced}
 							size="lg"
 							class="min-h-14 w-full text-lg"
 						>
@@ -716,7 +743,11 @@
 									? 'Fix the marked items to continue'
 									: fulfillment === 'ship' && !shippingQuote
 										? 'Check delivery cost to continue'
-										: `Checkout · ${formatPrice(orderTotal)}`}
+										: setupUnpriced
+											? setupPending
+												? 'Checking setup price…'
+												: 'Setup price needed to continue'
+											: `Checkout · ${formatPrice(orderTotal)}`}
 						</Button>
 						<p class="mt-3 text-center text-sm text-brand-mid-text">
 							Card details are handled by Stripe. The store never sees them.
