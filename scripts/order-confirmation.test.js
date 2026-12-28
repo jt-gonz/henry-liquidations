@@ -57,7 +57,9 @@ test('pickup email: number, prices, tax, total, address, escaping', () => {
 		now: june
 	});
 	assert.match(subject, /4CFDB9BA/);
-	assert.ok(html.includes('&lt;b&gt;Sofa&lt;/b&gt; &amp; chair, Black (quantity: 2)'));
+	assert.ok(html.includes('&lt;b&gt;Sofa&lt;/b&gt; &amp; chair'));
+	assert.ok(!html.includes('<b>'));
+	assert.ok(html.includes('Black · Quantity: 2'));
 	for (const body of [html, text]) {
 		assert.ok(body.includes('$999.98'));
 		assert.ok(body.includes('$70.00'));

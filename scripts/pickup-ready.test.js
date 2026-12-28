@@ -74,9 +74,9 @@ test('item names are escaped in the HTML and every item is listed', () => {
 		],
 		now: june
 	});
-	assert.ok(html.includes('&lt;b&gt;&quot;Sofa&quot; &amp; chair&lt;/b&gt; (quantity: 1)'));
+	assert.ok(html.includes('&lt;b&gt;&quot;Sofa&quot; &amp; chair&lt;/b&gt;'));
 	assert.ok(!html.includes('<b>'));
-	assert.ok(html.includes('Lamp (quantity: 3)'));
+	assert.ok(html.includes('Lamp') && html.includes('Quantity: 3'));
 	assert.ok(text.includes('- Lamp (quantity: 3)'));
 });
 

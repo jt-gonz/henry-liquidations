@@ -5,11 +5,13 @@
 import { STORE_ADDRESS, STORE_PHONE_DISPLAY } from '../constants/delivery.js';
 import {
 	NO_REPLY,
-	callUsHtml,
+	directionsButton,
 	emailPage,
 	heading,
 	holidayHourLines,
-	list,
+	orderTable,
+	panel,
+	paragraph,
 	regularHourLines
 } from './emailLayout.js';
 import { escapeHtml } from './escapeHtml.js';
@@ -48,18 +50,17 @@ export function renderPickupReadyEmail({ items, now = new Date(), ownMailbox = f
 		...(ownMailbox ? [] : [NO_REPLY])
 	].join('\n');
 
-	const html =
-		emailPage(`<p style="font-size:18px;font-weight:700;margin:0;">${escapeHtml(intro)}</p>
-${heading('Your items')}
-${list(itemLines)}
+	const html = emailPage({
+		headline: 'Your order is ready',
+		intro,
+		body: `${heading('Your items')}
+${orderTable(items.map((i) => ({ name: i.name, detail: `Quantity: ${i.quantity}` })))}
 ${heading('Pickup address')}
-<p style="margin:0;">${escapeHtml(STORE_ADDRESS)}</p>
-${heading('Regular hours')}
-${list(hours)}
-${holidays.length ? `${heading('Holiday hours')}\n${list(holidays)}` : ''}
-<p style="margin:24px 0 0 0;">${photoId}</p>
-${callUsHtml()}
-${ownMailbox ? '' : `<p style="margin:8px 0 0 0;">${NO_REPLY}</p>`}`);
+${panel(`<strong>${escapeHtml(STORE_ADDRESS)}</strong>${paragraph(photoId)}`)}
+${directionsButton()}`,
+		now,
+		ownMailbox
+	});
 
 	return { subject: SUBJECT, html, text };
 }

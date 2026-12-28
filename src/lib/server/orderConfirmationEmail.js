@@ -5,13 +5,15 @@
 import { getColorName } from '../constants/colors.js';
 import { STORE_ADDRESS, STORE_PHONE_DISPLAY } from '../constants/delivery.js';
 import {
-	COLORS,
 	NO_REPLY,
-	callUsHtml,
+	callButton,
+	directionsButton,
 	emailPage,
 	heading,
 	holidayHourLines,
-	list,
+	orderTable,
+	panel,
+	paragraph,
 	regularHourLines
 } from './emailLayout.js';
 import { escapeHtml } from './escapeHtml.js';
@@ -48,14 +50,15 @@ export function renderOrderConfirmationEmail({
 	const items = order.items ?? [];
 
 	const itemRows = items.map((i) => ({
-		label: `${i.name}${i.color ? `, ${getColorName(i.color)}` : ''} (quantity: ${i.quantity})`,
+		name: String(i.name),
+		detail: `${i.color ? `${getColorName(i.color)} · ` : ''}Quantity: ${i.quantity}`,
 		cents: toCents(i.price) * i.quantity
 	}));
 	const feeCents = delivery ? toCents(order.shipping_fee) : 0;
 	const taxCents = toCents(order.shipping_address?.sales_tax);
 	const extraRows = [
-		...(feeCents ? [{ label: 'Delivery', cents: feeCents }] : []),
-		...(taxCents ? [{ label: 'Sales tax', cents: taxCents }] : [])
+		...(feeCents ? [{ name: 'Delivery', detail: '', cents: feeCents }] : []),
+		...(taxCents ? [{ name: 'Sales tax', detail: '', cents: taxCents }] : [])
 	];
 
 	// Item prices are read when the payment arrives. If one was edited while the
@@ -80,7 +83,10 @@ export function renderOrderConfirmationEmail({
 		paid,
 		'',
 		'Your order:',
-		...rows.map((r) => `- ${r.label}${itemized ? `: ${money(r.cents)}` : ''}`),
+		...rows.map(
+			(r) =>
+				`- ${r.name}${r.detail ? ` (${r.detail})` : ''}${itemized ? `: ${money(r.cents)}` : ''}`
+		),
 		`Total paid: ${total}`,
 		'',
 		'What happens next:',
@@ -96,28 +102,29 @@ export function renderOrderConfirmationEmail({
 		...(ownMailbox ? [] : [NO_REPLY])
 	].join('\n');
 
-	const cell = 'padding:8px 0;border-bottom:1px solid #e6dccd;vertical-align:top;';
-	/** @param {{ label: string, cents: number }} r */
-	const row = (r) =>
-		`<tr><td style="${cell}">${escapeHtml(r.label)}</td><td style="${cell}padding-left:16px;text-align:right;white-space:nowrap;">${itemized ? money(r.cents) : ''}</td></tr>`;
+	const details = delivery
+		? address.length
+			? `${heading('Delivery address')}
+${panel(address.map(escapeHtml).join('<br>'))}`
+			: ''
+		: `${heading('Pickup address')}
+${panel(`<strong>${escapeHtml(STORE_ADDRESS)}</strong>`)}`;
 
-	const html =
-		emailPage(`<p style="font-size:18px;font-weight:700;margin:0;">${escapeHtml(intro)}</p>
-<p style="margin:8px 0 0 0;">${escapeHtml(paid)}</p>
-${heading('Your order')}
-<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:15px;color:${COLORS.dark};">
-${rows.map(row).join('\n')}
-<tr><td style="padding:10px 0;font-weight:700;">Total paid</td><td style="padding:10px 0 10px 16px;text-align:right;font-weight:700;white-space:nowrap;">${total}</td></tr>
-</table>
+	const html = emailPage({
+		headline: 'Thank you for your order',
+		intro: paid,
+		body: `${heading('Your order')}
+${orderTable(
+	rows.map((r) => ({ ...r, amount: itemized ? money(r.cents) : '' })),
+	total
+)}
 ${heading('What happens next')}
-<p style="margin:0;">${escapeHtml(next)}</p>
-${address.length ? `${heading('Delivery address')}\n<p style="margin:0;">${address.map(escapeHtml).join('<br>')}</p>` : ''}
-${delivery ? '' : `${heading('Pickup address')}\n<p style="margin:0;">${escapeHtml(STORE_ADDRESS)}</p>`}
-${heading('Store hours')}
-${list(hours)}
-${holidays.length ? `${heading('Holiday hours')}\n${list(holidays)}` : ''}
-<div style="margin-top:24px;">${callUsHtml()}</div>
-${ownMailbox ? '' : `<p style="margin:8px 0 0 0;">${NO_REPLY}</p>`}`);
+${paragraph(escapeHtml(next))}
+${details}
+${delivery ? callButton() : directionsButton()}`,
+		now,
+		ownMailbox
+	});
 
 	return { subject: `Order ${number} confirmed: Henry's Liquidation Store`, html, text };
 }
