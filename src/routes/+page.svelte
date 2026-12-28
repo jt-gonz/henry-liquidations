@@ -177,7 +177,7 @@
 						{#if door.photo}
 							<img
 								src={imageUrl(door.photo, 1080)}
-								srcset={imageSrcset(door.photo, 1600)}
+								srcset={imageSrcset(door.photo)}
 								sizes="(min-width: 1280px) 600px, 50vw"
 								alt=""
 								class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -286,7 +286,7 @@
 					>
 						<img
 							src={imageUrl(room.photo, 1080)}
-							srcset={imageSrcset(room.photo, 1600)}
+							srcset={imageSrcset(room.photo)}
 							sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw"
 							alt=""
 							loading="lazy"

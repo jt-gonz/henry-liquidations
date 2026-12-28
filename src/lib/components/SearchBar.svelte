@@ -232,7 +232,7 @@
 						>
 							{#if result.image_url?.[0]}
 								<img
-									src={imageUrl(result.image_url[0], 96)}
+									src={imageUrl(result.image_url[0], 192)}
 									alt=""
 									class="h-full w-full object-cover"
 									loading="lazy"

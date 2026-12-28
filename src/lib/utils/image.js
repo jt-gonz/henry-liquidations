@@ -9,10 +9,14 @@ import { PUBLIC_SUPABASE_URL } from '$env/static/public';
  * `/_vercel/image` endpoint resizes and re-encodes (WebP) on first request
  * and caches the result on its CDN.
  *
+ * Vercel counts one resize per photo per width, and the free plan includes
+ * 5,000 a month, so keep this list short: thumbnails, product cards, large
+ * photos. The full-size view uses the original file instead.
+ *
  * Every width used here must also be listed in `images.sizes` in
  * svelte.config.js — Vercel rejects any other width.
  */
-export const IMAGE_WIDTHS = /** @type {const} */ ([96, 192, 384, 640, 828, 1080, 1600]);
+export const IMAGE_WIDTHS = /** @type {const} */ ([192, 640, 1080]);
 
 const QUALITY = 75;
 
@@ -57,7 +61,7 @@ export function imageUrl(src, width) {
  * @param {number} [maxWidth]
  * @returns {string | undefined}
  */
-export function imageSrcset(src, maxWidth = 1600) {
+export function imageSrcset(src, maxWidth = 1080) {
 	if (!canOptimize(src)) return undefined;
 	return IMAGE_WIDTHS.filter((w) => w <= maxWidth)
 		.map((w) => `${imageUrl(src, w)} ${w}w`)
