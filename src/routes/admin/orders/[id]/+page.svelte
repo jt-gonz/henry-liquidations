@@ -60,6 +60,7 @@
 				: order
 		)
 	);
+	let confirmationSentAt = $derived(order.shipping_address?.confirmation_sent_at);
 	let doneAt = $derived(order.shipping_address?.completed_at);
 	let savingDone = $state(false);
 
@@ -133,6 +134,12 @@
 				</dd>
 				<dt class="text-brand-mid-text">Total paid</dt>
 				<dd class="font-semibold text-brand-red tabular-nums">{money(grandTotal)}</dd>
+				{#if order.payment_status === 'paid'}
+					<dt class="text-brand-mid-text">Confirmation</dt>
+					<dd class="text-brand-dark">
+						{confirmationSentAt ? `Emailed ${formatDate(confirmationSentAt)}` : 'Not emailed'}
+					</dd>
+				{/if}
 				{#if doneAt}
 					<dt class="text-brand-mid-text">Done</dt>
 					<dd class="text-brand-dark">{formatDate(doneAt)}</dd>

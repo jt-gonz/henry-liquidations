@@ -4,6 +4,9 @@ import { env } from '$env/dynamic/private';
 import { stripe } from '$lib/server/stripe.js';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { fulfillCheckoutSession } from '$lib/server/fulfillOrder.js';
+import { runAfterResponse } from '$lib/server/background.js';
+import { deliverEmail, emailSettings } from '$lib/server/mailer.js';
+import { sendOrderConfirmation } from '$lib/server/orderConfirmation.js';
 
 /**
  * POST /api/webhooks/stripe
@@ -17,6 +20,9 @@ import { fulfillCheckoutSession } from '$lib/server/fulfillOrder.js';
  *
  * Returns a 5xx when an order could not be recorded so Stripe retries;
  * fulfillment is idempotent, so retries and duplicate deliveries are safe.
+ *
+ * The customer's confirmation email goes out after the response, only from the
+ * delivery that recorded the order. A failed email never fails the webhook.
  *
  * @type {import('./$types').RequestHandler}
  */
@@ -53,6 +59,18 @@ export async function POST({ request }) {
 		console.log(`[webhook] ${event.type} ${session.id}: ${result}`);
 		if (status >= 400) {
 			return json({ received: true, error: result }, { status });
+		}
+		if (result === 'recorded') {
+			const settings = emailSettings(env);
+			runAfterResponse(
+				sendOrderConfirmation({
+					db: supabaseAdmin,
+					session,
+					send: settings ? (email) => deliverEmail(settings, email) : null,
+					ownMailbox: settings?.provider === 'gmail'
+				}),
+				'send the order confirmation email'
+			);
 		}
 	}
 
