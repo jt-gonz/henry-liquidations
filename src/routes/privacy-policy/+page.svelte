@@ -60,10 +60,13 @@
 			</p>
 			<ul class="mt-3 list-outside list-disc space-y-3 pl-5 text-base leading-7 text-gray-600">
 				<li>
-					<strong class="text-brand-dark">Basic traffic analytics.</strong> We log which pages are viewed
-					and, when you search our catalog, what you searched for — tied to an anonymous, randomly generated
-					id stored in a cookie on your browser, never to your name or email. This helps us see which
-					products and searches aren't turning up good results.
+					<strong class="text-brand-dark">Basic traffic analytics.</strong> We log which pages are viewed,
+					what you add to or remove from your cart, the delivery price shown for it, whether you go on
+					to payment or place an order and, when you search our catalog, what you searched for — tied
+					to an anonymous, randomly generated id stored in a cookie on your browser, not to your name
+					or email. If you go to payment, the id is also saved with that payment at Stripe, so we can
+					mark those items as bought. This helps us see which products and searches aren't turning up
+					good results, and which products are left in carts.
 				</li>
 				<li>
 					<strong class="text-brand-dark"
@@ -116,11 +119,11 @@
 			<h2 class="text-xl font-bold text-brand-dark">3. Cookies</h2>
 			<p class="mt-3 text-base leading-7 text-gray-600">
 				We use a small number of cookies: one anonymous id (described above) that lets us count
-				unique visitors without identifying you, your shopping cart (stored in your browser, not on
-				our servers), and cookies set by Microsoft Clarity to recognize a return visit within the
-				same session. Google and Meta also set advertising cookies, which let them connect a visit,
-				order, or tap on our phone number to one of our ads and may be used to show you our ads on
-				their services.
+				unique visitors without identifying you, and cookies set by Microsoft Clarity to recognize a
+				return visit within the same session. Google and Meta also set advertising cookies, which
+				let them connect a visit, order, or tap on our phone number to one of our ads and may be
+				used to show you our ads on their services. Your shopping cart is kept in your browser, and
+				we keep a copy of what is in it under the same anonymous id.
 			</p>
 		</section>
 
