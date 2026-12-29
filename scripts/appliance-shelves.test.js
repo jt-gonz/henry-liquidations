@@ -6,7 +6,11 @@ import {
 	shelfBySearch,
 	shelfBySlug
 } from '../src/lib/constants/shop.js';
-import { buildProductQuery, parseProductFilters } from '../src/lib/server/productFilters.js';
+import {
+	buildProductQuery,
+	landingSort,
+	parseProductFilters
+} from '../src/lib/server/productFilters.js';
 import { inStoreNotice } from '../src/lib/constants/inStoreAppliances.js';
 
 /** Records every call made on a Supabase query. */
@@ -65,4 +69,22 @@ test('the ad landing searches carry the shelf heading, other searches do not', (
 test('an empty shelf sends the shopper to the phone', () => {
 	for (const { slug } of APPLIANCE_SHELVES) assert.ok(inStoreNotice(slug, []));
 	assert.equal(new Set(BUILT_IN_SHELVES.map((s) => s.slug)).size, BUILT_IN_SHELVES.length);
+});
+
+test('an ad click on an appliance page starts with the lowest price', () => {
+	/** @param {string} qs @param {object} page */
+	const sortFor = (qs, page) => {
+		const params = new URLSearchParams(qs);
+		return landingSort(params, { ...parseProductFilters(params), ...page });
+	};
+	for (const id of ['gclid=x', 'gbraid=x', 'wbraid=x', 'gad_source=1']) {
+		assert.equal(sortFor(id, { washerDryer: true }), 'price_asc', id);
+	}
+	assert.equal(sortFor('gclid=x', { shelf: 'stoves' }), 'price_asc');
+	assert.equal(sortFor('gclid=x', { category: 'APPLIANCES' }), 'price_asc');
+	// A chosen sort wins, and other visitors and pages keep the usual order.
+	assert.equal(sortFor('gclid=x&sort=newest', { washerDryer: true }), 'newest');
+	assert.equal(sortFor('gclid=x&sort=price_desc', { washerDryer: true }), 'price_desc');
+	assert.equal(sortFor('', { washerDryer: true }), 'newest');
+	assert.equal(sortFor('gclid=x', { category: 'BEDROOMS' }), 'newest');
 });
