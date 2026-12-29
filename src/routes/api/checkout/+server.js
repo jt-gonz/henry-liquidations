@@ -7,6 +7,8 @@ import { computeAvailability, fetchComponentsById, checkCartStock } from '$lib/s
 import { getFulfillmentShipping } from '$lib/server/deliveryQuote.js';
 import { validateCartItems } from '$lib/server/cartValidation.js';
 import { computeSetup, setupStripeLines, setupMetadata } from '$lib/server/setupQuote.js';
+import { runAfterResponse } from '$lib/server/background.js';
+import { cartVisitor, recordCheckout } from '$lib/server/cartLog.js';
 import { TAX_CODES, pickupCustomerParams } from '$lib/server/salesTax.js';
 
 /** Stripe's limit on a single metadata value. */
@@ -28,7 +30,9 @@ const CHECKOUT_SESSION_TTL_SECONDS = 30 * 60 + 60;
  *
  * @type {import('./$types').RequestHandler}
  */
-export async function POST({ request, url }) {
+export async function POST(event) {
+	const { request, url } = event;
+	const visitorId = cartVisitor(event, process.env.VERCEL_ENV);
 	let body;
 	try {
 		body = await request.json();
@@ -239,6 +243,8 @@ export async function POST({ request, url }) {
 			metadata: {
 				...(cartFitsInMetadata ? { product_ids: compactCart } : {}),
 				fulfillment_method: fulfillmentMethod,
+				// Lets the Carts page mark these products as bought (see cartLog.js).
+				...(visitorId ? { visitor_id: visitorId } : {}),
 				...(fulfillmentMethod === 'ship'
 					? { shipping_zip: shippingZip ?? '', shipping_fee: String(shippingFee) }
 					: {}),
@@ -268,6 +274,10 @@ export async function POST({ request, url }) {
 				});
 				return json({ error: 'Failed to create checkout session.' }, { status: 500 });
 			}
+		}
+
+		if (visitorId) {
+			runAfterResponse(recordCheckout(supabaseAdmin, visitorId, cartItems), 'record checkout');
 		}
 
 		return json({ url: session.url });

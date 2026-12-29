@@ -5,6 +5,7 @@ import { stripe } from '$lib/server/stripe.js';
 import { supabaseAdmin } from '$lib/server/supabase.js';
 import { fulfillCheckoutSession } from '$lib/server/fulfillOrder.js';
 import { runAfterResponse } from '$lib/server/background.js';
+import { recordOrdered } from '$lib/server/cartLog.js';
 import { deliverEmail, emailSettings } from '$lib/server/mailer.js';
 import { sendOrderConfirmation } from '$lib/server/orderConfirmation.js';
 
@@ -61,6 +62,7 @@ export async function POST({ request }) {
 			return json({ received: true, error: result }, { status });
 		}
 		if (result === 'recorded') {
+			runAfterResponse(recordOrdered(supabaseAdmin, session), 'mark cart as bought');
 			const settings = emailSettings(env);
 			runAfterResponse(
 				sendOrderConfirmation({

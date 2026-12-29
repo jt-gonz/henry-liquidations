@@ -7,6 +7,7 @@
 
 import { writable } from 'svelte/store';
 import { browser } from '$app/environment';
+import { reportCart } from '$lib/cartSync.js';
 
 /** @typedef {{ id: string; name: string; price: number; image_url: string; slug: string; quantity: number; color?: string }} CartItem */
 
@@ -33,6 +34,7 @@ export const cart = writable(loadCart());
 if (browser) {
 	cart.subscribe((items) => {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+		reportCart(items);
 	});
 }
 

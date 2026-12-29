@@ -1,5 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { handleShippingQuote } from '$lib/server/deliveryQuoteHandler.js';
+import { supabaseAdmin } from '$lib/server/supabase.js';
+import { runAfterResponse } from '$lib/server/background.js';
+import { cartVisitor, recordDeliveryFee } from '$lib/server/cartLog.js';
 
 /**
  * POST /api/shipping-quote
@@ -11,14 +14,21 @@ import { handleShippingQuote } from '$lib/server/deliveryQuoteHandler.js';
  *
  * @type {import('./$types').RequestHandler}
  */
-export async function POST({ request }) {
+export async function POST(event) {
 	let body;
 	try {
-		body = await request.json();
+		body = await event.request.json();
 	} catch {
 		return json({ error: 'Invalid request body.' }, { status: 400 });
 	}
 
 	const { status, body: payload } = await handleShippingQuote(body);
+	const visitorId = cartVisitor(event, process.env.VERCEL_ENV);
+	if (visitorId && 'fee' in payload && typeof payload.fee === 'number') {
+		runAfterResponse(
+			recordDeliveryFee(supabaseAdmin, visitorId, payload.fee),
+			'record the delivery price'
+		);
+	}
 	return json(payload, { status });
 }
