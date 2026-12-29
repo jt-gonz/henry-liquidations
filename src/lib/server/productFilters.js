@@ -63,6 +63,25 @@ export function parseProductFilters(searchParams) {
 	return { category, minPrice, maxPrice, inStock, search, washerDryer, shelf, sort };
 }
 
+/** Query params that mark a visit from a Google Ads click. */
+const AD_CLICK_PARAMS = ['gclid', 'gbraid', 'wbraid', 'gad_source'];
+
+/**
+ * The sort for a shop page nobody has sorted yet. Our ads run on searches like
+ * "cheap washer and dryer", so an ad click on an appliance page starts with the
+ * lowest price. Changing any filter drops the ad params from the address, so a
+ * shopper who then picks "Newest" gets it.
+ *
+ * @param {URLSearchParams} searchParams
+ * @param {{ category?: string, washerDryer?: boolean, shelf?: string, sort: string }} filters
+ */
+export function landingSort(searchParams, filters) {
+	const isAppliancePage =
+		!!filters.washerDryer || !!filters.shelf || filters.category === 'APPLIANCES';
+	const fromAd = AD_CLICK_PARAMS.some((name) => searchParams.has(name));
+	return isAppliancePage && fromAd && !searchParams.has('sort') ? 'price_asc' : filters.sort;
+}
+
 /**
  * Applies category/washerDryer/price/search filters and sort order to a
  * Supabase `products` query. Stops short of `.limit()`/`.range()`/cursor

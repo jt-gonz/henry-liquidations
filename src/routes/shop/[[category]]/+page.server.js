@@ -4,6 +4,7 @@ import { withComputedStock } from '$lib/server/stock.js';
 import {
 	parseProductFilters,
 	buildProductQuery,
+	landingSort,
 	WASHER_DRYER_SLUG
 } from '$lib/server/productFilters.js';
 import { shelfBySearch, shelfBySlug } from '$lib/constants/shop.js';
@@ -88,6 +89,7 @@ export async function load({ url, params, cookies }) {
 	filters.category = categoryRow?.value ?? '';
 	filters.washerDryer = washerDryer;
 	filters.shelf = shelf?.slug ?? '';
+	filters.sort = landingSort(url.searchParams, filters);
 
 	// /shop/appliances?search=refrigerator is the refrigerators page under
 	// another address (Google Ads sends people there), so it says so too.
