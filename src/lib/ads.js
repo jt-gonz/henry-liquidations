@@ -23,6 +23,7 @@ export function trackAd(send) {
 				{
 					googleId: env.PUBLIC_GOOGLE_ADS_ID,
 					googlePurchaseLabel: env.PUBLIC_GOOGLE_ADS_PURCHASE_LABEL,
+					googleCallLabel: env.PUBLIC_GOOGLE_ADS_CALL_LABEL,
 					metaPixelId: env.PUBLIC_META_PIXEL_ID
 				},
 				window
